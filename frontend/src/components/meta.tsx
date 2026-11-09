@@ -1,5 +1,6 @@
 import { Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import type {
   DocumentLock,
   MarkupKind,
@@ -70,6 +71,30 @@ export function CategoryTag({ category }: { category: PartCategory }) {
 
 export const formatDate = (iso: string | null | undefined) =>
   iso ? dayjs(iso).format('YYYY-MM-DD HH:mm') : '—';
+
+/**
+ * A BUSINESS DATE — a last-time-buy, an expiry, the day a notice was issued — as opposed to a
+ * timestamp like `createdAt`.
+ *
+ * Rendered as the UTC calendar date, with no time, because these are days rather than
+ * instants. `formatDate` puts them through the reader's own timezone, which makes 1 August
+ * read as "2026-07-31 20:00" in New York: the same stored value shows a DIFFERENT CALENDAR DAY
+ * to two colleagues, and on a date that gates a purchasing deadline that is not a cosmetic
+ * problem. Pair it with `businessDayToIso` on the way in so the value round-trips.
+ */
+export const formatBusinessDay = (iso: string | null | undefined) =>
+  iso ? iso.slice(0, 10) : '—';
+
+/**
+ * The inverse: a day the user picked, normalised to UTC midnight.
+ *
+ * A DatePicker hands back local midnight, so `.toISOString()` stores 1 August as
+ * `2026-08-01T04:00:00Z` in New York and `2026-07-31T14:00:00Z` in Sydney — the second of
+ * which is the wrong day for everybody including its author. Taking the picked year, month and
+ * day and rebuilding them at UTC midnight stores the day that was actually chosen.
+ */
+export const businessDayToIso = (d: Dayjs | null | undefined): string | null =>
+  d ? new Date(Date.UTC(d.year(), d.month(), d.date())).toISOString() : null;
 
 export const CATEGORY_OPTIONS = (Object.keys(CATEGORY_META) as PartCategory[]).map((value) => ({
   value,

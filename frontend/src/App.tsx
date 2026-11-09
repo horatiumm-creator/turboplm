@@ -22,6 +22,9 @@ import EcrList from './pages/EcrList';
 import EcrDetail from './pages/EcrDetail';
 import Baselines from './pages/Baselines';
 import Activity from './pages/Activity';
+import Substances from './pages/Substances';
+import Obsolescence from './pages/Obsolescence';
+import Waivers from './pages/Waivers';
 import Quality from './pages/Quality';
 import NcrDetail from './pages/NcrDetail';
 import CapaDetail from './pages/CapaDetail';
@@ -119,6 +122,12 @@ export default function App() {
         <Route path="/ecrs/:id" element={<EcrDetail />} />
         <Route path="/baselines" element={<Baselines />} />
         <Route path="/activity" element={<Activity />} />
+        {/* Substance compliance, component obsolescence and waivers. Registers in their own
+            right rather than tabs of Quality: each is read by a different person for a
+            different decision, and a waiver is emphatically not a nonconformance. */}
+        <Route path="/substances" element={<Substances />} />
+        <Route path="/obsolescence" element={<Obsolescence />} />
+        <Route path="/waivers" element={<Waivers />} />
         <Route path="/quality" element={<Quality />} />
         <Route path="/ncrs/:id" element={<NcrDetail />} />
         <Route path="/capas/:id" element={<CapaDetail />} />

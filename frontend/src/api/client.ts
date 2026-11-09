@@ -144,6 +144,36 @@ import type {
   WhereUsedEntry,
   WorkflowRule,
   WorkflowTemplateDetail,
+  ActivityFeed,
+  BulkOperation,
+  BulkResult,
+  CascadeResult,
+  CollabSubject,
+  CommentPage,
+  CommentWriteResult,
+  ComplianceRollup,
+  ComplianceStatus,
+  ManufacturerPartRef,
+  NoticeDetail,
+  NoticeItem,
+  NoticeKind,
+  NoticeList,
+  NoticeSummary,
+  ObsolescenceImpact,
+  ObsolescenceRisk,
+  PartComplianceView,
+  PartLifecycle,
+  Regulation,
+  ReleasePlan,
+  ReleaseReadiness,
+  ReplaceResult,
+  SeedResult,
+  Substance,
+  WaiverDetail,
+  WaiverList,
+  WaiverStatus,
+  WatchList,
+  WatchState,
 } from './types';
 
 export class ApiError extends Error {
@@ -1647,3 +1677,372 @@ export const getMaterialRequirements = (revisionId: number, quantity?: number) =
 
 export const materialRequirementsCsvUrl = (revisionId: number, quantity?: number) =>
   `/api/revisions/${revisionId}/material-requirements/export.csv${quantity ? `?quantity=${quantity}` : ''}`;
+
+/**
+ * One page of a thread. Omit `parentId` for a page of roots, each carrying its first replies;
+ * pass it to page the replies of one root, which is how `moreReplies` is followed.
+ *
+ * `after` must be an id this endpoint handed back in `nextAfter`: the cursor row is read and
+ * scoped, so an id from another object's thread is a 404 rather than an empty page that reads
+ * as the end of the conversation.
+ */
+export const listComments = (
+  subject: CollabSubject,
+  id: number,
+  params: { limit?: number; after?: number; parentId?: number } = {}
+) => {
+  const qs = new URLSearchParams({ subject, id: String(id) });
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.after) qs.set('after', String(params.after));
+  if (params.parentId) qs.set('parentId', String(params.parentId));
+  return request<CommentPage>(`/comments?${qs.toString()}`);
+};
+/**
+ * Posting also follows the subject, atomically — the author of a thread is in it.
+ *
+ * `parentId` makes this a reply. 409 for a reply to a reply (threads are one level deep) and
+ * for a reply to a withdrawn comment, which has no body left to answer.
+ */
+export const createComment = (input: {
+  subject: CollabSubject;
+  id: number;
+  body: string;
+  parentId?: number;
+}) => request<CommentWriteResult>('/comments', { method: 'POST', json: input });
+/** Author only. Re-resolves the @mentions and notifies only the names newly added. */
+export const updateComment = (id: number, body: string) =>
+  request<CommentWriteResult>(`/comments/${id}`, { method: 'PATCH', json: { body } });
+/**
+ * Author or ADMIN, and a TOMBSTONE rather than a removal: the row and its replies survive and
+ * the next read returns it with `body: null, withdrawn: true`. Deleting twice is the same 204.
+ */
+export const deleteComment = (id: number) =>
+  request<void>(`/comments/${id}`, { method: 'DELETE' });
+
+export const listWatches = () => request<WatchList>('/watches');
+/** Idempotent: following something already followed is the same success, never a 409. */
+export const followSubject = (subject: CollabSubject, id: number) =>
+  request<WatchState>('/watches', { method: 'POST', json: { subject, id } });
+/**
+ * The subject travels in the BODY, not the path — a DELETE with no id of its own, because a
+ * follow is identified by who and what rather than by a row id the caller never sees.
+ *
+ * Not read-gated, deliberately: the one person who most needs this is a follower who lost
+ * access, looking at the redacted row `listWatches` hands them.
+ */
+export const unfollowSubject = (subject: CollabSubject, id: number) =>
+  request<void>('/watches', { method: 'DELETE', json: { subject, id } });
+
+/**
+ * The per-item timeline, newest first. `before` must be a value this endpoint handed back in
+ * `nextBefore`: it is matched as a full ISO instant before it is parsed, so a bare `1` is a
+ * 400 rather than a cursor eight centuries early answering "nothing happened".
+ */
+export const getActivity = (
+  subject: CollabSubject,
+  id: number,
+  params: { limit?: number; before?: string } = {}
+) => {
+  const qs = new URLSearchParams({ subject, id: String(id) });
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.before) qs.set('before', params.before);
+  return request<ActivityFeed>(`/activity?${qs.toString()}`);
+};
+
+// ---------------------------------------------------------------------------
+// CM — Substance compliance
+// ---------------------------------------------------------------------------
+
+export const listSubstances = (regulation?: Regulation) => {
+  const qs = regulation ? `?regulation=${encodeURIComponent(regulation)}` : '';
+  return request<Substance[]>(`/substances${qs}`);
+};
+
+export interface SubstanceInput {
+  name?: string;
+  regulation?: Regulation;
+  casNumber?: string | null;
+  /** Null is NOT zero — it means the regulation states no single ppm figure. */
+  thresholdPpm?: number | null;
+  notes?: string | null;
+}
+
+export const createSubstance = (input: SubstanceInput) =>
+  request<Substance>('/substances', { method: 'POST', json: input });
+
+export const updateSubstance = (id: number, input: SubstanceInput) =>
+  request<Substance>(`/substances/${id}`, { method: 'PATCH', json: input });
+
+/** 409 while any part declares it, naming the count — the declarations would cascade away. */
+export const deleteSubstance = (id: number) =>
+  request<void>(`/substances/${id}`, { method: 'DELETE' });
+
+/** ADMIN only, idempotent. A second call reports `created: 0` rather than pretending. */
+export const seedDefaultSubstances = () =>
+  request<SeedResult>('/substances/seed-defaults', { method: 'POST' });
+
+export const getPartCompliance = (partId: number) =>
+  request<PartComplianceView>(`/parts/${partId}/compliance`);
+
+/**
+ * Record or re-record one declaration. A second PUT for the same regulation is an EDIT, not a
+ * second row. A past `expiresAt` is accepted: recording a lapsed declaration is recording the
+ * truth, and the roll-up is what reports it.
+ */
+export const putPartCompliance = (
+  partId: number,
+  regulation: Regulation,
+  input: {
+    status: ComplianceStatus;
+    declaredAt?: string | null;
+    expiresAt?: string | null;
+    evidenceDocumentId?: number | null;
+    notes?: string | null;
+  }
+) =>
+  request<PartComplianceView>(`/parts/${partId}/compliance/${regulation}`, {
+    method: 'PUT',
+    json: input,
+  });
+
+export const addPartSubstance = (
+  partId: number,
+  input: { substanceId: number; ppm?: number | null; exemptionCode?: string | null; notes?: string | null }
+) => request<PartComplianceView>(`/parts/${partId}/substances`, { method: 'POST', json: input });
+
+export const deletePartSubstance = (id: number) =>
+  request<void>(`/part-substances/${id}`, { method: 'DELETE' });
+
+/**
+ * The roll-up. ONE UNKNOWN CONTRIBUTOR MAKES THE ASSEMBLY UNKNOWN — never render `UNKNOWN` as
+ * neutral or as near-enough-compliant, and always render `notes`: they carry the restricted
+ * subtrees, the cycles and any claim on this part the structure beneath it does not support.
+ */
+export const getComplianceRollup = (partId: number) =>
+  request<ComplianceRollup>(`/parts/${partId}/compliance-rollup`);
+
+// ---------------------------------------------------------------------------
+// OB — Component obsolescence
+// ---------------------------------------------------------------------------
+
+export const listManufacturerNotices = (
+  params: { kind?: NoticeKind; manufacturerId?: number; page?: number; pageSize?: number } = {}
+) => {
+  const qs = new URLSearchParams();
+  if (params.kind) qs.set('kind', params.kind);
+  if (params.manufacturerId) qs.set('manufacturerId', String(params.manufacturerId));
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return request<NoticeList>(`/manufacturer-notices${suffix}`);
+};
+
+export const getManufacturerNotice = (id: number) =>
+  request<NoticeDetail>(`/manufacturer-notices/${id}`);
+
+export interface NoticeInput {
+  kind?: NoticeKind;
+  manufacturerId?: number;
+  title?: string;
+  reference?: string | null;
+  summary?: string | null;
+  issuedAt?: string | null;
+  effectiveAt?: string | null;
+  /** Must not precede `issuedAt` — a 400 naming the field, not a 500. */
+  lastTimeBuyAt?: string | null;
+  replacementMpn?: string | null;
+  documentId?: number | null;
+}
+
+export const createManufacturerNotice = (input: NoticeInput) =>
+  request<NoticeSummary>('/manufacturer-notices', { method: 'POST', json: input });
+
+export const updateManufacturerNotice = (id: number, input: NoticeInput) =>
+  request<NoticeSummary>(`/manufacturer-notices/${id}`, { method: 'PATCH', json: input });
+
+/** The lifecycle facts already carried onto the parts SURVIVE this. */
+export const deleteManufacturerNotice = (id: number) =>
+  request<void>(`/manufacturer-notices/${id}`, { method: 'DELETE' });
+
+/**
+ * Attach an MPN. This WRITES the part's lifecycle, forwards only: a late NRND bulletin cannot
+ * un-announce an end-of-life, and the earliest last-time-buy date binds.
+ */
+export const addNoticeItem = (
+  noticeId: number,
+  input: { manufacturerPartId: number; disposition?: string | null }
+) =>
+  // The created ITEM, not the whole notice — re-read the notice afterwards if the screen shows
+  // a count or a list that this attachment changes.
+  request<NoticeItem>(`/manufacturer-notices/${noticeId}/items`, { method: 'POST', json: input });
+
+export const updateNoticeItem = (
+  id: number,
+  input: { disposition?: string | null; ecnId?: number | null }
+) => request<NoticeItem>(`/notice-items/${id}`, { method: 'PATCH', json: input });
+
+export const deleteNoticeItem = (id: number) =>
+  request<void>(`/notice-items/${id}`, { method: 'DELETE' });
+
+/**
+ * The deliberate human override, and the only thing that may walk a lifecycle BACKWARDS —
+ * manufacturers do reinstate parts. It accepts no sourcing status: that decision lives in
+ * Sourcing, where a person made it. A date omitted is left alone; `null` clears it.
+ */
+export const setManufacturerPartLifecycle = (
+  id: number,
+  input: {
+    lifecycle: PartLifecycle;
+    eolAnnouncedAt?: string | null;
+    lastTimeBuyAt?: string | null;
+    lastShipAt?: string | null;
+    replacementMpn?: string | null;
+  }
+) => request<ManufacturerPartRef>(`/manufacturer-parts/${id}/lifecycle`, { method: 'PATCH', json: input });
+
+export const getManufacturerPartImpact = (id: number) =>
+  request<ObsolescenceImpact>(`/manufacturer-parts/${id}/impact`);
+
+/**
+ * The risk report. THERE IS NO RECOMMENDED BUY QUANTITY and none must be computed here either:
+ * the inputs are reported and the arithmetic belongs to somebody who knows which programmes
+ * are being quoted. Render `notes` — it states that refusal in words.
+ */
+export const getObsolescenceRisk = () => request<ObsolescenceRisk>('/obsolescence/risk');
+
+// ---------------------------------------------------------------------------
+// WV — Waivers
+// ---------------------------------------------------------------------------
+
+export const listWaivers = (
+  params: { status?: WaiverStatus; partId?: number; page?: number; pageSize?: number } = {}
+) => {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set('status', params.status);
+  if (params.partId) qs.set('partId', String(params.partId));
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return request<WaiverList>(`/waivers${suffix}`);
+};
+
+export const getWaiver = (id: number) => request<WaiverDetail>(`/waivers/${id}`);
+
+export interface WaiverInput {
+  title?: string;
+  justification?: string;
+  partId?: number;
+  ecnId?: number | null;
+  /** A positive whole number, or null. */
+  quantityLimit?: number | null;
+  expiresAt?: string | null;
+  notes?: string | null;
+}
+
+/** 400 unless bounded: a waiver with neither a quantity nor a date is not a waiver. */
+export const createWaiver = (input: WaiverInput) =>
+  request<WaiverDetail>('/waivers', { method: 'POST', json: input });
+
+/** DRAFT and PENDING only — an approved bound its holder can widen is not a bound. */
+export const updateWaiver = (id: number, input: WaiverInput) =>
+  request<WaiverDetail>(`/waivers/${id}`, { method: 'PATCH', json: input });
+
+export const deleteWaiver = (id: number) =>
+  request<void>(`/waivers/${id}`, { method: 'DELETE' });
+
+export const submitWaiver = (id: number) =>
+  request<WaiverDetail>(`/waivers/${id}/submit`, { method: 'POST' });
+
+/** 403 if you requested it: a waiver must be approved by somebody else (ADMIN excepted). */
+export const approveWaiver = (id: number) =>
+  request<WaiverDetail>(`/waivers/${id}/approve`, { method: 'POST' });
+
+/** The reason is appended to `notes` with its author and date — it is not a separate column. */
+export const rejectWaiver = (id: number, reason: string) =>
+  request<WaiverDetail>(`/waivers/${id}/reject`, { method: 'POST', json: { reason } });
+
+export const closeWaiver = (id: number) =>
+  request<WaiverDetail>(`/waivers/${id}/close`, { method: 'POST' });
+
+/**
+ * Record one unit against the allowance. Refused past the bound with a sentence naming the
+ * bound — show `blockedReason` from the read rather than composing your own, since both come
+ * from the same function server-side and must not disagree.
+ */
+export const addWaiverUsage = (
+  id: number,
+  input: { buildUnitId: number; notes?: string | null }
+) => request<WaiverDetail>(`/waivers/${id}/usages`, { method: 'POST', json: input });
+
+/** Deleting a usage RAISES the remaining allowance again — it is recomputed, never stored. */
+export const deleteWaiverUsage = (id: number) =>
+  request<void>(`/waiver-usages/${id}`, { method: 'DELETE' });
+
+// ---------------------------------------------------------------------------
+// RR — Release readiness
+// ---------------------------------------------------------------------------
+
+/**
+ * Every reason this revision cannot be released, in one answer.
+ *
+ * `ready: true` means the release will actually succeed (rule RR1) — the report is computed
+ * from the same sources as the gates, and the test suite proves the two agree by attempting
+ * the release. Advisories never affect it.
+ *
+ * Note this GET writes: it voids signatures whose content has changed, which is what stops a
+ * stale signature satisfying a gate.
+ */
+export const getReleaseReadiness = (revisionId: number) =>
+  request<ReleaseReadiness>(`/revisions/${revisionId}/release-readiness`);
+
+// ---------------------------------------------------------------------------
+// RP — Replacing a part across BOMs
+// ---------------------------------------------------------------------------
+
+/**
+ * Swap `partId` for `withPartId` on every BOM that uses it.
+ *
+ * DRY RUN BY DEFAULT — pass `dryRun: false` to write. Most usages normally cannot be changed
+ * (a released BOM records what was released), so read `blocked` and `counts.totalUsages`, not
+ * just `changed`: reporting a partial swap as done is the one thing this must never do.
+ */
+export const replacePart = (
+  partId: number,
+  input: { withPartId: number; dryRun?: boolean }
+) => request<ReplaceResult>(`/parts/${partId}/replace`, { method: 'POST', json: input });
+
+// ---------------------------------------------------------------------------
+// BB — Bulk BOM editing
+// ---------------------------------------------------------------------------
+
+/**
+ * Apply many BOM edits as one change. All or nothing: a single bad operation fails the whole
+ * request and nothing is written, with the refusal prefixed `operations[i]:` so the offending
+ * row can be pointed at.
+ *
+ * Because the batch is validated against the BOM it would produce, a removal and an add may
+ * share a find number, and two lines may swap theirs directly.
+ */
+export const bulkEditBom = (revisionId: number, operations: BulkOperation[]) =>
+  request<BulkResult>(`/revisions/${revisionId}/bom/bulk`, {
+    method: 'POST',
+    json: { operations },
+  });
+
+// ---------------------------------------------------------------------------
+// RC — Releasing an assembly in dependency order
+// ---------------------------------------------------------------------------
+
+/** The bottom-up order, and what blocks each step. Reading it changes nothing. */
+export const getReleasePlan = (revisionId: number) =>
+  request<ReleasePlan>(`/revisions/${revisionId}/release-plan`);
+
+/**
+ * Release the whole assembly, children first, in one transaction.
+ *
+ * Refuses with a 409 unless every step is clear — it never submits a revision for review and
+ * never signs one, because both are decisions with a person's name on them (rule RC2).
+ */
+export const releaseCascade = (revisionId: number) =>
+  request<CascadeResult>(`/revisions/${revisionId}/release-cascade`, { method: 'POST' });
+

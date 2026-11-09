@@ -12,3 +12,6 @@ backend/uploads/
 # here. Keep such scripts local, or put them in the private SaaS repo.
 backend/src/seed-*.local.ts
 backend/src/seed-excelsense.ts
+
+# Local launch config for the Claude Code preview pane — machine-local, not part of the app.
+.claude/

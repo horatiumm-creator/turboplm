@@ -1980,3 +1980,829 @@ export interface MaterialRequirements {
   notes: string[];
   totalEstimatedCost: number | null;
 }
+
+// ---------------------------------------------------------------------------
+// Collaboration: comment threads, @mentions, follows, and the per-item timeline
+// ---------------------------------------------------------------------------
+
+/**
+ * The five things that carry a thread, can be followed and have a timeline. One query
+ * parameter rather than five endpoints, so the access check has one place to live.
+ *
+ * The backend spells this twice — `SubjectKind` in routes/collab.ts and `ActivitySubjectType`
+ * in lib/activity.ts — and the strings are identical in both.
+ */
+export type CollabSubject = 'part' | 'ecn' | 'ecr' | 'project' | 'requirement';
+
+export interface CommentAuthor {
+  id: number;
+  name: string;
+  avatarUrl: string | null;
+}
+
+/** One resolved @mention. Stored at write time, so the name here is the name that matched. */
+export interface CommentMentionRef {
+  userId: number;
+  name: string;
+}
+
+export interface CommentDetail {
+  id: number;
+  /**
+   * NULL once withdrawn. A delete is a tombstone — removing the row would cascade its replies
+   * away — so the id survives and the text does not. Branch on `withdrawn`; a template that
+   * interpolates this field prints the word "null" into the thread.
+   */
+  body: string | null;
+  withdrawn: boolean;
+  author: CommentAuthor;
+  createdAt: string;
+  editedAt: string | null;
+  deletedAt: string | null;
+  mentions: CommentMentionRef[];
+  /** Both false on a tombstone: offering the buttons would invite a resurrection. */
+  canEdit: boolean;
+  canDelete: boolean;
+  /** Always empty on a reply — threads are one level deep. */
+  replies: CommentDetail[];
+  /**
+   * This comment has more replies than `replies` carries; ask for the rest with `parentId`.
+   * Stated per comment, not once per page, because a reply list that is silently short reads
+   * as a question nobody answered.
+   */
+  moreReplies: boolean;
+}
+
+/** `AMBIGUOUS` means the name matched two people, so it resolved to neither. */
+export type UnresolvedMentionReason = 'UNKNOWN' | 'AMBIGUOUS';
+
+export interface UnresolvedMention {
+  text: string;
+  reason: UnresolvedMentionReason;
+}
+
+/**
+ * What a comment write answers with: the comment, plus the @names it could NOT turn into a
+ * person.
+ *
+ * Neither failure is an error and neither is logged away. The author believes they have just
+ * notified somebody, and the response to their own write is the only moment they can be told
+ * they have not. Show these.
+ */
+export interface CommentWriteResult extends CommentDetail {
+  unresolvedMentions: UnresolvedMention[];
+}
+
+/**
+ * One page of a thread, and a cut is stated three separate ways: more roots (`nextAfter`),
+ * more replies under one root (`CommentDetail.moreReplies`), and what that means in words
+ * (`notes`). A thread is user-grown and nothing else bounds it.
+ */
+export interface CommentPage {
+  comments: CommentDetail[];
+  /** Pass as `after` to continue. Null when this page reaches the end of the level. */
+  nextAfter: number | null;
+  /** The page size actually used, after clamping — ask for 5000 and this says 200. */
+  limit: number;
+  /** Everything this answer could not do completely, in words. Empty when it is complete. */
+  notes: string[];
+}
+
+/**
+ * One followed object. `redacted` means the caller may no longer read it: the row is kept and
+ * stripped of its identity rather than dropped, because dropping it would leave a follow
+ * nobody can cancel and naming it would disclose an item they have lost access to. The id
+ * stays — they followed it — which is exactly enough to press Unfollow.
+ */
+export interface WatchedItem {
+  id: number;
+  label: string;
+  link: string;
+  redacted: boolean;
+}
+
+/** Every group is present and may be empty, so a client renders one shape. */
+export interface WatchList {
+  parts: WatchedItem[];
+  ecns: WatchedItem[];
+  ecrs: WatchedItem[];
+  projects: WatchedItem[];
+  requirements: WatchedItem[];
+}
+
+export interface WatchState {
+  subject: CollabSubject;
+  id: number;
+  watching: boolean;
+}
+
+export type ActivityKind =
+  | 'SUBJECT_CREATED'
+  | 'AUDIT'
+  | 'COMMENT'
+  | 'COMMENT_REPLY'
+  | 'COMMENT_WITHDRAWN'
+  | 'REVISION_CREATED'
+  | 'REVISION_RELEASED'
+  | 'ECN_APPROVED'
+  | 'ECN_RELEASED'
+  | 'ECN_REVIEW'
+  | 'ECR_RESOLVED'
+  | 'PHASE_PASSED';
+
+export interface ActivityActor {
+  id: number;
+  name: string;
+}
+
+export interface ActivityEntry {
+  at: string;
+  kind: ActivityKind;
+  /** Null when the source records no actor at all — a release carries a date, not a person. */
+  actor: ActivityActor | null;
+  summary: string;
+  link?: string;
+  /**
+   * OPTIONAL, and absent rather than null — most entries never carry one.
+   *
+   * An `AUDIT` entry withholds it from everyone but an ADMIN: the audit trail's payload is a
+   * whole request body and can name parts the caller has no grant on, so the field does not
+   * travel at all rather than being scrubbed field by field against five ACL types. The other
+   * kinds supply it only where the source holds text somebody wrote — a comment, a review
+   * decided with a comment — so a withdrawn comment and a bare gate pass have none. Narrow
+   * it; a consumer that reads `entry.detail.length` throws on the first row without one.
+   */
+  detail?: string;
+}
+
+export interface ActivityFeed {
+  subject: { type: CollabSubject; id: number; label: string; link: string };
+  /** Newest first. */
+  entries: ActivityEntry[];
+  /** Pass as `before` to continue. Null when this page is the end of the timeline. */
+  nextBefore: string | null;
+  limit: number;
+  /**
+   * Everything this answer could not do completely, in words — a source that threw, a cap
+   * that was hit, the BOM-line edits no query can reach from the part. Empty when it is
+   * complete. A timeline that silently drops a source reads as "nothing happened".
+   */
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// CM — Substance compliance (backend/src/routes/compliance.ts)
+// ---------------------------------------------------------------------------
+
+export type Regulation =
+  | 'ROHS'
+  | 'REACH_SVHC'
+  | 'PFAS'
+  | 'PROP65'
+  | 'CONFLICT_MINERALS'
+  | 'TSCA';
+
+/**
+ * `UNKNOWN` is a first-class answer, not a missing one (rule CM1). A screen must not render it
+ * as neutral or round it to compliant: one UNKNOWN contributor is why a whole assembly reads
+ * UNKNOWN, and that is the finding.
+ */
+export type ComplianceStatus = 'COMPLIANT' | 'NON_COMPLIANT' | 'EXEMPT' | 'UNKNOWN';
+
+export interface Substance {
+  id: number;
+  name: string;
+  casNumber: string | null;
+  regulation: Regulation;
+  /** A null threshold is NOT zero — the regulation sets none, or we do not record one. */
+  thresholdPpm: number | null;
+  notes: string | null;
+  /** How many parts declare it. What makes the delete refusal explicable on screen. */
+  partCount: number;
+  createdAt: string;
+}
+
+/**
+ * The evidence document, or the fact that there is one and this caller may not read it.
+ * `id` is null exactly when `redacted` is set; render the label, never a link (rule PM1a).
+ */
+export interface ComplianceDocumentRef {
+  id: number | null;
+  docNumber: string;
+  title: string;
+  redacted?: true;
+}
+
+export interface PartComplianceDto {
+  /** Null when nothing has been declared for this regulation yet. */
+  id: number | null;
+  regulation: Regulation;
+  /**
+   * `UNKNOWN` where `declared` is false. The two travel separately on purpose: a stored
+   * UNKNOWN is somebody saying "we asked and nobody could tell us", an absent row is nobody
+   * having asked. They roll up identically and they are not the same fact.
+   */
+  status: ComplianceStatus;
+  declared: boolean;
+  evidenceDocument: ComplianceDocumentRef | null;
+  declaredAt: string | null;
+  expiresAt: string | null;
+  declaredBy: { id: number; name: string } | null;
+  notes: string | null;
+  updatedAt: string | null;
+}
+
+export interface PartSubstanceDto {
+  id: number;
+  substance: Substance;
+  ppm: number | null;
+  exemptionCode: string | null;
+  notes: string | null;
+  declaredAt: string;
+  declaredBy: { id: number; name: string } | null;
+}
+
+export interface PartComplianceView {
+  part: { id: number; partNumber: string; name: string };
+  /** One entry per regulation, always all six, declared or not. */
+  compliances: PartComplianceDto[];
+  substances: PartSubstanceDto[];
+}
+
+export interface ExpiredDeclaration {
+  part: { id: number; partNumber: string; name: string };
+  /** An expired EXEMPT and an expired COMPLIANT are different problems. */
+  status: ComplianceStatus;
+  expiresAt: string;
+}
+
+export interface RegulationRollup {
+  regulation: Regulation;
+  status: ComplianceStatus;
+  counts: {
+    compliant: number;
+    nonCompliant: number;
+    exempt: number;
+    unknown: number;
+    /**
+     * A SUBSET of `unknown`: contributors this caller may not read, counted and not named.
+     * Show it, or a `unknownParts` list shorter than the `unknown` count looks like a bug.
+     */
+    redacted: number;
+  };
+  nonCompliantParts: { id: number; partNumber: string; name: string }[];
+  unknownParts: { id: number; partNumber: string; name: string }[];
+  /** Declarations past their expiry. Reported, never reclassified — see `status` on each. */
+  expired: ExpiredDeclaration[];
+  /** The oldest `declaredAt` among contributors. A 2019 declaration is a fact about 2019. */
+  oldestEvidenceAt: string | null;
+  /**
+   * Contributors whose declaration carries no date. Without this, `oldestEvidenceAt` reads as
+   * "the oldest evidence here" when it is only the oldest DATED evidence.
+   */
+  undatedEvidenceCount: number;
+}
+
+export interface ComplianceRollup {
+  part: { id: number; partNumber: string; name: string };
+  /** The revision the structure was walked from; null when the part has no revisions. */
+  revision: { id: number; revision: string; lifecycle: Lifecycle } | null;
+  partsExamined: number;
+  redactedCount: number;
+  /** True when the walk stopped early. A truncated roll-up shown as complete is the worst case. */
+  truncated: boolean;
+  regulations: RegulationRollup[];
+  /**
+   * In words: restricted subtrees, cycles, expired declarations, and a conformity claim on this
+   * part that the structure beneath it does not support (rule CM2). Render them; they are the
+   * difference between an answer and a complete answer.
+   */
+  notes: string[];
+}
+
+export interface SeedResult {
+  created: number;
+  skipped: number;
+  items: Substance[];
+  /** Says what the list is and is not — the SVHC caveat, and that a null threshold is not zero. */
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// OB — Component obsolescence (backend/src/routes/obsolescence.ts)
+// ---------------------------------------------------------------------------
+
+export type NoticeKind = 'PCN' | 'EOL' | 'NRND' | 'DISCONTINUED';
+
+/**
+ * THE MANUFACTURER'S FACT. Never render this as, or beside, an `AmlStatus` without labelling
+ * which is which: `UNKNOWN` is the default and means nobody has asked (rule OB3).
+ */
+export type PartLifecycle = 'ACTIVE' | 'NRND' | 'EOL_ANNOUNCED' | 'OBSOLETE' | 'UNKNOWN';
+
+/** `NO_DATE` is its own bucket: an absent last-time-buy is not a distant one (rule OB5). */
+export type LastTimeBuyBucket =
+  | 'PASSED'
+  | 'WITHIN_30_DAYS'
+  | 'WITHIN_90_DAYS'
+  | 'WITHIN_365_DAYS'
+  | 'LATER'
+  | 'NO_DATE';
+
+export interface ManufacturerPartRef {
+  id: number;
+  mpn: string;
+  manufacturer: { id: number; name: string };
+  lifecycle: PartLifecycle;
+  /**
+   * THIS ORGANISATION'S SOURCING DECISION, reported beside the lifecycle and never merged into
+   * it. Named `sourcingStatus` rather than `status` so no screen can show one as the other.
+   */
+  sourcingStatus: AmlStatus;
+  eolAnnouncedAt: string | null;
+  lastTimeBuyAt: string | null;
+  lastShipAt: string | null;
+  replacementMpn: string | null;
+}
+
+export interface ObsolescenceProductRef {
+  id: number;
+  partNumber: string;
+  name: string;
+  /** How far above the internal part this product sits. 1 = it uses it directly. */
+  level: number;
+  path: string[];
+}
+
+/** Never estimated, and never counted over rows the caller cannot read. */
+export interface UnitCounts {
+  /** Ever built and not thrown away: every status except SCRAPPED. */
+  built: number;
+  shipped: number;
+  inBuild: number;
+  /** SHIPPED rows carrying no date. The window below cannot describe them. */
+  shippedUndated: number;
+  shippedFirstAt: string | null;
+  shippedLastAt: string | null;
+  /** Whole days between the first and last DATED shipment. Null when none is dated. */
+  shippedOverDays: number | null;
+  /** Units excluded because the caller may not read them. */
+  redacted: number;
+}
+
+export interface LastTimeBuy {
+  at: string | null;
+  /** NEGATIVE once the date is behind us; null when there is none. */
+  daysRemaining: number | null;
+  /** True only when a date exists AND has passed. A missing date is not a passed one. */
+  passed: boolean;
+  bucket: LastTimeBuyBucket;
+}
+
+export interface NoticeRef {
+  id: number;
+  noticeNumber: string;
+  kind: NoticeKind;
+  issuedAt: string | null;
+}
+
+/**
+ * One MPN the manufacturer has stopped standing behind.
+ *
+ * THERE IS NO RECOMMENDED BUY QUANTITY AND THERE MUST NOT BE ONE (rule OB4). The inputs are
+ * here; the arithmetic belongs to a person who knows which programmes are being quoted. Do not
+ * compute one in the client either — the refusal is the feature, not an omission to paper over.
+ */
+export interface RiskRow {
+  manufacturerPart: ManufacturerPartRef;
+  part: { id: number; partNumber: string; name: string };
+  products: ObsolescenceProductRef[];
+  redactedProducts: number;
+  truncated: boolean;
+  units: {
+    /** Units of the internal part itself — present only where the component is serialised. */
+    ofPart: UnitCounts;
+    /** Units of the products reached. Summed over the READABLE products only. */
+    ofProducts: UnitCounts;
+  };
+  lastTimeBuy: LastTimeBuy;
+  /** The values the sort used, in the order `ordering` names. There is no composite score. */
+  sortKey: {
+    lastTimeBuyBucket: LastTimeBuyBucket;
+    shippedUnits: number;
+    lifecycle: PartLifecycle;
+  };
+  /** The notices that said so, newest first. */
+  notices: NoticeRef[];
+}
+
+/** Deliberately lighter than `RiskRow`: the action is "go ask", not "assess" (rule OB5). */
+export interface UnknownLifecycleRow {
+  manufacturerPart: ManufacturerPartRef;
+  part: { id: number; partNumber: string; name: string };
+  /** True when a notice names this MPN — somebody was told something and nobody recorded it. */
+  hasNotice: boolean;
+}
+
+export interface ObsolescenceRisk {
+  asOf: string;
+  /** NRND, EOL_ANNOUNCED and OBSOLETE, most urgent first. */
+  atRisk: RiskRow[];
+  /** Lifecycle UNKNOWN — its OWN bucket, never folded in with ACTIVE. */
+  unknownLifecycle: UnknownLifecycleRow[];
+  counts: {
+    /** Complete, from count queries — NOT the length of the lists, which are capped. */
+    atRisk: number;
+    unknownLifecycle: number;
+    byLifecycle: Record<PartLifecycle, number>;
+    lastTimeBuyPassed: number;
+    lastTimeBuyNoDate: number;
+    /** At-risk MPNs on parts the caller may not read: counted, identity stripped. Show them. */
+    restrictedAtRisk: number;
+    restrictedUnknownLifecycle: number;
+  };
+  /** The sort inputs, in precedence order. */
+  ordering: string[];
+  /** Includes the refusal in rule OB4's own words. Render it. */
+  notes: string[];
+}
+
+export interface ObsolescenceImpact {
+  asOf: string;
+  manufacturerPart: ManufacturerPartRef;
+  part: { id: number; partNumber: string; name: string };
+  products: ObsolescenceProductRef[];
+  redactedProducts: number;
+  truncated: boolean;
+  units: { ofPart: UnitCounts; ofProducts: UnitCounts };
+  lastTimeBuy: LastTimeBuy;
+  notices: NoticeRef[];
+  notes: string[];
+}
+
+/** A linked item whose identity is withheld. `id` is null; never render it as a link. */
+export interface RedactedObsolescenceRef {
+  redacted: true;
+  id: null;
+  partNumber: 'Restricted';
+  name: 'Restricted';
+}
+
+export interface NoticeSummary {
+  id: number;
+  noticeNumber: string;
+  kind: NoticeKind;
+  manufacturer: { id: number; name: string };
+  reference: string | null;
+  title: string;
+  summary: string | null;
+  issuedAt: string | null;
+  effectiveAt: string | null;
+  lastTimeBuyAt: string | null;
+  replacementMpn: string | null;
+  document:
+    | { id: number; docNumber: string; title: string }
+    | (RedactedObsolescenceRef & { docNumber: 'Restricted'; title: 'Restricted' })
+    | null;
+  receivedBy: { id: number; name: string };
+  itemCount: number;
+  createdAt: string;
+}
+
+export interface NoticeItem {
+  id: number;
+  disposition: string | null;
+  ecn:
+    | { id: number; ecnNumber: string; status: EcnStatus }
+    | (RedactedObsolescenceRef & { ecnNumber: 'Restricted' })
+    | null;
+  manufacturerPart: ManufacturerPartRef | (RedactedObsolescenceRef & { mpn: 'Restricted' });
+  part: { id: number; partNumber: string; name: string } | RedactedObsolescenceRef;
+  /** Top-level assemblies the internal part reaches. Empty on a redacted row. */
+  products: ObsolescenceProductRef[];
+  redactedProducts: number;
+  truncated: boolean;
+  createdAt: string;
+}
+
+/**
+ * `GET /manufacturer-notices` is PAGED and returns this, NOT a bare array. `total` counts the
+ * matching notices rather than the returned ones, so a short page is distinguishable from a
+ * short register.
+ */
+export interface NoticeList {
+  items: NoticeSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface NoticeDetail extends NoticeSummary {
+  items: NoticeItem[];
+  /** Items whose internal part this caller may not read — redacted above, counted here. */
+  redactedItems: number;
+}
+
+// ---------------------------------------------------------------------------
+// WV — Waivers (backend/src/routes/waivers.ts)
+// ---------------------------------------------------------------------------
+
+export type WaiverStatus =
+  | 'DRAFT'
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'CLOSED';
+
+export interface WaiverSummary {
+  id: number;
+  waiverNumber: string;
+  title: string;
+  /** The STORED state. */
+  status: WaiverStatus;
+  /**
+   * What the waiver is NOW: `status`, with `APPROVED` collapsed to `EXPIRED` once its date has
+   * passed or its allowance is spent (rule WV3). Nothing updates it on a schedule, because
+   * nothing needs to. SHOW THIS, not `status` — a register showing the stored value reports an
+   * expired permission as live.
+   */
+  effectiveStatus: WaiverStatus;
+  part:
+    | { id: number; partNumber: string; name: string; category: PartCategory; uom: string }
+    | { redacted: true; id: null; partNumber: 'Restricted'; name: 'Restricted' };
+  quantityLimit: number | null;
+  expiresAt: string | null;
+  usedCount: number;
+  /**
+   * Computed from the usage rows on every read, never stored (rule WV1). Null when there is no
+   * quantity bound — which is NOT zero, and must not render as "fully consumed".
+   */
+  remaining: number | null;
+  expired: boolean;
+  consumable: boolean;
+  /**
+   * Why one more unit cannot be recorded, naming the bound that stopped it, or null when it
+   * can. The same sentence the write path throws as a 409 — show it verbatim rather than
+   * composing your own, or the register and the refusal disagree.
+   */
+  blockedReason: string | null;
+  requestedBy: { id: number; name: string };
+  approvedBy: { id: number; name: string } | null;
+  approvedAt: string | null;
+  closedAt: string | null;
+  createdAt: string;
+}
+
+export interface WaiverUsage {
+  id: number;
+  /**
+   * Identity stripped when the caller may not read the unit, and the usage still counts
+   * (rule WV5). On a redacted ref `id` is null and `kind`/`status` are ABSENT — narrow on
+   * `redacted` before reading them, and never render a link (rule PM1a).
+   */
+  buildUnit:
+    | { id: number; identifier: string; kind: BuildKind; status: BuildStatus }
+    | { redacted: true; id: null; identifier: 'Restricted' };
+  recordedBy: { id: number; name: string };
+  recordedAt: string;
+  notes: string | null;
+}
+
+export interface WaiverDetail extends WaiverSummary {
+  justification: string;
+  notes: string | null;
+  ecn:
+    | { id: number; ecnNumber: string }
+    | { redacted: true; id: null; ecnNumber: 'Restricted' }
+    | null;
+  /**
+   * EVERY usage, including those whose unit is redacted — there is no separate count, because
+   * the rows are all here and `usedCount` is over all of them. A redacted row still occupies
+   * one unit of the allowance (rule WV5).
+   */
+  usages: WaiverUsage[];
+}
+
+export interface WaiverList {
+  items: WaiverSummary[];
+  /** Matching rows, not returned ones: a short page is not an empty register (rule WV5). */
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+// ---------------------------------------------------------------------------
+// RR — Release readiness (backend/src/routes/release.ts)
+// ---------------------------------------------------------------------------
+
+/** A linked item the caller may not read: counted, never named, never linked (rule X4). */
+export interface RedactedPartRef {
+  redacted: true;
+  id: null;
+  partNumber: 'Restricted';
+  name: 'Restricted';
+}
+
+export type MaybePartRef = { id: number; partNumber: string; name: string } | RedactedPartRef;
+
+export type BlockerKind =
+  | 'NO_WRITE_ACCESS'
+  | 'WRONG_LIFECYCLE'
+  | 'MANAGED_BY_ECN'
+  | 'SIGNATURES_OUTSTANDING'
+  | 'UNRELEASED_CHILDREN';
+
+/**
+ * A condition that WILL refuse the release today.
+ *
+ * `summary` is the gate's own sentence — show it verbatim rather than composing your own, or
+ * the screen and the 409 describe one condition two different ways.
+ */
+export interface Blocker {
+  kind: BlockerKind;
+  summary: string;
+  remedy: string;
+  /** On UNRELEASED_CHILDREN: the children, restricted ones redacted in place. */
+  parts?: MaybePartRef[];
+  /** On SIGNATURES_OUTSTANDING: the meanings still needed. */
+  meanings?: string[];
+}
+
+export type AdvisoryKind =
+  | 'COMPONENT_OBSOLESCENCE'
+  | 'COMPLIANCE_NON_COMPLIANT'
+  | 'COMPLIANCE_NOT_DECLARED'
+  | 'OPEN_WAIVERS';
+
+/**
+ * Worth knowing, and NOT a reason the release is refused (rule RR2). Never render an advisory
+ * as a blocker: doing so teaches people that the blockers are negotiable, which is the one
+ * thing this screen has to keep.
+ */
+export interface Advisory {
+  kind: AdvisoryKind;
+  summary: string;
+  parts?: MaybePartRef[];
+  /** Where the authoritative answer lives, when this signal is a cheap approximation. */
+  seeAlso?: string;
+}
+
+export interface ReleaseReadiness {
+  revision: {
+    id: number;
+    revision: string;
+    lifecycle: Lifecycle;
+    part: { id: number; partNumber: string; name: string };
+  };
+  /** True only when `blockers` is empty — and it then means the release will succeed (RR1). */
+  ready: boolean;
+  blockers: Blocker[];
+  advisories: Advisory[];
+  /** Restricted blockers, and what the advisory signals cover. Always render it. */
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// RP — Replacing a part across BOMs (backend/src/routes/replace.ts)
+// ---------------------------------------------------------------------------
+
+export type SkipReason =
+  | 'REVISION_NOT_IN_WORK'
+  | 'NO_WRITE_ACCESS'
+  | 'ALREADY_PRESENT'
+  | 'WOULD_CYCLE';
+
+export interface ReplaceUsage {
+  bomLineId: number;
+  parentPart: MaybePartRef;
+  parentRevision: { id: number; revision: string; lifecycle: Lifecycle };
+  findNumber: number;
+  quantity: number;
+  uom: string;
+  /** True when this line pinned a revision of the OLD part, which the swap clears. */
+  hadPinnedRevision: boolean;
+}
+
+export interface BlockedUsage extends ReplaceUsage {
+  reason: SkipReason;
+  /** The sentence to show, written per reason so a reader knows what to do next. */
+  explanation: string;
+}
+
+export interface ReplaceResult {
+  from: MaybePartRef;
+  to: MaybePartRef;
+  /** True when nothing was written. This is the DEFAULT (rule RP1). */
+  dryRun: boolean;
+  changed: ReplaceUsage[];
+  /**
+   * Usages that cannot be changed. NEVER render this as a footnote: on an established part it
+   * is usually most of them, and a caller who reads "replaced" and believes the part is gone
+   * from their product is worse off than before they asked.
+   */
+  blocked: BlockedUsage[];
+  counts: {
+    totalUsages: number;
+    changed: number;
+    blocked: number;
+    /** Usages in assemblies the caller cannot read — counted, stripped, never dropped. */
+    restricted: number;
+    clearedRevisionPins: number;
+  };
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// BB — Bulk BOM editing (backend/src/routes/bomBulk.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * One edit in a batch. The whole batch is validated against the BOM it would PRODUCE, so a
+ * removal and an add can share a find number in one request — which is what makes a swap or a
+ * renumber possible without a detour through a temporary value (rule BB1).
+ *
+ * `childPartId` is not updatable: swapping the part on a line is `replacePart`.
+ */
+export type BulkOperation =
+  | {
+      op: 'add';
+      childPartId: number;
+      quantity: number;
+      /** Omitted means the next free number AFTER the whole batch, not before it. */
+      findNumber?: number;
+      uom?: string;
+      refDesignators?: string | null;
+      notes?: string | null;
+      effectiveFrom?: string | null;
+      effectiveTo?: string | null;
+    }
+  | {
+      op: 'update';
+      bomLineId: number;
+      findNumber?: number;
+      quantity?: number;
+      uom?: string;
+      refDesignators?: string | null;
+      notes?: string | null;
+      effectiveFrom?: string | null;
+      effectiveTo?: string | null;
+    }
+  | { op: 'remove'; bomLineId: number };
+
+export interface BulkResult {
+  revision: { id: number; revision: string; lifecycle: Lifecycle };
+  applied: { added: number; updated: number; removed: number };
+  /** The BOM as it now stands, so a client need not re-read to redraw. */
+  lines: {
+    id: number;
+    findNumber: number;
+    childPartId: number;
+    quantity: number;
+    uom: string;
+    refDesignators: string | null;
+    notes: string | null;
+  }[];
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// RC — Releasing an assembly in dependency order (backend/src/routes/releaseCascade.ts)
+// ---------------------------------------------------------------------------
+
+export type StepBlockReason =
+  | 'NOT_IN_REVIEW'
+  | 'NO_WRITE_ACCESS'
+  | 'MANAGED_BY_ECN'
+  | 'SIGNATURES_OUTSTANDING'
+  | 'RESTRICTED';
+
+export interface PlanStep {
+  /** Position in the run. Lower goes first, and the order is not negotiable (rule RC1). */
+  order: number;
+  part: MaybePartRef;
+  revision: { id: number; revision: string; lifecycle: Lifecycle } | null;
+  /** Depth below the root. 0 is the root itself. */
+  level: number;
+  /** Null when the step is clear. */
+  blockedBy: StepBlockReason | null;
+  explanation: string | null;
+}
+
+export interface ReleasePlan {
+  root: MaybePartRef;
+  /** True only when EVERY step is clear — the cascade is all or nothing (rule RC3). */
+  runnable: boolean;
+  /** Parts already holding a released revision, and therefore not steps. */
+  alreadyReleased: number;
+  steps: PlanStep[];
+  truncated: boolean;
+  /** Includes the statement that nothing is submitted or signed for you. Render it. */
+  notes: string[];
+}
+
+export interface CascadeResult extends ReleasePlan {
+  /** What was actually released, in the order it happened. */
+  released: { partNumber: string; revision: string; revisionId: number }[];
+}
+

@@ -26,8 +26,11 @@ import {
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
+  RocketOutlined,
+  SafetyCertificateOutlined,
   SendOutlined,
   StopOutlined,
+  SwapOutlined,
 } from '@ant-design/icons';
 import * as api from '../api/client';
 import { ApiError } from '../api/client';
@@ -54,6 +57,13 @@ import ProcessTab from '../components/part/ProcessTab';
 import OptionsTab from '../components/part/OptionsTab';
 import SourcingTab from '../components/part/SourcingTab';
 import MaterialsTab from '../components/part/MaterialsTab';
+import ComplianceTab from '../components/part/ComplianceTab';
+import ReleaseReadinessModal from '../components/part/ReleaseReadinessModal';
+import ReleaseCascadeModal from '../components/part/ReleaseCascadeModal';
+import ReplacePartModal from '../components/part/ReplacePartModal';
+import CommentThread from '../components/CommentThread';
+import ActivityTimeline from '../components/ActivityTimeline';
+import WatchToggle from '../components/WatchToggle';
 import MaterialRequirementsCard from '../components/part/MaterialRequirementsCard';
 import ItemAccessCard from '../components/ItemAccessCard';
 import CostTab from '../components/part/CostTab';
@@ -79,6 +89,9 @@ export default function PartDetailPage() {
   const canEdit = user?.role !== 'VIEWER';
 
   const [part, setPart] = useState<PartDetailDto | null>(null);
+  const [readinessOpen, setReadinessOpen] = useState(false);
+  const [cascadeOpen, setCascadeOpen] = useState(false);
+  const [replaceOpen, setReplaceOpen] = useState(false);
   const [partLoading, setPartLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -460,8 +473,31 @@ export default function PartDetailPage() {
               </Typography.Text>
             )}
           </Space>
+          {revision && (
+            <Space wrap style={{ marginBottom: 8 }}>
+              <WatchToggle subject="part" id={part.id} />
+            </Space>
+          )}
           {revision && canEdit && (
             <Space wrap>
+              {/* Offered in In Work as well as In Review: the point is to find out what will
+                  block the release BEFORE submitting, not after. */}
+              {revision.lifecycle !== 'RELEASED' && revision.lifecycle !== 'OBSOLETE' && (
+                <Button
+                  icon={<SafetyCertificateOutlined />}
+                  onClick={() => setReadinessOpen(true)}
+                >
+                  Check release readiness
+                </Button>
+              )}
+              {revision.lifecycle === 'IN_REVIEW' && (
+                <Button icon={<RocketOutlined />} onClick={() => setCascadeOpen(true)}>
+                  Release with children
+                </Button>
+              )}
+              <Button icon={<SwapOutlined />} onClick={() => setReplaceOpen(true)}>
+                Replace across BOMs
+              </Button>
               {!managedByActiveEcn && revision.lifecycle === 'IN_WORK' && (
                 <Button
                   type="primary"
@@ -662,6 +698,11 @@ export default function PartDetailPage() {
                   children: <MaterialsTab part={part} editable={canEdit} />,
                 },
                 {
+                  key: 'compliance',
+                  label: 'Compliance',
+                  children: <ComplianceTab part={part} editable={canEdit} />,
+                },
+                {
                   key: 'options',
                   label: 'Options',
                   children: (
@@ -710,6 +751,16 @@ export default function PartDetailPage() {
                     />
                   ),
                 },
+                {
+                  key: 'discussion',
+                  label: 'Discussion',
+                  children: <CommentThread subject="part" id={part.id} />,
+                },
+                {
+                  key: 'activity',
+                  label: 'Activity',
+                  children: <ActivityTimeline subject="part" id={part.id} />,
+                },
               ]}
             />
             </>
@@ -754,6 +805,34 @@ export default function PartDetailPage() {
           </Form.Item>
         </Form>
       </Modal>
+
+      {revision && (
+        <ReleaseReadinessModal
+          revisionId={revision.id}
+          open={readinessOpen}
+          onClose={() => setReadinessOpen(false)}
+        />
+      )}
+
+      {revision && (
+        <ReleaseCascadeModal
+          revisionId={revision.id}
+          partNumber={part.partNumber}
+          open={cascadeOpen}
+          onClose={() => setCascadeOpen(false)}
+          onReleased={handleChanged}
+        />
+      )}
+
+      <ReplacePartModal
+        partId={part.id}
+        partNumber={part.partNumber}
+        open={replaceOpen}
+        onClose={() => setReplaceOpen(false)}
+        // The swap rewrites BOMs this page may be showing (where-used in particular), so the
+        // page is reloaded rather than left displaying the structure as it was.
+        onReplaced={handleChanged}
+      />
     </Space>
   );
 }
