@@ -39,23 +39,18 @@ and you have the same thing.</sub>
 ### What is here, and what is only on the hosted service
 
 Everything under **Features** below is in this repository and runs when you `docker compose
-up`. Nothing in that list is a teaser.
+up` — including substance compliance, component obsolescence, waivers, the release tools,
+BOM rework and the collaboration features. Nothing in that list is a teaser.
 
-Newer work lands on the hosted service first, and these are **not in this repository yet**:
+Two things are not here:
 
-| Not here yet | What it does |
+| Not here | Why |
 |---|---|
-| Substance compliance | RoHS / REACH SVHC / PFAS / Prop 65 / conflict minerals / TSCA declarations per part, and a roll-up across the assembly |
-| Component obsolescence | PCN / EOL / NRND notices, lifecycle carried onto the AML row, and an exposure report |
-| Waivers | Bounded permission to ship a departure from the released design, with usage counted against it |
-| Release readiness & cascade | Every blocker on a release in one answer, and releasing an assembly bottom-up |
-| BOM rework at scale | Bulk line editing, renumbering, and replacing a part across every BOM that uses it |
-| Comments, @mentions, follows | Discussion on parts, changes and projects, with a per-item activity timeline |
-| Spreadsheet BOM import | Loading a BOM from a spreadsheet with a before-and-after preview |
+| Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
+| Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
 
-This table is here so the decision to self-host is made with the real picture. It is not a
-commitment to a date — if one of these is the reason you would adopt TurboPLM, say so on an
-issue, because that is the signal that moves it.
+If the import is the reason you would adopt TurboPLM, say so on an issue — that is the signal
+that moves it.
 
 ---
 ## Features
@@ -88,6 +83,29 @@ issue, because that is the signal that moves it.
   scoped to a part category and validated server-side. This is how parts are classified
   beyond the built-in categories; values are entered on the part, and custom attributes
   are not targets of the catalog importer.
+- **Substance compliance** — per-part declarations against RoHS, REACH SVHC, PFAS,
+  Prop 65, conflict minerals and TSCA, the substances declared present (ppm, exemption
+  code) and an assembly roll-up. The roll-up's one rule: an assembly is compliant only if
+  every contributor is compliant or exempt, so a single UNKNOWN makes the whole thing
+  UNKNOWN — not compliant, and not nearly. A declaration covers its own internals except
+  at the root, where it is the claim being tested rather than evidence for it. Expired
+  declarations are reported, never silently reclassified. The shipped substance list has
+  RoHS Annex II complete and the REACH SVHC entries labelled as a starting point, because
+  the candidate list is revised twice a year and shipping a snapshot as if it were complete
+  would make an incomplete declaration look complete.
+- **Bulk BOM editing** — many add / update / remove operations as one transaction,
+  validated against the BOM they would produce rather than the one in the database, so a
+  removal and an add can share a find number and two lines can swap theirs directly.
+- **Replace across BOMs** — swap a part for another everywhere it is used, previewed
+  first. Most usages normally cannot be changed, because a BOM is editable only while its
+  revision is In Work; those are listed with a reason each rather than silently skipped.
+- **Release readiness** — every gate that will refuse a release, answered at once instead
+  of one 409 at a time: access, lifecycle, ECN management, outstanding signatures and
+  unreleased children. Obsolete components and compliance gaps are reported beside it as
+  advisories and deliberately do not block.
+- **Release in dependency order** — release an assembly and everything under it bottom-up
+  in one transaction, all or nothing. It never submits a revision for review and never
+  signs one: both are decisions with a person's name on them.
 - **Materials** — a material master (class, form, density, unit cost) attached to parts
   with a net quantity and a scrap factor, so a modelled volume becomes a purchasable mass.
 - **Material requirements** — gross demand rolled up across a revision's BOM
@@ -101,6 +119,13 @@ issue, because that is the signal that moves it.
 - **mBOM from the eBOM** — seed a process plan's consumption straight from the engineering
   BOM, then reconcile the two: every part is reported as matched, quantity-mismatched,
   designed but never consumed, or consumed but never designed.
+
+- **Waivers** — bounded permission, granted in advance by somebody other than the
+  requester, to ship something that does not match its released design. Bounded is enforced:
+  a waiver needs a quantity, a date or both. The remaining allowance is computed from the
+  recorded usages and never stored, so deleting one recorded in error gives it back, and
+  expiry takes effect on read rather than waiting for a job. Not the same thing as a
+  deviation report, which is an after-the-fact observation carrying no approval.
 
 ### Traceability & service
 - **Build units** — record what was physically made as serial numbers or lots
@@ -224,6 +249,15 @@ issue, because that is the signal that moves it.
   import from CSV with a dry-run validation mode. This is file exchange rather than a live
   ERP connector — no middleware, no scheduled sync, no vendor adapter.
 
+- **Component obsolescence** — manufacturer notices (PCN, EOL, NRND, discontinuation)
+  recorded as received, with the MPNs they name. Attaching one carries its facts onto the
+  AML row and only ever forwards, so a late NRND bulletin cannot un-announce an
+  end-of-life, and the earliest last-time-buy date binds. The manufacturer's lifecycle and
+  your own sourcing decision are kept as separate fields and never merged. The risk report
+  states what is known and deliberately computes **no recommended buy quantity**: that
+  depends on demand nobody has committed to, so the inputs are listed and the arithmetic is
+  left to a person.
+
 ### Requirements & projects
 - **Requirements traceability** — `REQ-10001` items with typed statements, priority,
   lifecycle and parent/child decomposition, linked to satisfying parts and verifying
@@ -232,6 +266,16 @@ issue, because that is the signal that moves it.
   Validation → Pilot → Production by default) and deliverables optionally bound to
   parts, documents, requirements or ECNs. A gate refuses to pass while an earlier gate is
   open or a required deliverable is outstanding.
+
+- **Comments, @mentions and follows** — threads one level deep on parts, changes, projects
+  and requirements; mentions resolved at write time and stored, so renaming somebody later
+  does not rewrite history; follow/unfollow with auto-follow on posting. A follower who
+  loses access stops being notified and can still unfollow. Viewers may comment — the
+  people most likely to have the comment worth reading are often the ones held read-only.
+  Notifications are in-app only.
+- **Per-item activity timeline** — revisions, changes, comments, gate passes and audit rows
+  drawn into one feed per item, paged, with audit detail withheld from everybody but an
+  administrator. An incomplete answer says so rather than reading as "nothing happened".
 
 ### Access control & signatures
 - **RBAC** — Viewer (read-only), Engineer (edit), Admin (users, attributes, workflows,
