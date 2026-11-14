@@ -42,15 +42,16 @@ Everything under **Features** below is in this repository and runs when you `doc
 up` — including substance compliance, component obsolescence, waivers, the release tools,
 BOM rework and the collaboration features. Nothing in that list is a teaser.
 
-Two things are not here:
+What is not here:
 
 | Not here | Why |
 |---|---|
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
 | Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
+| The risk register (FMEA), duplicate part detection, supplier qualification and periodic document review | Built on the hosted service first and not yet ported. They are ordinary features with no hosted dependency — nothing about them needs several organisations or a bill — so they will come across the way the compliance, obsolescence and waiver screens did. |
 
-If the import is the reason you would adopt TurboPLM, say so on an issue — that is the signal
-that moves it.
+If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
+signal that moves it.
 
 ---
 ## Features
