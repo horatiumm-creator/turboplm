@@ -10,7 +10,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BuildKind, BuildStatus, Lifecycle, Role } from '@prisma/client';
-import request from 'supertest';
 import app from '../src/index';
 import { prisma } from '../src/lib/prisma';
 import { Client, createAndLogin } from './helpers/api';

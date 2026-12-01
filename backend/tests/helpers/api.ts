@@ -6,10 +6,95 @@
  * process with the Prisma client they assert against.
  */
 import bcrypt from 'bcryptjs';
-import request from 'supertest';
+import http from 'node:http';
+import supertest from 'supertest';
+import { afterAll, beforeAll } from 'vitest';
 import { Role } from '@prisma/client';
 import app from '../../src/index';
 import { prisma } from '../../src/lib/prisma';
+
+/*
+ * ONE SERVER PER TEST FILE, BOUND TO 127.0.0.1 — and this is not tidiness, it is a fix.
+ *
+ * `supertest(app)` where `app` is a function wraps it in a fresh `http.Server` and calls
+ * `app.listen(0)` PER REQUEST, with no host (supertest/lib/test.js). No host means the
+ * dual-stack WILDCARD, and supertest then connects to the literal `http://127.0.0.1:<port>`.
+ * Those are not the same socket:
+ *
+ *   - Linux and macOS hand out ephemeral ports from a bounded range, so a full run marches
+ *     through it — one bind per HTTP call, thousands per run.
+ *   - A wildcard bind COEXISTS with a foreign listener already bound to 127.0.0.1 on that
+ *     same port, and the allocator does not skip it.
+ *   - A connection to 127.0.0.1 goes to the MORE SPECIFIC socket. The foreign one wins, and
+ *     that process answers the request instead of this app.
+ *
+ * It is not hypothetical: it produced a failure in roughly three of every five full runs, in
+ * a different file each time and never reproducible from one file alone. The stolen response
+ * is whatever the other process says, so the symptom changes every time and never points at
+ * the cause — a login answering `404 {}`, or a list arriving as `{}` so an assertion reads
+ * "expected {} to have property 'length'". Any developer tool listening on loopback will do
+ * it; the one that did it here was the editor running the suite.
+ *
+ * Binding 127.0.0.1:0 ONCE closes it from both sides: the kernel will not place a loopback
+ * listener on a port another loopback listener already holds, and this socket is the most
+ * specific one for the address supertest hardcodes, so nothing can take precedence over it.
+ *
+ * The bug is in how the harness drives the app, not in the app.
+ */
+const server = http.createServer(app);
+
+/**
+ * Bind the shared server. In a hook, NOT at import: `server.address()` is still null the
+ * moment `listen()` returns, and supertest falls back to its own wildcard `listen(0)` for any
+ * request that beats the bind.
+ */
+export async function startTestServer(): Promise<void> {
+  if (server.listening) return;
+  await new Promise<void>((resolve, reject) => {
+    const onError = (err: Error) => reject(err);
+    server.once('error', onError);
+    server.listen(0, '127.0.0.1', () => {
+      server.removeListener('error', onError);
+      resolve();
+    });
+  });
+}
+
+/** Release it between files. `close()` alone waits on keep-alive sockets and would hang. */
+export async function stopTestServer(): Promise<void> {
+  if (!server.listening) return;
+  await new Promise<void>((resolve, reject) => {
+    server.close((err) => (err ? reject(err) : resolve()));
+    server.closeAllConnections?.();
+  });
+}
+
+/*
+ * Registered HERE rather than in tests/setup.ts. A setup file is evaluated BEFORE the test
+ * file it sets up, so importing this module from there would pull `src/index` — and every
+ * module it touches — into the graph before a test file's `vi.mock(...)` calls can register.
+ */
+beforeAll(startTestServer);
+afterAll(stopTestServer);
+
+/**
+ * Drop-in for supertest's own `request`, so every existing `request(app)` call site is correct
+ * without moving. The argument is accepted and ignored — the shared server above is always
+ * what gets driven — and anything that is not the app is refused rather than silently
+ * redirected.
+ */
+export function request(target: unknown = app): ReturnType<typeof supertest> {
+  if (target !== app) {
+    throw new Error(
+      'request() is bound to the suite\'s own loopback server — pass `app`, or nothing. ' +
+        'Calling supertest directly reintroduces the per-request wildcard bind described above.'
+    );
+  }
+  if (!server.listening) {
+    throw new Error('The test server is not listening — the beforeAll hook should have started it.');
+  }
+  return supertest(server);
+}
 
 export const DEFAULT_PASSWORD = 'correct-horse-battery';
 
@@ -209,4 +294,4 @@ export async function createPortalAccount(options: {
   );
 }
 
-export { app, request };
+export { app };
