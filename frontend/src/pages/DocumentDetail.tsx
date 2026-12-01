@@ -36,6 +36,7 @@ import {
 import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import ItemAccessCard from '../components/ItemAccessCard';
+import SignaturePanel from '../components/SignaturePanel';
 import { useAuth } from '../auth/AuthContext';
 import type {
   DocumentCategory,
@@ -727,15 +728,29 @@ export default function DocumentDetail() {
               {previewVersion.conversionError && (
                 <Typography.Text type="danger">{previewVersion.conversionError}</Typography.Text>
               )}
+              {/*
+                PENDING IS OFFERED TOO, and it is the state that most needs offering.
+
+                This was SKIPPED or FAILED only. PENDING means a conversion was started and
+                never reported back, and the only thing that resumes one is the background
+                pass inside the api process — so a process that restarted mid-conversion
+                leaves the row PENDING with nothing left to finish it. The page polls forever,
+                the tag reads "Converting…", and the one control that would fix it was hidden
+                precisely then. A derivative became unrecoverable from the UI.
+
+                Nothing on the server stood in the way: POST /document-versions/:id/convert is
+                documented "run (or re-run) conversion now" and carries no status guard.
+              */}
               {canEdit &&
                 (previewVersion.conversionStatus === 'SKIPPED' ||
-                  previewVersion.conversionStatus === 'FAILED') && (
+                  previewVersion.conversionStatus === 'FAILED' ||
+                  previewVersion.conversionStatus === 'PENDING') && (
                   <Button
                     size="small"
                     loading={converting}
                     onClick={() => void convertVersion(previewVersion.id)}
                   >
-                    Convert now
+                    {previewVersion.conversionStatus === 'PENDING' ? 'Run it again' : 'Convert now'}
                   </Button>
                 )}
             </Space>
@@ -963,6 +978,28 @@ export default function DocumentDetail() {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/*
+        DOCUMENT signatures, which existed everywhere except on a screen.
+
+        The server has carried them since Part 11 signing shipped: `/documents/:id/signatures`
+        is routed, ACL-gated and tested, DOCUMENT is one of three values in SignedEntityType,
+        the API client maps it, and an administrator can select it in the signature-requirement
+        matrix. Nothing mounted the panel, so a DOCUMENT requirement an admin configured could
+        never be satisfied by anyone.
+
+        Keyed on the version count so uploading a new version re-reads the manifest: what was
+        signed is a statement about content, and content changing is exactly when a reader must
+        not be left looking at the previous answer.
+      */}
+      <div style={{ marginTop: 16 }}>
+        <SignaturePanel
+          entityType="DOCUMENT"
+          entityId={doc.id}
+          refreshKey={doc.versions.length}
+          onSigned={() => void load()}
+        />
+      </div>
 
       <div style={{ marginTop: 16 }}>
         <ItemAccessCard entityType="DOCUMENT" entityId={doc.id} />
