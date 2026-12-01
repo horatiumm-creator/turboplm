@@ -20,6 +20,20 @@ export interface AuthUser {
   role: string;
   avatarUrl: string | null;
   provider: string;
+  /**
+   * Whether this account can be asked for a password.
+   *
+   * GET /auth/me answers with this object, and it is the fact the signing dialog reads to
+   * choose between a password and a retyped email. It is here rather than derived in the
+   * client from `provider` because the client DID derive it, as `provider !== 'GOOGLE'`, while
+   * POST /signatures branches on `passwordHash`. Those agree only while GOOGLE is the sole
+   * federated provider — add a second one and the dialog shows a password field for an account
+   * the server will not accept one from, which makes electronic signing unreachable for those
+   * users with nothing logged anywhere.
+   *
+   * Read off the row on every request, so a password set or cleared takes effect immediately.
+   */
+  hasPassword: boolean;
 }
 
 declare global {
@@ -71,6 +85,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       role: user.role,
       avatarUrl: user.avatarUrl,
       provider: user.provider,
+      hasPassword: user.passwordHash !== null,
     };
     next();
   } catch (err) {

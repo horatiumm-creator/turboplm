@@ -57,6 +57,9 @@ export async function apiKeyAuth(req: Request, _res: Response, next: NextFunctio
       role: key.scopes === 'write' ? 'ENGINEER' : 'VIEWER',
       avatarUrl: null,
       provider: key.createdBy.provider,
+      // The creator's own state, read off the same row. A key is not a person at a signing
+      // dialog, but this describes the ACCOUNT the key acts as.
+      hasPassword: key.createdBy.passwordHash !== null,
     };
     // Fire-and-forget last-used stamp; never blocks the request.
     void prisma.apiKey

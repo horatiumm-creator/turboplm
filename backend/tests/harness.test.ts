@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { Role } from '@prisma/client';
 import { assertTestDatabaseUrl } from '../vitest.config';
 import { prisma } from '../src/lib/prisma';
-import { createAndLogin, createUser, request } from './helpers/api';
+import { createAndLogin, createUser, loginWithoutPassword, request } from './helpers/api';
 import { app } from './helpers/api';
 import { createPart } from './helpers/factories';
 
@@ -49,6 +49,38 @@ describe('database isolation', () => {
     const user = await createUser();
     const part = await createPart({ createdById: user.id, partNumber: 'SEQ-1' });
     expect(part.id).toBe(1);
+  });
+});
+
+describe('GET /auth/me — which credential this account can be asked for', () => {
+  /*
+   * The fact the signing dialog reads, and the reason it is a fact rather than an inference.
+   *
+   * The dialog chose between a password field and a retyped email with
+   * `user.provider !== 'GOOGLE'`, while POST /signatures branches on `passwordHash`. Those
+   * two agree only while GOOGLE is the only federated provider. Add a second one — which is
+   * what an open-source deployment is most likely to do — and the dialog renders a password
+   * field for an account the server will not accept one from: it answers 400 asking for a
+   * field that was never shown, and electronic signing becomes unreachable for those users
+   * with nothing logged anywhere. `hasPassword` is read off the same column the signature
+   * endpoint checks, so it cannot drift from it.
+   */
+  it('reports hasPassword for a password account', async () => {
+    const client = await createAndLogin({ role: Role.ENGINEER });
+    const res = await client.get('/api/auth/me');
+    expect(res.status).toBe(200);
+    expect(res.body.hasPassword).toBe(true);
+  });
+
+  it('reports hasPassword false for an account that has none', async () => {
+    const federated = await createUser({ role: Role.ENGINEER, password: null });
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: federated.id } });
+    // The fixture models the SSO case: a provider account carries no password hash.
+    expect(row.passwordHash).toBeNull();
+
+    const res = await loginWithoutPassword(federated).get('/api/auth/me');
+    expect(res.status).toBe(200);
+    expect(res.body.hasPassword).toBe(false);
   });
 });
 

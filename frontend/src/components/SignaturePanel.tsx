@@ -48,7 +48,14 @@ export default function SignaturePanel({
   const { message } = AntdApp.useApp();
   const { user } = useAuth();
   // SSO-only accounts have no password, so they confirm identity by retyping their address.
-  const usesPassword = user?.provider !== 'GOOGLE';
+  /*
+   * ASK THE SERVER WHICH IT IS; DO NOT INFER IT FROM THE PROVIDER. This read
+   * `user?.provider !== 'GOOGLE'`, and POST /signatures branches on `passwordHash` instead.
+   * The two agree only while GOOGLE is the sole federated provider: add another and this
+   * renders a password field for an account the server will only accept a retyped email from,
+   * so the dialog returns 400 for a field it never showed and signing becomes unreachable.
+   */
+  const usesPassword = user?.hasPassword ?? false;
 
   const [manifest, setManifest] = useState<SignatureManifest | null>(null);
   const [loading, setLoading] = useState(true);

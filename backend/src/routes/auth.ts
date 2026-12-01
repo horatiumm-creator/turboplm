@@ -54,6 +54,12 @@ function toUserInfo(u: User) {
     role: u.role,
     avatarUrl: u.avatarUrl,
     provider: u.provider,
+    /*
+     * Whether this account can be asked for a password — the fact itself, not a provider name
+     * the client has to interpret. See the note on AuthUser in middleware/auth.ts for why the
+     * client must not re-derive this from `provider`.
+     */
+    hasPassword: u.passwordHash !== null,
   };
 }
 

@@ -15,6 +15,15 @@ export interface UserInfo {
   role: string;
   avatarUrl: string | null;
   provider: 'LOCAL' | 'GOOGLE';
+  /**
+   * Whether this account can be asked for a password at all.
+   *
+   * The server's own answer, read off the column POST /signatures checks, and the only safe
+   * basis for choosing which credential the signing dialog collects. Do not re-derive it from
+   * `provider`: that comparison is correct only while GOOGLE is the one federated provider,
+   * and the next one added would make the dialog ask for a field the server refuses.
+   */
+  hasPassword: boolean;
 }
 
 export interface UserRef {
