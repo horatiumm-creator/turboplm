@@ -7,6 +7,7 @@ import Profile from './pages/Profile';
 import Dashboard from './pages/Dashboard';
 import MyWork from './pages/MyWork';
 import PartsList from './pages/PartsList';
+import DuplicateParts from './pages/DuplicateParts';
 import PartDetail from './pages/PartDetail';
 import EcnList from './pages/EcnList';
 import EcnDetail from './pages/EcnDetail';
@@ -94,6 +95,8 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/my-work" element={<MyWork />} />
         <Route path="/parts" element={<PartsList />} />
+        {/* Ahead of /parts/:id for the same reason the server mounts it ahead of partsRouter. */}
+        <Route path="/parts/duplicates" element={<DuplicateParts />} />
         <Route path="/parts/:id" element={<PartDetail />} />
         <Route path="/ecns" element={<EcnList />} />
         <Route path="/ecns/:id" element={<EcnDetail />} />

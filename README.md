@@ -39,8 +39,8 @@ and you have the same thing.</sub>
 ### What is here, and what is only on the hosted service
 
 Everything under **Features** below is in this repository and runs when you `docker compose
-up` — including substance compliance, component obsolescence, waivers, the release tools,
-BOM rework and the collaboration features. Nothing in that list is a teaser.
+up` — including substance compliance, component obsolescence, waivers, duplicate part
+detection, the release tools, BOM rework and the collaboration features. Nothing in that list is a teaser.
 
 What is not here:
 
@@ -48,7 +48,7 @@ What is not here:
 |---|---|
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
 | Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
-| The risk register (FMEA), duplicate part detection, supplier qualification and periodic document review | Built on the hosted service first and not yet ported. They are ordinary features with no hosted dependency — nothing about them needs several organisations or a bill — so they will come across the way the compliance, obsolescence and waiver screens did. |
+| The risk register (FMEA), supplier qualification and periodic document review | Built on the hosted service first and not yet ported. They are ordinary features with no hosted dependency — nothing about them needs several organisations or a bill — so they will come across the way the compliance, obsolescence and waiver screens did. |
 
 If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
 signal that moves it.
@@ -84,6 +84,16 @@ signal that moves it.
   scoped to a part category and validated server-side. This is how parts are classified
   beyond the built-in categories; values are entered on the part, and custom attributes
   are not targets of the catalog importer.
+- **Duplicate candidates** — a shortlist of parts that are probably the same thing, from
+  four signals: the same manufacturer part number at the same manufacturer, the same MPN at
+  a different one, the same name after normalisation, and the same category with every
+  shared attribute value equal. Names match exactly after normalisation and not one
+  character further: there is no fuzzy matching, so two merely similar names are not a
+  candidate. The score is the strongest single signal and never a sum, so two weak signals
+  never out-rank a genuine same-MPN duplicate. It proposes and never merges — there is no
+  merge action anywhere in the product. A part you may not read is counted and stripped
+  rather than dropped, so access never changes the answer "there are duplicates", and a cap
+  that bites is counted and stated rather than silently truncating.
 - **Substance compliance** — per-part declarations against RoHS, REACH SVHC, PFAS,
   Prop 65, conflict minerals and TSCA, the substances declared present (ppm, exemption
   code) and an assembly roll-up. The roll-up's one rule: an assembly is compliant only if

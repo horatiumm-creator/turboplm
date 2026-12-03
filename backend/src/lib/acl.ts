@@ -326,3 +326,34 @@ export async function isRestricted(type: AclType, id: number): Promise<boolean> 
   });
   return found !== null;
 }
+
+/**
+ * The ids of `type` this caller may NOT read — the complement of `aclFilter`, and deliberately
+ * the small side of the set.
+ *
+ * Only an item that HAS grants can be hidden: `acls: { none: {} }` is visible to everyone. So
+ * this asks for the restricted items and subtracts the ones that match the caller, which is a
+ * handful of rows in a database with a few closed programmes. The visible set would be the
+ * whole parts master, which is why the complement is the one worth materialising.
+ *
+ * It exists for LISTS THAT CANNOT EXPRESS THE FILTER RELATIONALLY — a query that aggregates
+ * across parts in raw SQL, say, where there is no Prisma `where` for `aclFilter` to attach to
+ * and the "filter the model that owns the acl rows" rule above cannot be followed. Excluding a
+ * known-small hidden set is the only shape that works there. Anything that CAN reach the
+ * protected model relationally should still use `aclFilter`, which needs no second query and
+ * cannot go stale.
+ *
+ * ADMIN gets an empty list, matching `aclFilter`'s `{}` — there is nothing an admin cannot
+ * read, so there is nothing to exclude.
+ */
+export async function hiddenIds(type: AclType, user: AclUser): Promise<number[]> {
+  checkType(type);
+  if (isAdmin(user)) return [];
+  const rows = await delegateFor(type).findMany({
+    where: {
+      AND: [{ acls: { some: {} } }, { NOT: { acls: { some: principalMatch(user) } } }],
+    },
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}

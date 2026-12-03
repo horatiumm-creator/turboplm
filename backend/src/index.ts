@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import authRouter from './routes/auth';
 import partsRouter from './routes/parts';
+import duplicatesRouter from './routes/duplicates';
 import bomRouter from './routes/bom';
 import processRouter from './routes/process';
 import ecnsRouter from './routes/ecns';
@@ -75,6 +76,12 @@ app.use('/api/auth', authRouter);
 app.use('/api', portalRouter);
 
 app.use('/api', apiKeyAuth, requireAuth, requireWriteRole, auditMiddleware);
+/*
+ * AHEAD of partsRouter, and that is load-bearing: `GET /parts/:id` is a matching route for
+ * `/parts/duplicates`, and Express takes the first match. Mounted after it, every request to
+ * the duplicate shortlist is answered by `idParam('duplicates')` with `400 Invalid id`.
+ */
+app.use('/api', duplicatesRouter);
 app.use('/api', partsRouter);
 app.use('/api', bomRouter);
 app.use('/api', processRouter);

@@ -2815,3 +2815,81 @@ export interface CascadeResult extends ReleasePlan {
   released: { partNumber: string; revision: string; revisionId: number }[];
 }
 
+// ---------------------------------------------------------------------------
+// DP — Duplicate part candidates (backend/src/routes/duplicates.ts)
+// ---------------------------------------------------------------------------
+
+export type DuplicateSignal =
+  | 'SAME_MPN'
+  | 'SAME_MPN_OTHER_MANUFACTURER'
+  | 'SAME_NAME'
+  | 'SAME_CATEGORY_AND_ATTRIBUTES';
+
+export interface DuplicatePartRef {
+  id: number;
+  partNumber: string;
+  name: string;
+  description: string | null;
+  category: PartCategory;
+  uom: string;
+  /** Which of a group came first. NOT a recommendation about which to keep. */
+  createdAt: string;
+}
+
+export interface Signal {
+  signal: DuplicateSignal;
+  strength: number;
+  matches: number;
+  /** What matched. Only from matches holding a readable part. */
+  examples: string[];
+  redactedMatches: number;
+  /** What this signal means AND what it does not. Render it — do not write your own. */
+  meaning: string;
+}
+
+export interface DuplicateGroup {
+  /** In id order, which is creation order. A restricted part keeps its place as `RedactedRef`. */
+  parts: (DuplicatePartRef | RedactedRef)[];
+  partCount: number;
+  redactedParts: number;
+  signals: Signal[];
+  strongestSignal: DuplicateSignal;
+  /** The strength of the strongest signal that fired. Never a sum (rule DP2). */
+  score: number;
+  sortKey: {
+    score: number;
+    signalCount: number;
+    partCount: number;
+    lowestVisiblePartId: number;
+  };
+}
+
+export interface DuplicateReport {
+  asOf: string;
+  items: DuplicateGroup[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** The match cap was reached, so there may be further groups not found. */
+  truncated: boolean;
+  counts: {
+    groups: number;
+    groupsBySignal: Record<DuplicateSignal, number>;
+    matchesBySignal: Record<DuplicateSignal, number>;
+    matchesScanned: number;
+    matchesWithinCap: number;
+    overBroadMatches: number;
+    overLargeGroups: number;
+    belowMinScore: number;
+    fullyRestrictedGroups: number;
+  };
+  /** The whole published scale, so `score` is never an unexplained number. */
+  signalStrength: Record<DuplicateSignal, number>;
+  ordering: string[];
+  /**
+   * Carries the statement that this report proposes and NEVER merges, what the detection
+   * cannot see, and every cap that was hit. Always render it: there is no merge action and a
+   * screen that implied one would be the most destructive thing in the product.
+   */
+  notes: string[];
+}

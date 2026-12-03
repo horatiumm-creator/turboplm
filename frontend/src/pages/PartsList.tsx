@@ -15,7 +15,7 @@ import {
 } from 'antd';
 import type { TablePaginationConfig } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { PlusOutlined } from '@ant-design/icons';
+import { CopyOutlined, PlusOutlined } from '@ant-design/icons';
 import * as api from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
@@ -166,11 +166,20 @@ export default function PartsList() {
         <Typography.Title level={3} style={{ margin: 0 }}>
           Parts
         </Typography.Title>
-        {canEdit && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={openModal}>
-            New part
+        <Space>
+          {/*
+            * Shown to everyone, not just editors: the duplicate register is a read-only report
+            * and a viewer auditing the part master is exactly who wants it.
+            */}
+          <Button icon={<CopyOutlined />} onClick={() => navigate('/parts/duplicates')}>
+            Duplicate candidates
           </Button>
-        )}
+          {canEdit && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={openModal}>
+              New part
+            </Button>
+          )}
+        </Space>
       </Space>
 
       <Card>

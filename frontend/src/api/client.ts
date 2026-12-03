@@ -148,6 +148,7 @@ import type {
   BulkOperation,
   BulkResult,
   CascadeResult,
+  DuplicateReport,
   CollabSubject,
   CommentPage,
   CommentWriteResult,
@@ -2046,3 +2047,29 @@ export const getReleasePlan = (revisionId: number) =>
 export const releaseCascade = (revisionId: number) =>
   request<CascadeResult>(`/revisions/${revisionId}/release-cascade`, { method: 'POST' });
 
+// ---------------------------------------------------------------------------
+// DP — Duplicate part candidates
+// ---------------------------------------------------------------------------
+
+/**
+ * The shortlist of parts that are probably the same thing.
+ *
+ * **This proposes; it never merges, and there is no merge call to pair with it** (rule DP1).
+ * Merging two parts would rewrite BOM lines, released structures, as-built genealogy and the
+ * change history that says what shipped. Retire a duplicate with `replacePart` and carry it
+ * through the change process instead.
+ *
+ * `minScore` is 1-4 and filters on the strength of the strongest signal that fired — never a
+ * sum of the weak ones. Render `notes`: it carries what the detection cannot see, and an empty
+ * list is not evidence that the part master is clean.
+ */
+export const getDuplicateParts = (
+  params: { minScore?: number; page?: number; pageSize?: number } = {}
+) => {
+  const qs = new URLSearchParams();
+  if (params.minScore) qs.set('minScore', String(params.minScore));
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return request<DuplicateReport>(`/parts/duplicates${suffix}`);
+};
