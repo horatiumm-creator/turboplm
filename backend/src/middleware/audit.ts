@@ -114,6 +114,29 @@ function sanitize(body: unknown): Prisma.InputJsonValue | undefined {
   return scrub(body, 0) as Prisma.InputJsonValue;
 }
 
+/**
+ * Audit writes that have been started but have not landed yet.
+ *
+ * The write below is deliberately fire-and-forget — the response has already gone out and
+ * nothing should be able to delay it — which means it outlives the request that caused it.
+ * That is right in production and fatal in a test suite: the next test truncates every table,
+ * which needs ACCESS EXCLUSIVE on each, while the audit INSERT still holds ROW SHARE on
+ * `User` for its foreign key check. Postgres resolves the cycle as a deadlock (40P01) and the
+ * reset fails — in whichever test happens to run next, never the one that caused it.
+ *
+ * Tracking the promises is what lets a caller wait for them; see `flushAuditWrites`, which
+ * tests/helpers/db.ts awaits before it truncates.
+ */
+const inFlight = new Set<Promise<unknown>>();
+
+/** Wait for every audit write started so far to finish (or fail). */
+export async function flushAuditWrites(): Promise<void> {
+  while (inFlight.size > 0) {
+    // A settling write can start another; loop until the set actually drains.
+    await Promise.allSettled([...inFlight]);
+  }
+}
+
 export function auditMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     next();
@@ -124,8 +147,42 @@ export function auditMiddleware(req: Request, res: Response, next: NextFunction)
   const method = req.method;
   const details = sanitize(req.body);
 
+  /*
+   * The slot is claimed NOW, not when the write starts.
+   *
+   * Registering it inside the listener below would leave a real gap: an HTTP client resolves
+   * as soon as it has the response, but `finish` fires slightly later on the server. A caller
+   * that drains between those two moments sees an empty set, and the write then begins and
+   * races whatever the caller was draining for. Claiming it up front means `flushAuditWrites`
+   * cannot observe "nothing pending" for a request that is still in play.
+   */
+  let settle!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
+  inFlight.add(pending);
+  void pending.finally(() => inFlight.delete(pending));
+
+  /*
+   * `started` exists because a normal response emits BOTH `finish` and `close`, in that
+   * order. `close` is only here for the abnormal case — a client that disconnects
+   * mid-response never emits `finish`, and a slot nothing releases would hang
+   * `flushAuditWrites` for ever. Without the flag, `close` would settle the slot moments
+   * after `finish` handed it to the INSERT, so a drain would stop waiting while the write it
+   * is waiting for is still in flight: the deadlock this tracking exists to prevent, with the
+   * tracking in place.
+   */
+  let started = false;
+  res.on('close', () => {
+    if (!started) settle();
+  });
+
   res.on('finish', () => {
-    if (res.statusCode < 200 || res.statusCode >= 300) return;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      settle();
+      return;
+    }
+    started = true;
     const { entityType, entityId } = deriveEntity(path);
     const summary = `${method} ${path}`;
     prisma.auditLog
@@ -140,7 +197,8 @@ export function auditMiddleware(req: Request, res: Response, next: NextFunction)
           ...(details !== undefined ? { details } : {}),
         },
       })
-      .catch((err) => console.error('Audit log write failed:', err));
+      .catch((err) => console.error('Audit log write failed:', err))
+      .finally(settle);
   });
   next();
 }

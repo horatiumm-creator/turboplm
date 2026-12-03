@@ -16,6 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Client, createAndLogin } from './helpers/api';
 import { prisma } from './helpers/db';
+import { flushAuditWrites } from '../src/middleware/audit';
 
 let engineer: Client;
 
@@ -48,21 +49,21 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs());
 
 /**
- * The audit write happens in `res.on('finish')` — after supertest has already resolved — and
- * this build has no flush seam to await, so the row has to be waited for. Asserting on the
- * trail before it lands would pass for the wrong reason: an empty table contains no credential
- * either.
+ * The audit write happens in `res.on('finish')` — after supertest has already resolved — so the
+ * row is not there yet when the request returns. `flushAuditWrites` is the seam that waits for
+ * it; this used to retry the query for up to two seconds instead.
+ *
+ * The empty check stays regardless of how the row is awaited: asserting on the trail before it
+ * lands would pass for the wrong reason, because an empty table contains no credential either.
  */
 async function auditedDetails(): Promise<Record<string, unknown>[]> {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    const rows = await prisma.auditLog.findMany({
-      where: { path: '/ai/key' },
-      orderBy: { id: 'asc' },
-    });
-    if (rows.length > 0) return rows.map((row) => (row.details ?? {}) as Record<string, unknown>);
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error('no audit row was ever written for PUT /ai/key');
+  await flushAuditWrites();
+  const rows = await prisma.auditLog.findMany({
+    where: { path: '/ai/key' },
+    orderBy: { id: 'asc' },
+  });
+  if (rows.length === 0) throw new Error('no audit row was written for PUT /ai/key');
+  return rows.map((row) => (row.details ?? {}) as Record<string, unknown>);
 }
 
 /** Both ways `details` leaves the server: the stored rows, and the read endpoint. */

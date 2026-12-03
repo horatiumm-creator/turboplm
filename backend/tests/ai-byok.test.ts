@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Role } from '@prisma/client';
 import { app, Client, createAndLogin, request } from './helpers/api';
 import { prisma } from './helpers/db';
+import { flushAuditWrites } from '../src/middleware/audit';
 import { createReleasedPart } from './helpers/factories';
 import { resetRateLimits } from '../src/lib/rateLimit';
 import { verifyCredential } from '../src/lib/ai';
@@ -67,17 +68,16 @@ async function ecnWith(partId: number) {
 /**
  * Everything the audit trail would hand back, as one string.
  *
- * The audit write happens in `res.on('finish')` — after supertest has already resolved — and
- * this build has no flush seam to await, so the row for the PUT has to be waited for.
- * Asserting on an empty table would pass for the wrong reason: it contains no credential
- * either.
+ * The audit write happens in `res.on('finish')` — after supertest has already resolved — so the
+ * row is not there yet when the request returns. `flushAuditWrites` is the seam that waits for
+ * it; this used to retry the query for up to two seconds instead.
+ *
+ * The empty check stays regardless: asserting on an empty table would pass for the wrong
+ * reason, because it contains no credential either.
  */
 async function auditSurfaceAfterKeySave(): Promise<string> {
-  let rows: unknown[] = [];
-  for (let attempt = 0; attempt < 80 && rows.length === 0; attempt += 1) {
-    rows = await prisma.auditLog.findMany({ where: { path: '/ai/key' } });
-    if (rows.length === 0) await new Promise((resolve) => setTimeout(resolve, 25));
-  }
+  await flushAuditWrites();
+  const rows = await prisma.auditLog.findMany({ where: { path: '/ai/key' } });
   expect(rows, 'no audit row was written for PUT /ai/key, so this proves nothing').not.toEqual([]);
   const read = await engineer.get('/api/audit');
   return JSON.stringify(rows) + JSON.stringify(read.body ?? {});
