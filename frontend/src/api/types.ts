@@ -2893,3 +2893,177 @@ export interface DuplicateReport {
    */
   notes: string[];
 }
+
+// ---------------------------------------------------------------------------
+// RK — The risk register / FMEA (backend/src/routes/risk.ts)
+// ---------------------------------------------------------------------------
+
+export type RiskKind = 'DESIGN' | 'PROCESS' | 'USE';
+export type RiskStatus = 'OPEN' | 'MITIGATING' | 'ACCEPTED' | 'CLOSED';
+export type MitigationState = 'PLANNED' | 'IN_PROGRESS' | 'DONE' | 'ABANDONED';
+
+/** `Requirement` is not ACL-bearing, so there is no redacted variant of this ref. */
+export interface RiskRequirementRef {
+  id: number;
+  reqNumber: string;
+  title: string;
+}
+
+/**
+ * The document and ECN variants of `RedactedRef`, declared here because the risk register is
+ * the first screen to need them. Both carry `RedactedRef`'s own fields as well, because the
+ * server builds them by spreading the one `REDACTED` constant — so a redacted document answers
+ * to `partNumber` AND `docNumber`, which looks odd and is the wire format.
+ *
+ * `RedactedEcnRef` has no `status`: an ECN's state is real data about a hidden item, so it is
+ * dropped rather than nulled out.
+ */
+export type RedactedDocumentRef = RedactedRef & { docNumber: 'Restricted'; title: 'Restricted' };
+export type RedactedEcnRef = RedactedRef & { ecnNumber: 'Restricted' };
+
+export type MaybeEcnRef = { id: number; ecnNumber: string } | RedactedEcnRef;
+export type MaybeDocumentRef =
+  | { id: number; docNumber: string; title: string }
+  | RedactedDocumentRef;
+export type MaybeProjectRef =
+  | { id: number; code: string; name: string }
+  | (RedactedRef & { code: 'Restricted' });
+
+/**
+ * Rule RK1 on the wire: the three inputs AND their product, together, always.
+ *
+ * `rpn` is multiplied on every read and stored nowhere. Never render it alone — 10x2x2 and
+ * 2x10x2 are both 40, and one of them kills somebody.
+ */
+export interface RiskScore {
+  severity: number;
+  occurrence: number;
+  detection: number;
+  rpn: number;
+}
+
+/**
+ * What somebody re-scored a mitigation to, which is usually nothing yet. Each number is
+ * independently nullable and `rpn` is null unless all three are present. Nothing here is ever
+ * filled in from the risk's own score: a blank means nobody re-scored it, NOT "unchanged".
+ */
+export interface ResidualScore {
+  severity: number | null;
+  occurrence: number | null;
+  detection: number | null;
+  rpn: number | null;
+}
+
+/** Said in a word, so no component has to derive it from three nulls and get it wrong. */
+export type ResidualState = 'RE_SCORED' | 'PARTIALLY_RE_SCORED' | 'NOT_RE_SCORED';
+
+export interface Mitigation {
+  id: number;
+  description: string;
+  state: MitigationState;
+  requirement: RiskRequirementRef | null;
+  ecn: MaybeEcnRef | null;
+  document: MaybeDocumentRef | null;
+  residual: ResidualScore;
+  residualState: ResidualState;
+  completedAt: string | null;
+  completedBy: UserRef | null;
+  createdBy: UserRef;
+  createdAt: string;
+}
+
+/** The lowest residual reached, and WHICH mitigation reached it. */
+export interface LowestResidual extends RiskScore {
+  mitigationId: number;
+}
+
+export interface RiskResidual {
+  mitigations: number;
+  done: number;
+  abandoned: number;
+  /** PLANNED or IN_PROGRESS: work somebody still owes. */
+  outstanding: number;
+  reScored: number;
+  partiallyReScored: number;
+  notReScored: number;
+  /** DONE, and nobody re-scored it. The gap that makes a register read better than it is. */
+  doneNotReScored: number;
+  /**
+   * Non-null only when nothing is outstanding, at least one mitigation is DONE and every DONE
+   * one has been re-scored. Otherwise null with the reason in `notes` — show the reason, never
+   * a dash. It sits BESIDE the risk's own score and never replaces it.
+   */
+  lowest: LowestResidual | null;
+}
+
+export interface RiskSummary {
+  id: number;
+  riskNumber: string;
+  kind: RiskKind;
+  title: string;
+  failureMode: string;
+  effect: string;
+  status: RiskStatus;
+  score: RiskScore;
+  part: PartRef | RedactedRef | null;
+  requirement: RiskRequirementRef | null;
+  project: MaybeProjectRef | null;
+  owner: UserRef | null;
+  mitigationCount: number;
+  /** The values the sort used, in the order `ordering` names them. */
+  sortKey: { severity: number; rpn: number; occurrence: number };
+  createdAt: string;
+}
+
+export interface RiskDetail extends RiskSummary {
+  cause: string | null;
+  /**
+   * The risk's own free-text note, served under a different name (rule RK6). `notes` on these
+   * responses is the machine's account of what the ANSWER is missing; this is what a person
+   * typed about the risk. **The request body calls it `notes`.**
+   */
+  remarks: string | null;
+  createdBy: UserRef;
+  updatedAt: string;
+  mitigations: Mitigation[];
+  residual: RiskResidual;
+  notes: string[];
+}
+
+export interface RiskRegister {
+  items: RiskSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** The sort inputs, in precedence order: severity first. There is no composite score. */
+  ordering: string[];
+  counts: { redactedParts: number; redactedProjects: number };
+  notes: string[];
+}
+
+export interface RiskInput {
+  kind: RiskKind;
+  title: string;
+  failureMode: string;
+  effect: string;
+  cause?: string | null;
+  severity: number;
+  occurrence: number;
+  detection: number;
+  partId?: number | null;
+  requirementId?: number | null;
+  projectId?: number | null;
+  ownerId?: number | null;
+  /** The risk's own free text. Served back as `remarks` (rule RK6). */
+  notes?: string | null;
+}
+
+export interface MitigationInput {
+  description: string;
+  requirementId?: number | null;
+  ecnId?: number | null;
+  documentId?: number | null;
+  residualSeverity?: number | null;
+  residualOccurrence?: number | null;
+  residualDetection?: number | null;
+}

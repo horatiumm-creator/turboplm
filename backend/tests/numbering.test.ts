@@ -131,6 +131,69 @@ describe('rule Q2 — NCR numbers', () => {
   });
 });
 
+describe('rule RK — risk numbers', () => {
+  const newRisk = () =>
+    engineer.post('/api/risks', {
+      kind: 'DESIGN',
+      title: 'Bearing seizes in service',
+      failureMode: 'Grease migrates out of the housing',
+      effect: 'Rotor locks at speed and the shaft shears',
+      severity: 5,
+      occurrence: 4,
+      detection: 2,
+    });
+
+  it('generates RSK-10001 upwards', async () => {
+    expect((await newRisk()).body.riskNumber).toBe('RSK-10001');
+    expect((await newRisk()).body.riskNumber).toBe('RSK-10002');
+  });
+
+  /*
+   * The scan reads `MAX(SUBSTRING(riskNumber FROM 5)::int)` over rows matching
+   * `^RSK-[0-9]{1,9}$`, so the cast can only ever see digits — a number that does not match is
+   * skipped rather than crashing the regex-free cast it would otherwise reach. Both halves
+   * matter: skipping too much hands out a number that is already taken, and skipping too
+   * little makes every allocation fail on `invalid input syntax for type integer`.
+   */
+  it('continues above a stored number and ignores one that is not RSK-<digits>', async () => {
+    const engineerId = engineer.id;
+    const base = {
+      kind: 'DESIGN' as const,
+      title: 'Seeded',
+      failureMode: 'x',
+      effect: 'y',
+      severity: 5,
+      occurrence: 5,
+      detection: 5,
+      createdById: engineerId,
+    };
+    await prisma.risk.create({ data: { ...base, riskNumber: 'RSK-20500' } });
+    await prisma.risk.create({ data: { ...base, riskNumber: 'RSK-F1' } });
+    await prisma.risk.create({ data: { ...base, riskNumber: 'RISK-99999' } });
+
+    expect((await newRisk()).body.riskNumber).toBe('RSK-20501');
+  });
+
+  it('never persists a duplicate number, however concurrent the burst', async () => {
+    const results = await Promise.all(Array.from({ length: BURST }, () => newRisk()));
+    const numbers = results
+      .filter((r) => r.status === 201)
+      .map((r) => r.body.riskNumber as string);
+    expect(new Set(numbers).size).toBe(numbers.length);
+  });
+
+  /*
+   * Unlike the generators above, this one takes `withNumberLock` BEFORE it scans, so a burst
+   * queues on the advisory lock instead of every caller reading the same maximum. The retry is
+   * a backstop, not the mechanism — which is why this case expects every request to succeed
+   * rather than carrying the "KNOWN DEFECT" note the others do.
+   */
+  it('lets every request in a concurrent burst succeed', async () => {
+    const results = await Promise.all(Array.from({ length: BURST }, () => newRisk()));
+    expect(results.map((r) => r.status)).toEqual(Array(BURST).fill(201));
+  });
+});
+
 describe('other scan-max sequences', () => {
   it('numbers ECRs and requirements from their own base', async () => {
     const ecr = await engineer.post('/api/ecrs', { title: 'Please change', description: 'why' });

@@ -39,8 +39,8 @@ and you have the same thing.</sub>
 ### What is here, and what is only on the hosted service
 
 Everything under **Features** below is in this repository and runs when you `docker compose
-up` — including substance compliance, component obsolescence, waivers, duplicate part
-detection, the release tools, BOM rework and the collaboration features. Nothing in that list is a teaser.
+up` — including substance compliance, component obsolescence, waivers, the risk register,
+duplicate part detection, the release tools, BOM rework and the collaboration features. Nothing in that list is a teaser.
 
 What is not here:
 
@@ -48,7 +48,7 @@ What is not here:
 |---|---|
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
 | Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
-| The risk register (FMEA), supplier qualification and periodic document review | Built on the hosted service first and not yet ported. They are ordinary features with no hosted dependency — nothing about them needs several organisations or a bill — so they will come across the way the compliance, obsolescence and waiver screens did. |
+| Supplier qualification and periodic document review | Built on the hosted service first and not yet ported. They are ordinary features with no hosted dependency — nothing about them needs several organisations or a bill — so they will come across the way the compliance, obsolescence and waiver screens did. |
 
 If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
 signal that moves it.
@@ -84,6 +84,16 @@ signal that moves it.
   scoped to a part category and validated server-side. This is how parts are classified
   beyond the built-in categories; values are entered on the part, and custom attributes
   are not targets of the catalog importer.
+- **Risk register (FMEA)** — failure modes scored on severity, occurrence and detection,
+  with mitigations that carry a residual re-score. The three numbers are stored separately and
+  the RPN is never stored: it is multiplied on read and every response carries all four,
+  because 10x2x2 and 2x10x2 are both 40 and one of them kills somebody. A mitigation may lower
+  occurrence or detection but **never severity** — severity is a property of the effect, and no
+  amount of inspection makes a consequence less bad; that refusal is enforced from both sides,
+  since raising a risk's severity above a recorded residual reaches the same forbidden state
+  from the other direction. A blank residual is reported as "not re-scored" and never inferred
+  to mean unchanged. Ordering happens in SQL before paging, so page 1 really is the most severe
+  rows.
 - **Duplicate candidates** — a shortlist of parts that are probably the same thing, from
   four signals: the same manufacturer part number at the same manufacturer, the same MPN at
   a different one, the same name after normalisation, and the same category with every

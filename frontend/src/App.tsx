@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import MyWork from './pages/MyWork';
 import PartsList from './pages/PartsList';
 import DuplicateParts from './pages/DuplicateParts';
+import Risks from './pages/Risks';
 import PartDetail from './pages/PartDetail';
 import EcnList from './pages/EcnList';
 import EcnDetail from './pages/EcnDetail';
@@ -128,6 +129,9 @@ export default function App() {
         {/* Substance compliance, component obsolescence and waivers. Registers in their own
             right rather than tabs of Quality: each is read by a different person for a
             different decision, and a waiver is emphatically not a nonconformance. */}
+        <Route path="/risks" element={<Risks />} />
+        {/* The drawer is addressable as /risks?risk=<id>; this is the shareable form. */}
+        <Route path="/risks/:id" element={<Risks />} />
         <Route path="/substances" element={<Substances />} />
         <Route path="/obsolescence" element={<Obsolescence />} />
         <Route path="/waivers" element={<Waivers />} />

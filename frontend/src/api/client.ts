@@ -175,6 +175,13 @@ import type {
   WaiverStatus,
   WatchList,
   WatchState,
+  RiskRegister,
+  RiskDetail,
+  RiskInput,
+  RiskKind,
+  RiskStatus,
+  MitigationInput,
+  MitigationState,
 } from './types';
 
 export class ApiError extends Error {
@@ -2073,3 +2080,72 @@ export const getDuplicateParts = (
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
   return request<DuplicateReport>(`/parts/duplicates${suffix}`);
 };
+
+// ---------------------------------------------------------------------------
+// RK — The risk register / FMEA
+// ---------------------------------------------------------------------------
+
+/**
+ * The register, ordered by SEVERITY first and then RPN (rule RK1). `ordering` on the response
+ * publishes that precedence and each row's `sortKey` prints the values it was placed by — show
+ * them rather than a single score, which hides which input put a row where it is.
+ *
+ * `partId` and `projectId` are read-checked server-side: an item the caller cannot read answers
+ * 404, exactly like a missing one, because answering with rows would confirm an id the
+ * redaction withholds.
+ */
+export const listRisks = (
+  params: {
+    kind?: RiskKind;
+    status?: RiskStatus;
+    partId?: number;
+    projectId?: number;
+    page?: number;
+    pageSize?: number;
+  } = {}
+) => {
+  const qs = new URLSearchParams();
+  if (params.kind) qs.set('kind', params.kind);
+  if (params.status) qs.set('status', params.status);
+  if (params.partId) qs.set('partId', String(params.partId));
+  if (params.projectId) qs.set('projectId', String(params.projectId));
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return request<RiskRegister>(`/risks${suffix}`);
+};
+
+export const getRisk = (id: number) => request<RiskDetail>(`/risks/${id}`);
+
+export const createRisk = (input: RiskInput) =>
+  request<RiskDetail>('/risks', { method: 'POST', json: input });
+
+/**
+ * `status: 'CLOSED'` is refused 409 while any mitigation is still PLANNED or IN_PROGRESS, and
+ * raising `severity` above an already-recorded residual severity is refused 409 too — the same
+ * rule as RK2, enforced from the other side.
+ */
+export const updateRisk = (id: number, input: Partial<RiskInput> & { status?: RiskStatus }) =>
+  request<RiskDetail>(`/risks/${id}`, { method: 'PATCH', json: input });
+
+/** Refused 409 while the risk has any mitigation: the FK would cascade the record away. */
+export const deleteRisk = (id: number) => request<void>(`/risks/${id}`, { method: 'DELETE' });
+
+/**
+ * Both mitigation writes answer the whole RiskDetail, not the one row, so the recomputed
+ * residual summary arrives with it — the numbers that matter are what the set adds up to.
+ *
+ * A `residualSeverity` below the risk's own severity is refused 409 (rule RK2): a mitigation
+ * may lower occurrence or detection, never severity, because no amount of inspection makes a
+ * consequence less bad.
+ */
+export const addMitigation = (riskId: number, input: MitigationInput) =>
+  request<RiskDetail>(`/risks/${riskId}/mitigations`, { method: 'POST', json: input });
+
+export const updateMitigation = (
+  id: number,
+  input: Partial<MitigationInput> & { state?: MitigationState }
+) => request<RiskDetail>(`/mitigations/${id}`, { method: 'PATCH', json: input });
+
+export const deleteMitigation = (id: number) =>
+  request<void>(`/mitigations/${id}`, { method: 'DELETE' });

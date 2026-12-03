@@ -195,6 +195,10 @@ model User {
   waiversRequested     Waiver[]             @relation("WaiverRequestedBy")
   waiversApproved      Waiver[]             @relation("WaiverApprovedBy")
   waiverUsagesRecorded WaiverUsage[]        @relation("WaiverUsageRecordedBy")
+  risksOwned           Risk[]           @relation("RiskOwner")
+  risksCreated         Risk[]           @relation("RiskCreatedBy")
+  mitigationsCreated   RiskMitigation[] @relation("MitigationCreatedBy")
+  mitigationsCompleted RiskMitigation[] @relation("MitigationCompletedBy")
 }
 
 model Part {
@@ -233,6 +237,7 @@ model Part {
   substances   PartSubstance[]
   compliances  PartCompliance[]
   waivers      Waiver[]
+  risks                Risk[]
 }
 
 model PartRevision {
@@ -294,6 +299,7 @@ model Ecn {
   watches     Watch[]
   noticeItems  ManufacturerNoticeItem[] @relation("NoticeEcn")
   waivers      Waiver[]                 @relation("WaiverEcn")
+  riskMitigations      RiskMitigation[]
 }
 
 model Document {
@@ -320,6 +326,7 @@ model Document {
   acls             DocumentAcl[]
   complianceEvidenceFor PartCompliance[]     @relation("ComplianceEvidence")
   manufacturerNotices   ManufacturerNotice[] @relation("NoticeDocument")
+  riskMitigationFor    RiskMitigation[] @relation("RiskMitigationEvidence")
 }
 
 enum ConversionStatus {
@@ -563,6 +570,9 @@ model Requirement {
   comments    Comment[]
   watches     Watch[]
 
+
+  risks                Risk[]
+  riskMitigations      RiskMitigation[] @relation("RiskMitigationRequirement")
 
   @@index([parentId])
 }
@@ -884,6 +894,7 @@ model Project {
   comments     Comment[]
   watches      Watch[]
   actionItems  ActionItem[]
+  risks                Risk[]
 }
 
 model ProjectPhase {
@@ -2228,4 +2239,120 @@ model Watch {
   @@index([ecrId])
   @@index([projectId])
   @@index([requirementId])
+}
+
+// ---------------------------------------------------------------------------
+// Risk register — FMEA
+// ---------------------------------------------------------------------------
+
+enum RiskKind {
+  DESIGN
+  PROCESS
+  USE
+}
+
+enum RiskStatus {
+  OPEN
+  MITIGATING
+  ACCEPTED
+  CLOSED
+}
+
+/// What a mitigation turned out to be worth. Recorded on the mitigation, not inferred.
+enum MitigationState {
+  PLANNED
+  IN_PROGRESS
+  DONE
+  ABANDONED
+}
+
+/// One failure mode and what it would do.
+///
+/// THE THREE NUMBERS ARE STORED SEPARATELY AND THE RPN IS NEVER STORED. Severity,
+/// occurrence and detection are three different judgements about three different things, and
+/// their product is a lossy summary of all three: 10x2x2 and 2x10x2 are both 40, and one of
+/// them kills somebody while the other is a nuisance that happens often. A stored RPN also
+/// drifts the moment any input is edited. So the register keeps the inputs, computes the
+/// product on read, and every response carries all four.
+model Risk {
+  id            Int          @id @default(autoincrement())
+  riskNumber    String       @unique
+  kind          RiskKind
+  title         String
+  /// What goes wrong, what it causes, and why. Three fields because an FMEA that collapses
+  /// them into one description cannot be reviewed: the reviewer's question is always which
+  /// of the three the team is least sure about.
+  failureMode   String
+  effect        String
+  cause         String?
+  /// 1-10 each. Separate columns, never a product.
+  ///
+  /// THE ROUTE IS THE ONLY THING ENFORCING THE RANGE. This build applies the schema with
+  /// `prisma db push` and keeps no migration files, so there is no CHECK constraint here to
+  /// fall back on — a writer that goes round the route can store a 0 or a 97, and an RPN
+  /// computed from it would be arithmetic on a number that means nothing. Anything that
+  /// writes these columns has to bound them itself.
+  severity      Int
+  occurrence    Int
+  detection     Int
+  status        RiskStatus   @default(OPEN)
+  /// Attached to whichever of these the risk is actually about. All three nullable: a risk
+  /// raised at a programme review before any part exists is still a risk worth recording.
+  partId        Int?
+  part          Part?        @relation(fields: [partId], references: [id], onDelete: Cascade)
+  requirementId Int?
+  requirement   Requirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  projectId     Int?
+  project       Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  ownerId       Int?
+  owner         User?        @relation("RiskOwner", fields: [ownerId], references: [id])
+  notes         String?
+  createdById   Int
+  createdBy     User         @relation("RiskCreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  mitigations   RiskMitigation[]
+
+  @@index([partId])
+  @@index([requirementId])
+  @@index([projectId])
+}
+
+/// Something done about a risk, and what it was worth.
+///
+/// A MITIGATION MAY LOWER OCCURRENCE OR DETECTION. IT MAY NOT LOWER SEVERITY. Severity is a
+/// property of the EFFECT — how bad it is when it happens — and no amount of inspection or
+/// process control makes the consequence less bad. Lowering it is how an FMEA gets talked
+/// down to an acceptable number without the design changing, which is the single most common
+/// way these registers become fiction. Changing the effect means a different risk, raised as
+/// one. The route refuses a residual severity below the risk's own, and here that refusal is
+/// the whole of the enforcement: with no migrations there is no CHECK behind it.
+model RiskMitigation {
+  id                 Int             @id @default(autoincrement())
+  riskId             Int
+  risk               Risk            @relation(fields: [riskId], references: [id], onDelete: Cascade)
+  description        String
+  state              MitigationState @default(PLANNED)
+  /// What actually carries the mitigation. A mitigation with none of these is a note; one
+  /// with a requirement or a change order behind it is a commitment somebody can check.
+  requirementId      Int?
+  requirement        Requirement?    @relation("RiskMitigationRequirement", fields: [requirementId], references: [id], onDelete: SetNull)
+  ecnId              Int?
+  ecn                Ecn?            @relation(fields: [ecnId], references: [id], onDelete: SetNull)
+  documentId         Int?
+  document           Document?       @relation("RiskMitigationEvidence", fields: [documentId], references: [id], onDelete: SetNull)
+  /// Residual judgement AFTER this mitigation, as three numbers again. Null until somebody
+  /// has actually re-scored it — an absent residual is not "the same as before".
+  residualSeverity   Int?
+  residualOccurrence Int?
+  residualDetection  Int?
+  completedAt        DateTime?
+  completedById      Int?
+  completedBy        User?           @relation("MitigationCompletedBy", fields: [completedById], references: [id])
+  createdById        Int
+  createdBy          User            @relation("MitigationCreatedBy", fields: [createdById], references: [id])
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([riskId])
 }
