@@ -3067,3 +3067,80 @@ export interface MitigationInput {
   residualOccurrence?: number | null;
   residualDetection?: number | null;
 }
+
+// ---------------------------------------------------------------------------
+// SQ — Supplier qualification (backend/src/routes/qualification.ts)
+// ---------------------------------------------------------------------------
+
+/** The STORED statuses — decisions a person made. There is no EXPIRED member (rule SQ1). */
+export type QualificationStatus = 'QUALIFIED' | 'PROVISIONAL' | 'SUSPENDED' | 'WITHDRAWN';
+
+/** What the stored status MEANS right now, read against the clock. */
+export type EffectiveQualificationStatus = QualificationStatus | 'EXPIRED';
+
+/** `NO_EXPIRY` is its own value: an absent expiry is not a distant one (rule SQ3). */
+export type ExpiryBucket =
+  | 'EXPIRED'
+  | 'WITHIN_30_DAYS'
+  | 'WITHIN_90_DAYS'
+  | 'WITHIN_365_DAYS'
+  | 'LATER'
+  | 'NO_EXPIRY';
+
+export interface QualificationSupplierRef {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface Qualification {
+  id: number;
+  supplier: QualificationSupplierRef;
+  scope: string | null;
+  /** What a person decided, exactly as stored. */
+  status: QualificationStatus;
+  /** What it IS now. Differs from `status` for a lapsed QUALIFIED or PROVISIONAL row. */
+  effectiveStatus: EffectiveQualificationStatus;
+  qualifiedAt: string;
+  expiresAt: string | null;
+  expired: boolean;
+  /** Whole days, NEGATIVE once passed, null when no expiry is recorded. */
+  daysRemaining: number | null;
+  bucket: ExpiryBucket;
+  evidenceDocument: MaybeDocumentRef | null;
+  approvedBy: UserRef;
+  /** The PERSON'S free text. Not the envelope's `notes` array. */
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QualificationItem {
+  qualification: Qualification;
+  notes: string[];
+}
+
+export interface QualificationList {
+  items: Qualification[];
+  total: number;
+  page: number;
+  pageSize: number;
+  redactedEvidenceCount: number;
+  /** Open-ended rows `expiring=` left out, across the whole filter. 0 when no filter. */
+  openEndedExcluded: number;
+  ordering: string[];
+  notes: string[];
+}
+
+export interface SupplierQualifications extends QualificationList {
+  supplier: QualificationSupplierRef;
+}
+
+export interface QualificationInput {
+  status: QualificationStatus;
+  qualifiedAt: string;
+  expiresAt?: string | null;
+  scope?: string | null;
+  evidenceDocumentId?: number | null;
+  notes?: string | null;
+}

@@ -40,7 +40,8 @@ and you have the same thing.</sub>
 
 Everything under **Features** below is in this repository and runs when you `docker compose
 up` — including substance compliance, component obsolescence, waivers, the risk register,
-duplicate part detection, the release tools, BOM rework and the collaboration features. Nothing in that list is a teaser.
+supplier qualification, duplicate part detection, the release tools, BOM rework and the
+collaboration features. Nothing in that list is a teaser.
 
 What is not here:
 
@@ -48,7 +49,7 @@ What is not here:
 |---|---|
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
 | Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
-| Supplier qualification and periodic document review | Built on the hosted service first and not yet ported. They are ordinary features with no hosted dependency — nothing about them needs several organisations or a bill — so they will come across the way the compliance, obsolescence and waiver screens did. |
+| Periodic review of controlled documents | Built on the hosted service first and not yet ported. It is an ordinary feature with no hosted dependency — nothing about it needs several organisations or a bill — so it will come across the way the compliance, obsolescence, waiver and risk screens did. |
 
 If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
 signal that moves it.
@@ -84,6 +85,13 @@ signal that moves it.
   scoped to a part category and validated server-side. This is how parts are classified
   beyond the built-in categories; values are entered on the part, and custom attributes
   are not targets of the catalog importer.
+- **Supplier qualification** — whether a supplier is approved to supply, against what
+  evidence, and until when: a scope, a status, the approving person and an optional evidence
+  document. Expiry is a date and not a status — EXPIRED is never stored, because a
+  qualification does not become something else at midnight by itself. The stored status is
+  what somebody decided, and expiry is computed against the clock on every read, so nothing
+  here runs on a schedule. A register view across all suppliers sits beside the per-supplier
+  one on the Suppliers page.
 - **Risk register (FMEA)** — failure modes scored on severity, occurrence and detection,
   with mitigations that carry a residual re-score. The three numbers are stored separately and
   the RPN is never stored: it is multiplied on read and every response carries all four,

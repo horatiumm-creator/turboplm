@@ -199,6 +199,7 @@ model User {
   risksCreated         Risk[]           @relation("RiskCreatedBy")
   mitigationsCreated   RiskMitigation[] @relation("MitigationCreatedBy")
   mitigationsCompleted RiskMitigation[] @relation("MitigationCompletedBy")
+  qualificationsApproved SupplierQualification[] @relation("QualificationApprovedBy")
 }
 
 model Part {
@@ -327,6 +328,7 @@ model Document {
   complianceEvidenceFor PartCompliance[]     @relation("ComplianceEvidence")
   manufacturerNotices   ManufacturerNotice[] @relation("NoticeDocument")
   riskMitigationFor    RiskMitigation[] @relation("RiskMitigationEvidence")
+  qualificationsFor    SupplierQualification[] @relation("QualificationEvidence")
 }
 
 enum ConversionStatus {
@@ -967,6 +969,7 @@ model Supplier {
   awards       RfqLine[]  @relation("AwardedSupplier")
   users        SupplierUser[]
   invitations  RfqInvitation[]
+  qualifications       SupplierQualification[]
 }
 
 /// An external person who signs in to the supplier portal. Deliberately NOT a `User`:
@@ -2355,4 +2358,42 @@ model RiskMitigation {
   updatedAt          DateTime        @updatedAt
 
   @@index([riskId])
+}
+
+// ---------------------------------------------------------------------------
+// SQ — Supplier qualification
+// ---------------------------------------------------------------------------
+
+enum QualificationStatus {
+  QUALIFIED
+  PROVISIONAL
+  SUSPENDED
+  WITHDRAWN
+}
+
+/// Whether a supplier is approved to supply, against what evidence, and until when.
+///
+/// `expiresAt` is a date, not a state machine: EXPIRED is not one of the stored statuses,
+/// because a qualification does not become something else at midnight by itself. The stored
+/// status is what a person decided; expiry is computed against the clock on every read, the
+/// same way a waiver's is. Nothing here runs on a schedule and nothing needs to.
+model SupplierQualification {
+  id                 Int                 @id @default(autoincrement())
+  supplierId         Int
+  supplier           Supplier            @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  /// What the approval covers — a process, a commodity, a standard. Free text because every
+  /// industry words it differently and a fixed list would be wrong for most of them.
+  scope              String?
+  status             QualificationStatus
+  qualifiedAt        DateTime
+  expiresAt          DateTime?
+  evidenceDocumentId Int?
+  evidenceDocument   Document?           @relation("QualificationEvidence", fields: [evidenceDocumentId], references: [id], onDelete: SetNull)
+  approvedById       Int
+  approvedBy         User                @relation("QualificationApprovedBy", fields: [approvedById], references: [id])
+  notes              String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([supplierId])
 }

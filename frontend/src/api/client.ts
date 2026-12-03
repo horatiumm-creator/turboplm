@@ -182,6 +182,11 @@ import type {
   RiskStatus,
   MitigationInput,
   MitigationState,
+  QualificationStatus,
+  QualificationList,
+  SupplierQualifications,
+  QualificationInput,
+  QualificationItem,
 } from './types';
 
 export class ApiError extends Error {
@@ -2149,3 +2154,77 @@ export const updateMitigation = (
 
 export const deleteMitigation = (id: number) =>
   request<void>(`/mitigations/${id}`, { method: 'DELETE' });
+
+// ---------------------------------------------------------------------------
+// SQ — Supplier qualification
+// ---------------------------------------------------------------------------
+
+/**
+ * Every row carries `status` (what a person decided) AND `effectiveStatus` (what it is now,
+ * read against the clock). They differ for a lapsed QUALIFIED or PROVISIONAL row, which with
+ * no cron in this product is the normal case — show `effectiveStatus`, and never write it back
+ * as a status, because 'EXPIRED' is deliberately not one.
+ *
+ * `expiring=<days>` is a comparison against a date, so the rows with NO expiry recorded cannot
+ * match it. They are counted in `openEndedExcluded` and named in `notes`: an open-ended
+ * qualification is not a long one.
+ */
+const qualificationQuery = (params: {
+  status?: QualificationStatus;
+  expiring?: number;
+  page?: number;
+  pageSize?: number;
+}) => {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set('status', params.status);
+  if (params.expiring !== undefined) qs.set('expiring', String(params.expiring));
+  if (params.page) qs.set('page', String(params.page));
+  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
+  return qs.toString() ? `?${qs.toString()}` : '';
+};
+
+export const listQualifications = (
+  params: {
+    status?: QualificationStatus;
+    expiring?: number;
+    page?: number;
+    pageSize?: number;
+  } = {}
+) => request<QualificationList>(`/qualifications${qualificationQuery(params)}`);
+
+export const getSupplierQualifications = (
+  supplierId: number,
+  params: {
+    status?: QualificationStatus;
+    expiring?: number;
+    page?: number;
+    pageSize?: number;
+  } = {}
+) =>
+  request<SupplierQualifications>(
+    `/suppliers/${supplierId}/qualifications${qualificationQuery(params)}`
+  );
+
+/**
+ * An `expiresAt` before `qualifiedAt` is refused 400 naming the field; an `evidenceDocumentId`
+ * the caller cannot read answers 404 exactly like a missing one, so the attach cannot be used
+ * to discover that the document exists.
+ */
+export const createQualification = (supplierId: number, input: QualificationInput) =>
+  request<QualificationItem>(`/suppliers/${supplierId}/qualifications`, {
+    method: 'POST',
+    json: input,
+  });
+
+export const updateQualification = (
+  id: number,
+  input: Partial<QualificationInput> & { supplierId?: number }
+) => request<QualificationItem>(`/qualifications/${id}`, { method: 'PATCH', json: input });
+
+/**
+ * For a row recorded in ERROR — the wrong supplier, or twice. To end a qualification that has
+ * run its course, PATCH it to WITHDRAWN or SUSPENDED: that keeps the decision and who made it,
+ * where deleting leaves a supplier reading as "never qualified" rather than "no longer".
+ */
+export const deleteQualification = (id: number) =>
+  request<void>(`/qualifications/${id}`, { method: 'DELETE' });

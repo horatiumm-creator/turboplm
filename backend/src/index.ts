@@ -52,6 +52,7 @@ import bomBulkRouter from './routes/bomBulk';
 import collabRouter from './routes/collab';
 import activityRouter from './routes/activity';
 import riskRouter from './routes/risk';
+import qualificationRouter from './routes/qualification';
 import { requireAuth } from './middleware/auth';
 import { apiKeyAuth } from './middleware/apikey';
 import { requireWriteRole } from './middleware/rbac';
@@ -134,6 +135,7 @@ app.use('/api', bomBulkRouter);
 app.use('/api', collabRouter);
 app.use('/api', activityRouter);
 app.use('/api', riskRouter);
+app.use('/api', qualificationRouter);
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });

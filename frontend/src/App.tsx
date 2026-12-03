@@ -9,6 +9,7 @@ import MyWork from './pages/MyWork';
 import PartsList from './pages/PartsList';
 import DuplicateParts from './pages/DuplicateParts';
 import Risks from './pages/Risks';
+import Qualifications from './pages/Qualifications';
 import PartDetail from './pages/PartDetail';
 import EcnList from './pages/EcnList';
 import EcnDetail from './pages/EcnDetail';
@@ -142,6 +143,7 @@ export default function App() {
         <Route path="/projects/:id" element={<ProjectDetail />} />
         <Route path="/rfqs" element={<Rfqs />} />
         <Route path="/rfqs/:id" element={<RfqDetail />} />
+        <Route path="/qualifications" element={<Qualifications />} />
         <Route path="/suppliers" element={<Suppliers />} />
         <Route path="/build-units" element={<BuildUnits />} />
         <Route path="/build-units/:id" element={<BuildUnitDetail />} />

@@ -13,12 +13,13 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { EditOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
+import { EditOutlined, PlusOutlined, SafetyCertificateOutlined, TeamOutlined } from '@ant-design/icons';
 import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import type { SupplierSummary } from '../api/types';
 import SupplierAccountsModal from '../components/SupplierAccountsModal';
+import SupplierQualificationsModal from '../components/supplier/SupplierQualificationsModal';
 
 interface SupplierFormValues {
   code: string;
@@ -57,6 +58,10 @@ export default function Suppliers() {
   const [editing, setEditing] = useState<SupplierSummary | null>(null);
   // Portal-account management for one supplier at a time.
   const [accountsFor, setAccountsFor] = useState<SupplierSummary | null>(null);
+  // Likewise the qualification register. Readable by everybody, including a VIEWER, so it is
+  // its own column rather than one of the edit actions — whether a supplier is approved to
+  // supply is not an administrative detail.
+  const [qualificationsFor, setQualificationsFor] = useState<SupplierSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm<SupplierFormValues>();
@@ -150,6 +155,22 @@ export default function Suppliers() {
       render: (_, s) =>
         s.active ? <Tag color="green">Active</Tag> : <Tag>Inactive</Tag>,
     },
+    {
+      title: 'Qualification',
+      key: 'qualifications',
+      width: 130,
+      // No count is shown here: this page's endpoint does not carry one, and a blank cell that
+      // looked like a count would read as "not qualified" for every supplier.
+      render: (_, s) => (
+        <Button
+          size="small"
+          icon={<SafetyCertificateOutlined />}
+          onClick={() => setQualificationsFor(s)}
+        >
+          Register
+        </Button>
+      ),
+    },
     ...(canEdit
       ? [
           {
@@ -209,6 +230,13 @@ export default function Suppliers() {
         supplier={accountsFor}
         open={accountsFor !== null}
         onClose={() => setAccountsFor(null)}
+      />
+
+      <SupplierQualificationsModal
+        supplier={qualificationsFor}
+        open={qualificationsFor !== null}
+        canEdit={canEdit}
+        onClose={() => setQualificationsFor(null)}
       />
 
       <Modal

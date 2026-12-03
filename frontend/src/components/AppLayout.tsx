@@ -60,6 +60,7 @@ const NAV_PARENT: Record<string, string> = {
   '/service': 'grp-mfg',
   '/quality': 'grp-mfg',
   '/suppliers': 'grp-sourcing',
+  '/qualifications': 'grp-sourcing',
   '/rfqs': 'grp-sourcing',
   '/catalog-imports': 'grp-sourcing',
   '/erp': 'grp-sourcing',
@@ -422,6 +423,7 @@ export default function AppLayout() {
               label: 'Sourcing',
               children: [
                 { key: '/suppliers', label: 'Suppliers' },
+                { key: '/qualifications', label: 'Qualifications' },
                 { key: '/rfqs', label: 'RFQs' },
                 { key: '/catalog-imports', label: 'Catalog Import' },
                 { key: '/obsolescence', label: 'Obsolescence' },
