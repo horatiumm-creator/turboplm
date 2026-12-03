@@ -22,7 +22,7 @@ and you have the same thing.</sub>
 
 | | |
 |---|---|
-| **Hosted, free** | [saas.turboplm.com](https://saas.turboplm.com) — one person, 100 parts, no card. Unlimited team and parts is 10 USD/month for the whole organisation. |
+| **Hosted, free** | [saas.turboplm.com](https://saas.turboplm.com) — one person, 100 parts, no card. No cap on team or parts is 10 USD per seat, per month. |
 | **Self-hosted** | Clone this repository, `docker compose up`. Free, unlimited, your hardware, your database. See [Quick Start](#quick-start). |
 | **Just looking** | Start free above and load the worked example — a real workspace with real structure in it, nothing to install. |
 

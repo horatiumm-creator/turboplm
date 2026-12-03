@@ -58,13 +58,13 @@
     <div class="callout legal" style="max-width:none">
       <h3 style="margin-top:0">The short version</h3>
       <p>
-        Free is free and does not expire. Pro is 10 USD a month for the whole organisation,
-        billed by Stripe, cancellable at any time. Your product data stays yours and letting a
+        Free is free and does not expire. Pro is 10 USD a month for each person in your
+        organisation, billed by Stripe, cancellable at any time. Your product data stays yours and letting a
         plan lapse never deletes it. The software you run yourself is under the GNU AGPL v3
         and those terms, not these, govern it.
       </p>
       <p style="margin-bottom:0">
-        We do not promise uptime on the free or 10-dollar plans, and we say so below rather
+        We do not promise uptime on the free or paid plans, and we say so below rather
         than bury it.
       </p>
     </div>
@@ -129,8 +129,8 @@
           </tr>
           <tr>
             <td>Pro</td>
-            <td>10 USD per month, per organisation — not per person</td>
-            <td>Unlimited members, unlimited parts. The same software, with those two limits removed.</td>
+            <td>10 USD per seat, per month — one seat for each person in the organisation</td>
+            <td>No cap on members, no cap on parts. The same software, with those two limits removed. The number of members is what the price is multiplied by, and every role — administrator, engineer or viewer — occupies a seat.</td>
           </tr>
         </tbody>
       </table>
@@ -147,6 +147,14 @@
       Pro is billed monthly in advance through <strong>Stripe</strong>, which handles the
       payment and stores the card. We never see your card details. Your plan changes when
       Stripe tells us the payment succeeded, not when the checkout page closes.
+    </p>
+    <p>
+      Seats are charged as they change, not only at renewal. Adding a member raises an invoice
+      straight away for the rest of the current month, in proportion to the days remaining;
+      removing one raises a credit the same way. Stripe performs both. If you chose to buy
+      spare seats in advance, that number is the minimum you are billed for until you lower it
+      yourself from the billing page — losing a member credits you down to that number and no
+      further, because those seats were bought deliberately.
     </p>
     <p>
       An administrator can cancel at any time from the billing page in the application, which
@@ -258,8 +266,10 @@
       for indirect or consequential loss, lost profit, lost production, or the cost of
       reconstructing data you did not export.
       <span class="todo">TODO: this section needs a solicitor. Decide the liability cap
-      (commonly the fees paid in the preceding 12 months — which on a 10 USD plan is 120 USD,
-      and that number needs to be stated deliberately rather than by accident), and the
+      (commonly the fees paid in the preceding 12 months — which on a per-seat plan is not a
+      fixed figure at all but twelve months of whatever that organisation's seat count actually
+      billed, so the cap has to be written as a formula or as fees actually paid, never as the
+      single number a flat 10 USD plan used to imply), and the
       carve-outs that cannot be excluded: death or personal injury caused by negligence, fraud,
       and anything else non-excludable in the jurisdictions being sold into</span>.
     </p>

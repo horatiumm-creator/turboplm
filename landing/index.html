@@ -35,8 +35,9 @@
 <title>TurboPLM — Open Source, Self-Hosted PLM for Hardware Teams</title>
 <!-- Under 160 characters so it is not truncated mid-sentence, and it leads with the
      category rather than a feature list. Both prices are on the page: self-hosting is free
-     with no limits, and the hosted Pro tier is 10 USD per month. -->
-<meta name="description" content="Open-source PLM for hardware teams: multi-level BOM, revisions, ECR/ECN change control, 3D CAD in the browser. Self-host free under AGPL, or $10/month hosted." />
+     with no limits, and the hosted Pro tier is 10 USD per seat per month. The unit is part
+     of the price and is never dropped to make the number look smaller. -->
+<meta name="description" content="Open-source PLM for hardware teams: multi-level BOM, revisions, ECR/ECN change control, 3D CAD in the browser. Self-host free under AGPL, or $10/seat/month hosted." />
 <meta property="og:title" content="TurboPLM — Self-hosted Product Lifecycle Management" />
 <meta property="og:description" content="Product structure, BOM, revisioning, change control and as-built traceability — on your own hardware." />
 <meta property="og:type" content="website" />
@@ -64,7 +65,8 @@
 <meta name="twitter:image" content="https://turboplm.com/og.png" />
 
 <!-- Every value below is taken from copy already on this page: the AGPL-3.0 licence,
-     "Free for one person and up to 100 parts, with no card", and "10 USD per month".
+     "Free for one person and up to 100 parts, with no card", and "10 USD per seat, per
+     month".
      Nothing is asserted here that a visitor cannot also read, which is the only safe
      way to write an Offer — a price in structured data that disagrees with the price
      on the page is the kind of mismatch that gets rich results withdrawn.
@@ -109,12 +111,17 @@
       "name": "Pro",
       "price": "10",
       "priceCurrency": "USD",
-      "description": "The same software with the seat and part limits removed.",
+      "description": "The same software with the member and part limits removed, at 10 USD per seat per month.",
       "priceSpecification": {
         "@type": "UnitPriceSpecification",
         "price": "10",
         "priceCurrency": "USD",
-        "unitCode": "MON"
+        "unitCode": "MON",
+        "referenceQuantity": {
+          "@type": "QuantitativeValue",
+          "value": "1",
+          "unitText": "seat"
+        }
       }
     }
   ],
@@ -896,18 +903,23 @@
      be what it costs when they outgrow it, and a reader who then decides they would rather
      run it themselves finds that immediately below.
 
-     The price is stated in full, in the card, at full size. An earlier draft put the
-     Pro offer in muted small print; the nav item that brings people here says
-     "Pricing", and answering that click with a footnote wastes it.
+     The price is stated in full, in the card, at full size — the per-seat unit included,
+     because a figure without its unit is not a price. An earlier draft put the Pro offer
+     in muted small print; the nav item that brings people here says "Pricing", and
+     answering that click with a footnote wastes it.
+
+     The card also states a worked total (three people is 30 USD), because "10 USD per
+     seat" is the kind of phrase a reader skims as "10 USD".
      =========================================================================== -->
 <section id="pricing">
   <div class="wrap">
     <div class="eyebrow">Pricing</div>
-    <h2>Free to start. 10 USD a month when you outgrow it.</h2>
+    <h2>Free to start. 10 USD per person, per month when you outgrow it.</h2>
     <p class="lede">
       Your own workspace, your own parts, yours to change from the first minute. Both
       plans are the same software — every module, nothing held back for the paid one. The
-      only differences are the two limits below.
+      only differences are the two limits below, and what Pro costs depends on how many
+      people you bring.
     </p>
 
     <div class="grid g2">
@@ -928,17 +940,21 @@
 
       <div class="card">
         <h3>Pro</h3>
-        <div style="margin:2px 0 6px"><strong style="font-size:2rem">10 USD</strong> per month</div>
-        <p style="margin:0 0 18px">One price for the whole organisation, not per person.</p>
+        <div style="margin:2px 0 6px"><strong style="font-size:2rem">10 USD</strong> per seat, per month</div>
+        <p style="margin:0 0 18px">One seat for each person in the workspace. Three people is 30 USD a month.</p>
         <ul class="check">
-          <li>Unlimited members — invite everyone, the price does not move</li>
+          <li>No cap on members — add everyone who needs in, at a seat each</li>
           <li>Unlimited parts</li>
           <li>The same software as Free, with those two limits removed</li>
           <li>Monthly by card through Stripe. Cancel any time.</li>
+          <li>Admins, engineers and viewers all occupy a seat</li>
+          <li>Add someone mid-month and only the rest of that month is charged; remove them and it is credited back</li>
         </ul>
         <p style="margin:18px 0 0">
           Start on Free and move up from inside your workspace, the day a second person
-          needs in or the day you reach part 101.
+          needs in — that is two seats, 20 USD a month — or the day you reach part 101.
+          You can buy spare seats up front if you are about to hire; they stay yours, and
+          nobody is charged twice when those colleagues arrive.
         </p>
       </div>
     </div>
