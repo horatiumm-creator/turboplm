@@ -63,6 +63,9 @@ jobs:
         run: npm run typecheck
 
       - name: Test
+        run: npm test
+
+      - name: Test
         run: npx vitest run
 
   frontend:

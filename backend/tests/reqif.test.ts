@@ -27,7 +27,7 @@ import {
 } from '@prisma/client';
 import { prisma } from './helpers/db';
 import { Client, createAndLogin } from './helpers/api';
-import { parseReqifDocument } from '../src/lib/reqif';
+import { buildReqifDocument, parseReqifDocument } from '../src/lib/reqif';
 
 const IMPORT_PATH = '/api/requirements/import/reqif';
 const EXPORT_PATH = '/api/requirements/export/reqif';
@@ -100,6 +100,34 @@ function importReqif(client: Client, xml: string, filename = 'requirements.reqif
 // ---------------------------------------------------------------------------
 
 describe('ReqIF round trip through the file', () => {
+  it('escapes comment and CDATA delimiters in exported user content', () => {
+    const xml = buildReqifDocument({
+      requirements: [
+        {
+          id: 1,
+          reqNumber: 'REQ-SEC-1',
+          title: 'Title <!-- injected -->',
+          statement: 'Value ]]> <script>alert(1)</script> & safe',
+          type: RequirementType.FUNCTIONAL,
+          priority: EcnPriority.MEDIUM,
+          status: RequirementStatus.DRAFT,
+          rationale: null,
+          acceptance: null,
+          parentId: null,
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+          links: [],
+        },
+      ],
+    });
+
+    expect(xml).not.toContain('<!-- injected -->');
+    expect(xml).not.toContain('<script>');
+    expect(() => parseReqifDocument(xml)).not.toThrow();
+    expect(xml).toContain('&lt;!-- injected --&gt;');
+    expect(xml).toContain(']]&gt;');
+  });
+
   /**
    * A three-level tree with every optional field populated somewhere and every field left
    * null somewhere, so a mapper that confuses "absent" with "empty string" fails here rather

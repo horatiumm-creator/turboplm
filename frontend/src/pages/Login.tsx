@@ -14,32 +14,11 @@ import { EyeOutlined, GoogleOutlined, LockOutlined, MailOutlined, RocketOutlined
 import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { getSafeRedirect } from '../auth/redirect';
 
 interface LoginValues {
   email: string;
   password: string;
-}
-
-function getSafeRedirect(state: unknown): string {
-  if (!state || typeof state !== 'object' || !('from' in state)) return '/';
-  const from = (state as { from?: { pathname?: unknown; search?: unknown } }).from;
-  if (
-    !from ||
-    typeof from.pathname !== 'string' ||
-    !from.pathname.startsWith('/') ||
-    from.pathname.startsWith('//') ||
-    from.pathname.includes('\\') ||
-    (from.search !== undefined && typeof from.search !== 'string')
-  ) {
-    return '/';
-  }
-
-  try {
-    const target = new URL(`${from.pathname}${from.search ?? ''}`, window.location.origin);
-    return target.origin === window.location.origin ? `${target.pathname}${target.search}` : '/';
-  } catch {
-    return '/';
-  }
 }
 
 /**
