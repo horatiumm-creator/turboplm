@@ -572,7 +572,61 @@ export interface BomTreeNode {
   revision: RevisionRef | null;
   unreleased: boolean;
   cycle: boolean;
+  /**
+   * Whether the caller may change the lines of THIS node's own BOM — rule S6.
+   *
+   * It is about the node's assembly, NOT about the line that put the node here, and the
+   * off-by-one-level that invites is the whole reason this comment is long. A row's own line
+   * lives on the assembly ABOVE it, so a row asks its PARENT whether it may be edited; the
+   * first level asks the revision being viewed. `BomTab` does this once, in `toRows`, and
+   * every row carries the answer as `lineEditable` — read that, never this, to decide whether
+   * to offer Edit on a row.
+   *
+   * True requires both halves: the node's resolved revision is In Work AND the caller holds
+   * write access to the part. The second half is invisible everywhere else in this payload,
+   * which is why the server answers it rather than letting the lifecycle tag stand in for it.
+   */
+  bomEditable: boolean;
   children: BomTreeNode[];
+}
+
+/**
+ * One row of the summarized BOM — a distinct part and how many the product needs in total.
+ *
+ * `RedactedPartRef` is declared further down this file (rule X4's shared stand-in) and is
+ * reachable here because this is one module; the union is spelled out rather than reusing
+ * `MaybePartRef` because that alias drops `category` and `uom`, which this table shows.
+ */
+export interface SummarizedBomRow {
+  part: PartRef | RedactedPartRef;
+  /** The part's stock unit, or null where the part itself is redacted. */
+  stockUom: string | null;
+  /**
+   * How many the structure needs per finished assembly, or NULL where the line unit and the
+   * stock unit cannot be reconciled.
+   *
+   * Render null as blank, never as 0. This list is something a buyer orders against, and a
+   * zero reads as "order none" rather than "we could not work it out".
+   */
+  quantityPerAssembly: number | null;
+  /** `quantityPerAssembly` times the build quantity, null for the same reason. */
+  totalQuantity: number | null;
+  /** How many times the part appears in the exploded structure, counted per path. */
+  occurrences: number;
+  /** Shallowest level it appears at; 1 is a direct child of the top assembly. */
+  firstLevel: number;
+  /** Part numbers of the assemblies it sits under; `Restricted` where one is hidden. */
+  parents: string[];
+  /** Set when the quantity is null, naming the two units that could not be reconciled. */
+  unreconciled: { lineUom: string; partUom: string } | null;
+}
+
+export interface SummarizedBom {
+  revision: RevisionRef;
+  part: { id: number; partNumber: string };
+  buildQuantity: number;
+  rows: SummarizedBomRow[];
+  notes: string[];
 }
 
 export interface WhereUsedEntry {

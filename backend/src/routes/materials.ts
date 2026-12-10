@@ -14,14 +14,12 @@ import { Lifecycle, MaterialClass, MaterialForm, PartCategory, Prisma } from '@p
 import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
-import { escapeLike, resolveDisplayRevision } from '../lib/plm';
+import { escapeLike } from '../lib/plm';
+import { Explosion, explodeBom } from '../lib/bomExplode';
 import { AclUser, aclFilter, assertCanWrite, REDACTED, visibleIds } from '../lib/acl';
 
 const router = Router();
 router.use(requireAuth);
-
-/** Same cap the BOM tree walk uses, so the two agree about how deep a product can be. */
-const MAX_TREE_DEPTH = 15;
 
 const MATERIAL_CODE_RE = /^[A-Z0-9._-]{2,32}$/i;
 
@@ -557,67 +555,19 @@ router.delete(
 /** Parts that plausibly consume raw stock. An assembly's material comes from its children. */
 const NEEDS_MATERIAL: PartCategory[] = [PartCategory.MECHANICAL, PartCategory.RAW_MATERIAL];
 
-interface Explosion {
-  /** partId -> occurrences per one of the top assembly. */
-  quantities: Map<number, number>;
-  parts: Map<number, PartRefDto & { category: PartCategory }>;
-  notes: string[];
-}
-
 /**
- * Explode the BOM under a revision, accumulating how many of each part one top-level assembly
- * needs.
+ * The structure walk behind this sheet, now shared with the summarized BOM.
  *
- * Quantities multiply down the tree, so a part four levels deep at quantity 2 under a
- * subassembly used 3 times contributes 6. A part reachable by two routes accumulates both —
- * that is the whole point, and de-duplicating by part id would under-report.
- *
- * Child revisions follow the same resolved-revision rule the BOM tree uses (latest RELEASED,
- * else latest), so requirements agree with what the BOM view shows rather than inventing a
- * second interpretation.
+ * Kept as a named wrapper rather than calling `explodeBom` inline so that this file still
+ * says, in one place, exactly which parts of the explosion it relies on: the quantity map,
+ * the part map and the notes. The walk also returns occurrence counts, first level and
+ * parents now; nothing here reads them, and a destructure is the cheapest way to make that
+ * deliberate rather than accidental.
  */
-async function explode(revisionId: number): Promise<Explosion> {
-  const quantities = new Map<number, number>();
-  const parts = new Map<number, PartRefDto & { category: PartCategory }>();
-  const notes: string[] = [];
-
-  // Guard against a cycle the write path should already prevent: a read must not hang.
-  const walk = async (currentRevisionId: number, multiplier: number, depth: number, seen: Set<number>) => {
-    if (depth > MAX_TREE_DEPTH) {
-      notes.push(`Structure deeper than ${MAX_TREE_DEPTH} levels was not expanded fully.`);
-      return;
-    }
-    const lines = await prisma.bomLine.findMany({
-      where: { parentRevisionId: currentRevisionId },
-      orderBy: { findNumber: 'asc' },
-      select: {
-        quantity: true,
-        childPart: {
-          select: {
-            id: true,
-            partNumber: true,
-            name: true,
-            category: true,
-            uom: true,
-            revisions: { select: { id: true, lifecycle: true } },
-          },
-        },
-      },
-    });
-
-    for (const line of lines) {
-      const child = line.childPart;
-      const contribution = multiplier * line.quantity;
-      quantities.set(child.id, round6((quantities.get(child.id) ?? 0) + contribution));
-      if (!parts.has(child.id)) parts.set(child.id, toPartRef(child));
-
-      const resolved = resolveDisplayRevision(child.revisions);
-      if (!resolved || seen.has(resolved.id)) continue;
-      await walk(resolved.id, contribution, depth + 1, new Set([...seen, resolved.id]));
-    }
-  };
-
-  await walk(revisionId, 1, 1, new Set([revisionId]));
+async function explode(
+  revisionId: number
+): Promise<Pick<Explosion, 'quantities' | 'parts' | 'notes'>> {
+  const { quantities, parts, notes } = await explodeBom(revisionId);
   return { quantities, parts, notes };
 }
 

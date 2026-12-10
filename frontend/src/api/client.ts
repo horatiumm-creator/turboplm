@@ -133,6 +133,7 @@ import type {
   ServiceRecordSummary,
   ServiceStatus,
   ServiceTransition,
+  SummarizedBom,
   SupplierSummary,
   TransitionAction,
   UserInfo,
@@ -774,6 +775,26 @@ export const getMyWork = () => request<MyWork>('/my-work');
 // ---- exports ----
 /** Direct download URL for the multi-level BOM CSV of a revision. */
 export const bomExportUrl = (revisionId: number) => `/api/revisions/${revisionId}/bom/export.csv`;
+
+/**
+ * The summarized BOM — one row per distinct part, with the total the whole structure needs.
+ *
+ * A different question from the indented tree rather than a different rendering of it: the
+ * tree says what the product is made of, this says how many of each part to buy. Quantity
+ * only — no cost and no manufacturer list; see the endpoint comment in routes/bom.ts.
+ */
+export const getSummarizedBom = (revisionId: number, buildQuantity?: number) =>
+  request<SummarizedBom>(
+    `/revisions/${revisionId}/bom/summarized${
+      buildQuantity === undefined ? '' : `?buildQuantity=${buildQuantity}`
+    }`
+  );
+
+/** Direct download URL for the summarized BOM as CSV, for the same build quantity. */
+export const summarizedBomExportUrl = (revisionId: number, buildQuantity?: number) =>
+  `/api/revisions/${revisionId}/bom/summarized.csv${
+    buildQuantity === undefined ? '' : `?buildQuantity=${buildQuantity}`
+  }`;
 
 /**
  * Direct download URL for the STEP (.stp) product structure of a revision.

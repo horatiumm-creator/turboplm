@@ -315,6 +315,41 @@ export async function visibleIds(
 }
 
 /**
+ * The WRITABLE subset of a set of ids, in one query — `visibleIds` for write access.
+ *
+ * It exists for the same reason `visibleIds` does, and the reason is worth stating because the
+ * alternative looks so much easier: a traversal that needs to know which of fifty assemblies
+ * the caller may edit must not call `assertCanWrite` fifty times. That is a hundred queries
+ * (each one reads before it writes-checks) and, worse, it THROWS — and a tree walk cannot
+ * throw on a node it merely wanted to label as read-only.
+ *
+ * Writable implies readable: `writeFilter` keeps the unrestricted case (`acls: { none: {} }`),
+ * so an item with no grants at all comes back writable, which is correct — item-level ACLs are
+ * opt-in per item (rule X1) and an item nobody has closed is open. This answers "may this
+ * principal write THIS item", never "may this role write at all": a VIEWER with a WRITE grant
+ * is still refused by the role middleware, so a UI must gate on the role as well before it
+ * believes an id in this set is editable.
+ *
+ * An id that does not exist is reported as not writable, keeping the fail-closed direction.
+ */
+export async function writableIds(
+  type: AclType,
+  ids: number[],
+  user: AclUser
+): Promise<Set<number>> {
+  checkType(type);
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Set();
+  // An admin may write every item, so the query would only ever return its own input.
+  if (isAdmin(user)) return new Set(unique);
+  const rows = await delegateFor(type).findMany({
+    where: { id: { in: unique }, ...writeFilter(user) },
+    select: { id: true },
+  });
+  return new Set(rows.map((r) => r.id));
+}
+
+/**
  * True when the item carries at least one grant, i.e. is restricted at all. Role-independent
  * on purpose: this reports the item's state, not what a particular caller may do, and it is
  * what the UI needs to warn before the **first** grant turns an open item into a closed one.

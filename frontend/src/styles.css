@@ -121,6 +121,44 @@ body,
   letter-spacing: 0.01em;
 }
 
+/* A cell you can click into (see components/part/EditableBomCell.tsx).
+
+   The affordance has to be nearly invisible until it is wanted. A BOM is read far more
+   often than it is edited, and a table where every quantity, unit and designator advertised
+   itself with a box or an underline would be harder to read for the sake of a hint. So the
+   resting state is exactly the plain cell it was before, and the dotted underline appears on
+   hover and on keyboard focus — which is also what tells a reader that the dash-filled
+   Actions column on the row below is a locked row rather than a broken one.
+
+   `inline-block` rather than `inline`: the span wraps a Space in some columns, and an inline
+   box around a flex child collapses to zero height, which puts the underline through the
+   middle of the text. */
+.bom-tree .bom-cell-edit {
+  display: inline-block;
+  max-width: 100%;
+  cursor: pointer;
+  border-bottom: 1px dotted transparent;
+}
+
+.bom-tree .bom-cell-edit:hover,
+.bom-tree .bom-cell-edit:focus-visible {
+  border-bottom-color: var(--bom-guide, rgba(140, 140, 140, 0.28));
+  outline: none;
+}
+
+/* The open editor, which is wider than the cell it sits in and must be drawn over its
+   neighbours rather than under them.
+
+   Qty is 64px and the editor needs ~96px to show a three-figure quantity, so it overflows to
+   the right. Table cells paint in document order and antd gives a hovered row an OPAQUE
+   background, so without a stacking position of its own the cell to the right paints over the
+   end of the editor and the digits being typed disappear. Positioned with a z-index, the
+   editor paints after every in-flow cell background. */
+.bom-tree .bom-cell-editor {
+  position: relative;
+  z-index: 3;
+}
+
 /* -------------------------------------------------------------------------
    Resizable table headers (see components/ResizableTitle.tsx)
    ------------------------------------------------------------------------- */

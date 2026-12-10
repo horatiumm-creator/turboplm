@@ -450,6 +450,80 @@ One `PRODUCT_RELATED_PRODUCT_CATEGORY('part', ...)` instance per file carrying e
 `PRODUCT_CATEGORY_RELATIONSHIP`. Strings escaped per Part 21: apostrophe and backslash
 doubled, non-ASCII via `\X2\` (4 hex per BMP code point) or `\X4\` (8 hex above U+FFFF).
 
+### Consolidated BOM (in `src/routes/bom.ts`, walk in `src/lib/bomExplode.ts`)
+
+`GET /revisions/:id/bom/summarized` and `…/bom/summarized.csv` — one row per DISTINCT part in
+the exploded structure with the quantity the whole product takes, which is a different question
+from the indented tree and the one a buyer or a contract manufacturer actually asks. Both take
+`?buildQuantity=` (integer, 1…1,000,000, default 1; anything else is a 400, including `1.5`).
+CSV columns: Part Number,Part Name,Category,Stock UoM,Qty Per Assembly,Total Qty,Occurrences,
+Lowest Level,Used Under,Note — `Used Under` is space-separated inside the field, and `csvField`
+neutralises leading formula characters as everywhere else.
+
+Rules, all of them load-bearing:
+
+- **SB1 — one walk.** `lib/bomExplode.ts` holds the single multi-level explosion, used by this
+  endpoint AND by the material-requirements sheet in `routes/materials.ts` (rule N3). Two
+  roll-ups of the same structure is how a product ends with two quantities on two screens and
+  no way to tell a buyer which to believe. Same resolved-revision rule, depth cap
+  (`MAX_EXPLODE_DEPTH = 15`) and cycle stop as the tree.
+- **SB2 — the walk applies NO access control.** It takes no viewer and prunes nothing; the
+  caller redacts. That is rule X4 made implementable: a hidden descendant keeps its quantity in
+  the roll-up and loses its identity, because a censored stock buy is wrong in the direction
+  nobody checks. `parents` therefore carries part IDS out of the library, never part numbers —
+  the route resolves them through the same `visibleIds` pass as the rows, so a restricted
+  assembly cannot be named in the `Used Under` column of a part that happens to be readable.
+- **SB3 — null, never 0, and what this edition does NOT yet compute.** The payload reserves
+  `quantityPerAssembly: null`, `totalQuantity: null` and `unreconciled: {lineUom, partUom}` for
+  a part whose LINE unit cannot be converted to its STOCK unit, and clients must render that
+  null as blank: on a purchasing document `0` reads as "order none", which is a wrong number
+  wearing the clothes of a real one. **This edition has no unit-conversion table, so the walk
+  never produces it** — `unreconciled` is always `null` and quantities are summed exactly as the
+  lines state them, the same arithmetic the material-requirements sheet has always used
+  (rule N3). The consequence is worth stating plainly rather than discovering: a line that calls
+  out a part in millimetres while the part is stocked in metres rolls up as a raw sum, and
+  nothing on the screen says so. The null arm stays in the contract anyway, because adding
+  conversion later is then a change to the walk plus one assignment rather than a renegotiation
+  of a payload clients already read — and the CSV keeps its always-empty `Note` column for the
+  same reason, since the header is what a saved spreadsheet was built against.
+- **SB4 — `occurrences` counts PATHS, not BOM lines.** The schema permits one line per
+  (parent, child) (`@@unique([parentRevisionId, childPartId])`), so a line count could never
+  exceed the number of distinct parents. A part under a sub-assembly used twice is reached
+  twice and counted twice, because the product contains it twice.
+- **SB5 — the build quantity multiplies on the SERVER.** The screen and the CSV must round at
+  the same point; multiplying in the browser is the two-line change that makes an export
+  disagree with the page it was exported from.
+
+### Editing a BOM in place (`bomEditable` on the tree, `src/routes/bom.ts`)
+
+`GET /revisions/:id/bom/tree` carries **`bomEditable: boolean`** on every node: may the caller
+change the lines of THAT node's own BOM. True requires both halves — the node's resolved
+revision is `IN_WORK` **and** the caller holds write on the part — and it is false on a
+redacted node and on one with no resolved revision.
+
+- **S6 — the flag is about the node's assembly, not about the line that put the node there.**
+  A line belongs to the assembly ABOVE it, so a row reads its own editability from its
+  PARENT's flag, and the first level reads it from the revision being viewed. `toRows` in
+  `BomTab.tsx` resolves that once on the way down and every row carries the answer as
+  `lineEditable`; `bom.logic.test.ts` pins the off-by-one with a fixture where the released
+  sub-assembly holds an In Work child and vice versa.
+- **S7 — the flag must agree with the endpoint it predicts.** Nothing about the write side
+  changed: `PATCH /bom-lines/:id` always took a line id and re-checked that line's own parent
+  revision, at any depth. What is new is that a screen can know the answer before drawing a
+  control. An Edit button that 409s on nearly every sub-assembly is worse than no button, and
+  one that 403s on a closed programme is worse again — `tests/bom-tree-editable.test.ts`
+  asserts both directions against the real endpoint, not against the flag's own inputs.
+- **S8 — write access does not inherit downward.** Writing to a child's eBOM needs a write
+  grant on the CHILD part; a grant on the top assembly carries none. That is the rule the CAD
+  import walk already follows, and `writableIds` in `lib/acl.ts` is how the tree answers it —
+  one query per level, never `assertCanWrite` per node (two queries each, and it throws where
+  a walk must label a node and carry on).
+- **S9 — the server reports capability, the client decides policy.** `bomEditable` describes
+  each assembly on its own terms even under a RELEASED top assembly. `BomTab` gates the whole
+  Actions column and every editable cell on the revision it is showing, so a frozen BOM reads
+  as frozen; the route to a sub-assembly that is still In Work is its own page, which is what
+  the locked rows' tooltips say.
+
 ### Frontend
 
 - `pages/MyWork.tsx` at /my-work, sidebar "My Work" (InboxOutlined) first after Dashboard.
@@ -462,6 +536,48 @@ doubled, non-ASCII via `\X2\` (4 hex per BMP code point) or `\X4\` (8 hex above 
   change description), reviewers/sign-offs, impact list. Route registered INSIDE RequireAuth
   but OUTSIDE AppLayout. EcnDetail gets a "Print notice" button linking there.
 - BomTab toolbar gets an "Export CSV" button (href = api.bomExportUrl(revision.id)).
+- BomTab carries an **Indented / Consolidated** Segmented toggle. Indented is the editable
+  product structure; Consolidated renders `SummarizedBomTable.tsx` — read-only, its own build
+  quantity (debounced into one request, and the same value in the Export CSV href), the
+  server's `notes` shown as a visible warning, and a null quantity rendered as a labelled
+  "unit clash" rather than blank or 0 — a branch this edition cannot currently reach, kept so
+  the view needs no change when SB3's conversion lands. The tree stays mounted and hidden behind the toggle, so
+  switching views keeps a half-expanded tree and the add/edit Form instance. The indented
+  view's `asOf` filter does NOT apply to the roll-up, and the roll-up says so when one is set.
+- BomTab's indented view is **directly editable** (`EditableBomCell.tsx`): Find #, Qty, UoM
+  and RefDes are click-to-edit on any row whose `lineEditable` is true. Enter and blur commit,
+  Escape abandons, an unchanged value sends nothing, and a FAILED save keeps the editor open
+  with the draft in it — a colliding find number is correctable, and discarding what was typed
+  is the wrong answer to it. Saves are PATCHes, one line at a time, SERIALISED through a queue:
+  two find-number PATCHes in flight together both pass `assertFindNumberFree` and the loser
+  trips the unique index, surfacing as "Duplicate value for a unique field". Reordering several
+  numbers at once is still "Renumber in tens" — one `POST /revisions/:id/bom/bulk` call,
+  checked against the BOM the batch would produce and parking the changing numbers before it
+  writes the final ones. That call reads the lines from `getBom(revision.id)` with NO `asOf`,
+  never from the rendered rows: renumbering is a property of the assembly, not of the view of
+  it, and a subset renumbers onto numbers the omitted lines still hold. Its button is gated on
+  `revision.bomLineCount`, for the same reason. Notes stays out of the cells deliberately: it
+  is a paragraph shown ellipsised, and a one-line input over it would hide what it is about to
+  overwrite. Every field remains reachable through the modal, because any column can be hidden
+  from the ColumnPicker.
+- After an inline save the tree is REFETCHED, quietly (no spinner, and the expanded rows are
+  left alone). Patching in place would have to find every copy of the edited line — a
+  sub-assembly used twice appears twice — and a changed find number reorders a level anyway.
+- BomTab rows carry up to three actions, as icons with tooltips and aria-labels: Edit line and
+  Remove line where `lineEditable`, and **Add a component under X** where the node's own
+  `bomEditable` is true. The add form then POSTs to that node's revision, names the assembly
+  in its title, warns that the change applies everywhere that assembly is used, and HIDES the
+  option-conditions field (the server only accepts option values from the line's own parent
+  part). A locked row shows a dash whose tooltip distinguishes the two reasons: the owning
+  revision is not In Work ("revise SUB-204 to change its BOM"), or no write access to it.
+- The component Select offers **New part** (a nested modal: name, category, optional part
+  number, stock UoM) so a missing component does not end the task. It is NOT atomic with the
+  line and says so — the part is announced as created in its own right, because `POST /parts`
+  then `POST …/bom` is two transactions and the second can fail. The created part is pinned
+  OUTSIDE the searched list (`fetchParts` replaces that list wholesale on a 300 ms debounce,
+  which would otherwise drop it), and its stock UoM is copied onto the line, because neither
+  add endpoint copies it and the default `ea` against a part stocked in metres is an
+  immediate unit clash.
 
 ## Email, requirements and the workflow engine
 

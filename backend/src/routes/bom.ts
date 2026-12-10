@@ -18,7 +18,9 @@ import {
   assertCanWrite,
   REDACTED,
   visibleIds,
+  writableIds,
 } from '../lib/acl';
+import { explodeBom } from '../lib/bomExplode';
 import type { Ap242Node, Ap242Usage } from '../lib/ap242';
 import { writeAp242 } from '../lib/ap242';
 
@@ -89,6 +91,25 @@ interface BomTreeNode {
   revision: RevisionRef | null;
   unreleased: boolean;
   cycle: boolean;
+  /**
+   * Whether the caller may change the lines of THIS node's own BOM — rule S6.
+   *
+   * It describes the node's own assembly, not the line that put it here: true means
+   * `POST /revisions/<this node's revision>/bom` and a PATCH of any line underneath would be
+   * accepted, because the node's resolved revision is IN_WORK and the caller holds write on
+   * the part. A row therefore learns whether its OWN line is editable from its PARENT's flag,
+   * and the first level learns it from the revision being viewed.
+   *
+   * Why the server answers this at all, rather than the client inferring it from the lifecycle
+   * tag it already shows: the lifecycle is only half the test. The other half is an item-level
+   * WRITE grant (rule X1), which no part of the tree payload reveals, and a client that
+   * guessed would offer an Edit button that answers 403 — on somebody else's closed programme,
+   * the one place where being told "no" after typing is least acceptable.
+   *
+   * False on a redacted node, where the subtree is withheld anyway, and on a node with no
+   * resolved revision.
+   */
+  bomEditable: boolean;
   children: BomTreeNode[];
 }
 
@@ -428,6 +449,17 @@ async function buildTreeLevel(
     include: lineInclude,
   });
   const visible = await lineVisibility(lines, user);
+  /*
+   * Rule S6 — which of this level's children the caller may edit the BOM of, in ONE query for
+   * the level rather than one per node. `assertCanWrite` is the wrong primitive here twice
+   * over: it costs two queries a node, and it throws, where a tree walk has to label a node
+   * read-only and carry on.
+   */
+  const writable = await writableIds(
+    'PART',
+    lines.map((line) => line.childPartId),
+    user
+  );
 
   const nodes: BomTreeNode[] = [];
   for (const line of lines) {
@@ -461,6 +493,11 @@ async function buildTreeLevel(
       revision: resolved ? toRevisionRef(resolved) : null,
       unreleased: hidden ? false : !resolved || resolved.lifecycle !== Lifecycle.RELEASED,
       cycle,
+      bomEditable:
+        !hidden &&
+        resolved !== null &&
+        resolved.lifecycle === Lifecycle.IN_WORK &&
+        writable.has(line.childPartId),
       children,
     });
   }
@@ -542,6 +579,242 @@ router.get(
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="${safePartNumber}_rev${revision.revision}_bom.csv"`
+    );
+    res.send(rows.join('\r\n') + '\r\n');
+  })
+);
+
+// ---------------------------------------------------------------------------
+// GET /revisions/:id/bom/summarized — one row per distinct part
+//
+// The indented BOM answers "what is this made of". This answers a different question that
+// the indented view cannot: "how many of this part does one product take, in total". A
+// fastener at two find numbers under three sub-assemblies is six lines on the tree and one
+// number here, and that number is what a buyer raises a purchase order against or a
+// contract manufacturer quotes from.
+//
+// WHAT THIS DELIBERATELY DOES NOT CARRY: cost, and the approved-manufacturer list. Both
+// belong on a quoting document and both come with their own correctness contract — a
+// hidden child nulls every cost total above it (`sumOrNull` in routes/cost.ts), and that
+// nullability has to be designed rather than inherited. The cost roll-up already has a tab
+// of its own. This view is about quantity, and says so by not having a cost column.
+// ---------------------------------------------------------------------------
+
+/** The largest build this will price. A guard on arithmetic, not a business rule. */
+const MAX_BUILD_QUANTITY = 1_000_000;
+
+interface SummarizedBomRow {
+  part: MaybePartRef;
+  /**
+   * The part's stock unit, or null on a redacted row.
+   *
+   * Withheld with the rest of the identity: the quantity survives redaction because rule X4
+   * says a censored stock buy is wrong in the direction nobody checks, but the unit is a
+   * property of the part, and the existing CSV export already withholds the category on the
+   * same grounds.
+   */
+  stockUom: string | null;
+  /**
+   * How many the structure needs per one finished assembly, in the part's stock unit.
+   *
+   * NULL, never 0, when the quantity cannot be computed. On a purchasing document `0` reads
+   * as "order none", which is a wrong number wearing the clothes of a real one; a blank cell
+   * with a note beside it is the honest answer. Nothing in this edition can fail to compute
+   * — the explosion adds the quantities the lines state — so the null arm is unreachable
+   * today. It is in the contract anyway, because the arm that must exist is the one a later
+   * unit-conversion pass would need, and a client told to expect a number would have to be
+   * untold. See `unreconciled` below.
+   */
+  quantityPerAssembly: number | null;
+  /** `quantityPerAssembly` times the requested build quantity, or null for the same reason. */
+  totalQuantity: number | null;
+  /**
+   * How many times this part appears in the exploded structure, counted per path.
+   *
+   * A part under a sub-assembly that is itself used twice appears twice, because the product
+   * contains it twice. See the note on `occurrences` in lib/bomExplode.ts for why this is
+   * not a count of BOM lines.
+   */
+  occurrences: number;
+  /** Shallowest level it appears at; 1 is a direct child of the top assembly. */
+  firstLevel: number;
+  /** Part numbers of the assemblies it sits directly under; `Restricted` where hidden. */
+  parents: string[];
+  /**
+   * Set when the quantity is null, saying which two units could not be reconciled.
+   *
+   * Always null in this edition, and the reason is worth writing down rather than leaving as
+   * a puzzle. A BOM line states the unit a part is CALLED OUT in and the part states the unit
+   * it is STOCKED in, and they are allowed to differ — a part stocked in metres is routinely
+   * consumed in millimetres. Adding those two numbers is a defect: 2 m plus 500 mm is not
+   * 502 of anything, and the sum travels all the way to a purchase order. Reconciling them
+   * needs a unit-conversion table, which this edition does not have; the explosion therefore
+   * adds the line quantities as stated and no clash can be detected. The field stays so that
+   * adding conversion later is a change to the walk and to this one assignment, not a
+   * renegotiation of the payload every client already reads.
+   */
+  unreconciled: { lineUom: string; partUom: string } | null;
+}
+
+interface SummarizedBomDto {
+  revision: RevisionRef;
+  /** The top assembly, as a header for the list. Not a full PartRef: nothing here needs one. */
+  part: { id: number; partNumber: string };
+  buildQuantity: number;
+  rows: SummarizedBomRow[];
+  notes: string[];
+}
+
+/**
+ * Build the summarized rows for a revision, shared by the JSON and the CSV endpoints.
+ *
+ * One implementation, because an export that disagreed with the screen it was exported from
+ * is the defect this product's BOM export comment already warns about.
+ */
+async function summarizeBom(
+  revisionId: number,
+  buildQuantity: number,
+  user: AclUser,
+  top: { id: number; partNumber: string }
+): Promise<Omit<SummarizedBomDto, 'revision' | 'part'>> {
+  const explosion = await explodeBom(revisionId);
+  const partIds = [...explosion.parts.keys()];
+  /*
+   * Rule X4 — hidden descendants keep their quantities and lose their identity. The same
+   * `visibleIds` pass covers the rows AND the parent references, so a restricted assembly
+   * cannot be named in the `parents` column of a part that happens to be readable.
+   */
+  const visible = await visibleIds('PART', partIds, user);
+  const nameOf = (id: number): string => {
+    // The top assembly is a parent of every first-level row but is never a row itself, so it
+    // is not in `explosion.parts`. The caller has already proved it readable to get here.
+    if (id === top.id) return top.partNumber;
+    const part = explosion.parts.get(id);
+    if (!part) return REDACTED.partNumber;
+    return visible.has(id) ? part.partNumber : REDACTED.partNumber;
+  };
+
+  const rows: SummarizedBomRow[] = [];
+  for (const [partId, part] of explosion.parts) {
+    const perAssembly = explosion.quantities.get(partId) ?? null;
+    const shown = visible.has(partId);
+    rows.push({
+      part: shown ? part : { ...REDACTED },
+      stockUom: shown ? part.uom : null,
+      quantityPerAssembly: perAssembly,
+      totalQuantity: perAssembly === null ? null : round6(perAssembly * buildQuantity),
+      occurrences: explosion.occurrences.get(partId) ?? 0,
+      firstLevel: explosion.firstLevel.get(partId) ?? 1,
+      parents: dedupe([...(explosion.parents.get(partId) ?? new Set<number>())].map(nameOf)),
+      unreconciled: null,
+    });
+  }
+
+  /*
+   * Readable rows first, then the restricted ones, each group by part number.
+   *
+   * A buyer reads this top to bottom and acts on it; interleaving rows they cannot identify
+   * with rows they must order breaks that scan for no benefit.
+   */
+  rows.sort((a, b) => {
+    const aHidden = 'redacted' in a.part ? 1 : 0;
+    const bHidden = 'redacted' in b.part ? 1 : 0;
+    return aHidden - bHidden || a.part.partNumber.localeCompare(b.part.partNumber);
+  });
+
+  return { buildQuantity, rows, notes: explosion.notes };
+}
+
+/**
+ * Collapse repeats, keeping first-seen order.
+ *
+ * Two restricted parents both render as `Restricted`, and listing it twice tells the reader
+ * nothing except that redaction happened twice.
+ */
+function dedupe(names: string[]): string[] {
+  return [...new Set(names)];
+}
+
+const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
+
+/** `?buildQuantity=` — how many finished assemblies to total for. Defaults to one. */
+function buildQuantityParam(req: Request): number {
+  const raw = req.query.buildQuantity;
+  if (raw === undefined) return 1;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1 || value > MAX_BUILD_QUANTITY) {
+    throw new HttpError(
+      400,
+      `buildQuantity must be a whole number between 1 and ${MAX_BUILD_QUANTITY}`
+    );
+  }
+  return value;
+}
+
+router.get(
+  '/revisions/:id/bom/summarized',
+  asyncHandler(async (req, res) => {
+    const revisionId = idParam(req.params.id);
+    const user = aclUser(req);
+    const revision = await readableRevisionOrThrow(revisionId, user);
+    const buildQuantity = buildQuantityParam(req);
+    const top = { id: revision.partId, partNumber: revision.part.partNumber };
+    const summary = await summarizeBom(revision.id, buildQuantity, user, top);
+    const dto: SummarizedBomDto = {
+      revision: { id: revision.id, revision: revision.revision, lifecycle: revision.lifecycle },
+      part: top,
+      ...summary,
+    };
+    res.json(dto);
+  })
+);
+
+const SUMMARY_CSV_HEADER =
+  'Part Number,Part Name,Category,Stock UoM,Qty Per Assembly,Total Qty,Occurrences,Lowest Level,Used Under,Note';
+
+router.get(
+  '/revisions/:id/bom/summarized.csv',
+  asyncHandler(async (req, res) => {
+    const revisionId = idParam(req.params.id);
+    const user = aclUser(req);
+    const revision = await readableRevisionOrThrow(revisionId, user);
+    const buildQuantity = buildQuantityParam(req);
+    const { rows: summaryRows } = await summarizeBom(revision.id, buildQuantity, user, {
+      id: revision.partId,
+      partNumber: revision.part.partNumber,
+    });
+
+    const rows: string[] = [SUMMARY_CSV_HEADER];
+    for (const row of summaryRows) {
+      rows.push(
+        [
+          row.part.partNumber,
+          row.part.name,
+          'category' in row.part ? row.part.category : '',
+          row.stockUom ?? '',
+          // Blank, not zero. See the comment on `quantityPerAssembly`.
+          row.quantityPerAssembly === null ? '' : String(row.quantityPerAssembly),
+          row.totalQuantity === null ? '' : String(row.totalQuantity),
+          String(row.occurrences),
+          String(row.firstLevel),
+          row.parents.join(' '),
+          // The column stays in the header even though nothing populates it in this edition,
+          // because the header is the contract a saved spreadsheet was built against. See the
+          // comment on `unreconciled`.
+          row.unreconciled
+            ? `Called out in ${row.unreconciled.lineUom} but stocked in ${row.unreconciled.partUom} — not convertible`
+            : '',
+        ]
+          .map(csvField)
+          .join(',')
+      );
+    }
+
+    const safePartNumber = revision.part.partNumber.replace(/[^A-Za-z0-9._-]/g, '_');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${safePartNumber}_rev${revision.revision}_bom_summarized.csv"`
     );
     res.send(rows.join('\r\n') + '\r\n');
   })
