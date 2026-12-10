@@ -46,3 +46,45 @@ list discovery:
 | `TOUR_CAD_DOC` | document id whose latest version is a STEP / IGES / BREP file |
 | `TOUR_SIGNED_ECN` | ECN id carrying at least one executed signature |
 | `TOUR_TRACE_UNIT` | build unit id — a lot — that ended up inside shipped units |
+
+---
+
+# README screenshots (`shots.mjs`)
+
+`shots.mjs` captures the stills the README embeds, into `../screenshots/`. Same idea as the
+tour, one process:
+
+```bash
+node media/record/shots.mjs
+```
+
+It signs in with `viewer@turboplm.local` / `viewer1234` — the read-only account `seed.ts`
+creates, which is the right role for a screenshot — against `http://localhost:3010`, dark
+theme, at 1440x900 and `deviceScaleFactor: 2`. `SHOTS_BASE`, `SHOTS_EMAIL`, `SHOTS_PASSWORD`,
+`THEME` and `PART_PATH` override those. `SHOTS=part-bom.png,dashboard.png` captures a subset.
+
+A shot may set `width` / `height` (the consolidated BOM needs 1800 wide or its last column is
+cut off mid-header), `tab` to open a tab on the part page, `click` for a control *inside* a
+tab — the Indented/Consolidated toggle is a Segmented, so the selector must name the
+`.ant-segmented-item-label` and not the visually hidden radio behind it — and `element` to
+frame the capture on one node instead of the whole viewport.
+
+**Capture against a throwaway database, not your dev one.** A long-lived local database
+accumulates real accounts — anyone who ever registered against it — and `dashboard.png` and
+`changes.png` show who did what. Build a disposable one instead, seeded with nothing but the
+demo product:
+
+```bash
+cd backend
+export DATABASE_URL="postgresql://turboplm:turboplm@localhost:5442/turboplm_shots"
+npx prisma db push --skip-generate   # creates the database
+node dist/seed.js                    # demo product + the three seeded accounts, nothing else
+PORT=8011 node dist/index.js
+```
+
+Then point the frontend at it. If 3010/8010 are already busy, copy `vite.config.ts` to an
+untracked `vite.shots.config.ts` with a different `server.port` and proxy target, run
+`npx vite --config vite.shots.config.ts`, and set `SHOTS_BASE` to match. Delete it afterwards.
+
+**Look at every image before committing it.** A capture that caught a spinner, a clipped
+column or somebody's email address is worse than leaving the old one in place.

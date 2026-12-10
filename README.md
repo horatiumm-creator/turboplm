@@ -49,6 +49,8 @@ What is not here:
 |---|---|
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
 | Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
+| Unit conversion in roll-ups | The hosted build converts a line's unit to the part's stock unit before adding it, and reports a blank rather than a total where it cannot. Not yet ported, so the consolidated BOM and the material-requirements sheet here add quantities as the lines state them. Nothing is wrong unless a line's unit differs from the part's stock unit. |
+| Ref-designator and unit mismatch warnings | The hosted build flags a line whose designator count disagrees with its quantity, or whose unit differs from the part's stock unit. An ordinary feature with no hosted dependency; it will come across like the screens below did. |
 | Periodic review of controlled documents | Built on the hosted service first and not yet ported. It is an ordinary feature with no hosted dependency — nothing about it needs several organisations or a bill — so it will come across the way the compliance, obsolescence, waiver and risk screens did. |
 
 If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
@@ -64,6 +66,16 @@ signal that moves it.
 - **Multi-level eBOM** — find numbers, quantities, units, reference designators, notes,
   rendered as an indented product-structure tree. Cycle prevention, where-used lookup,
   and children resolving to their latest released revision.
+- **Consolidated BOM** — the same structure as one row per distinct part instead of an
+  indented tree: the quantity the whole product takes, how many times the part appears, the
+  shallowest level it appears at, and which assemblies it sits under. A build quantity
+  multiplies the lot on the server, so the screen and the CSV export cannot disagree about
+  what was rounded where. This is the question a buyer or a contract manufacturer actually
+  asks, and the tree does not answer it. Two honest limits: quantities are summed as the
+  lines state them, because there is no unit conversion in this edition — a line calling out
+  millimetres against a part stocked in metres is added as a bare number — and the indented
+  view's "as of" filter deliberately does not narrow the roll-up, which says so when one is
+  set.
 - **Release gate** — a revision cannot be released while any BOM child lacks a released
   revision; the error names the offending parts.
 - **Revise** — creating the next revision deep-copies the BOM (including effectivity
@@ -122,6 +134,21 @@ signal that moves it.
   RoHS Annex II complete and the REACH SVHC entries labelled as a starting point, because
   the candidate list is revised twice a year and shipping a snapshot as if it were complete
   would make an incomplete declaration look complete.
+- **Editing the BOM in place** — find number, quantity, unit and reference designators are
+  click-to-edit in the tree itself. Enter or blur commits, Escape abandons, an unchanged
+  value sends nothing, and a failed save keeps the editor open with what you typed — a
+  colliding find number is something to correct, not to retype from memory. Saves are one
+  PATCH per line, serialised, because two find-number edits in flight would both pass the
+  uniqueness check and the loser would trip the database index. Each row also carries Edit,
+  Remove and **add a component under this assembly** — the last edits that sub-assembly's own
+  BOM without leaving the page, and warns that the change applies everywhere the assembly is
+  used. A component that does not exist yet can be created from the line form itself. A row
+  whose owning revision is not In Work shows which revision to revise instead of refusing
+  silently.
+- **Renumber in tens** — restate a level's find numbers as 10, 20, 30 in one transaction.
+  It reads the whole revision rather than the rows on screen, because an "as of" filter
+  hides lines that still hold find numbers, and renumbering a visible subset onto them
+  collides with a line the reader cannot see.
 - **Bulk BOM editing** — many add / update / remove operations as one transaction,
   validated against the BOM they would produce rather than the one in the database, so a
   removal and an add can share a find number and two lines can swap theirs directly.
@@ -141,6 +168,14 @@ signal that moves it.
   (*net × (1 + scrap)*, accumulated per material) with estimated cost, a list of parts
   that declare no material at all, and CSV export. This is a demand calculation, not MRP:
   nothing nets against on-hand stock, and nothing plans supply or lead times.
+
+![The consolidated view of the same drone: one row per distinct part, with quantity per
+assembly, total quantity, how many times it occurs, the lowest level it appears at, and the
+assemblies it is used under](media/screenshots/bom-consolidated.png)
+
+<sub>The consolidated BOM — the same product as the tree at the top of this page. `PUR-4001`
+is one row here and three places in the structure, which is the question the indented view
+cannot answer.</sub>
 
 ### Manufacturing
 - **Process plans (mBOM)** — per-revision routings: sequenced operations with work

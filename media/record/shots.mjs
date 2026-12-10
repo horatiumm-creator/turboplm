@@ -46,6 +46,26 @@ const SHOTS = [
   // strip, so at 900px the BOM tree is off-screen no matter how it is scrolled — the app
   // scrolls an inner container, not the window.
   { file: 'part-bom.png', path: PART_PATH, wait: '.bom-tree tr.ant-table-row', tab: 'eBOM', height: 2600, element: '.ant-tabs-tabpane-active' },
+  // The consolidated roll-up sits behind a Segmented toggle on the SAME tab, so this shot is
+  // the eBOM plus one click. It is its own file rather than a replacement for part-bom.png:
+  // the README shows the indented tree first because that is the structure people recognise,
+  // and the roll-up second as the question the tree cannot answer. Shorter viewport than the
+  // tree shot — one row per distinct part is a shorter table than the same product indented.
+  {
+    file: 'bom-consolidated.png',
+    path: PART_PATH,
+    tab: 'eBOM',
+    // The LABEL, not the radio: antd's Segmented keeps a visually hidden input behind it, and
+    // a click driven at the input is refused as not visible.
+    click: '.ant-segmented-item-label:has-text("Consolidated")',
+    wait: 'th:has-text("Qty / assembly")',
+    // Wider than the default: this table carries nine columns and at 1440 the last one,
+    // "Used under", is cut off mid-header — which is the column that answers "where does
+    // this part actually go", so losing it loses the point of the view.
+    width: 1800,
+    height: 2000,
+    element: '.ant-tabs-tabpane-active',
+  },
   { file: 'dashboard.png', path: '/', wait: null, tab: null },
   { file: 'changes.png', path: '/ecns', wait: null, tab: null },
 ];
@@ -69,8 +89,10 @@ try {
   console.log('signed in as', EMAIL);
 
   for (const shot of SHOTS.filter((s) => !ONLY || ONLY.includes(s.file))) {
-    if (shot.height) await page.setViewportSize({ ...VIEWPORT, height: shot.height });
-    else await page.setViewportSize(VIEWPORT);
+    await page.setViewportSize({
+      width: shot.width || VIEWPORT.width,
+      height: shot.height || VIEWPORT.height,
+    });
     await page.goto(`${BASE}${shot.path}`, { waitUntil: 'networkidle' });
     if (shot.tab) {
       const tab = page.getByRole('tab', { name: shot.tab });
@@ -82,6 +104,15 @@ try {
       await page.mouse.wheel(0, 120);
       // The tree renders after the tab's fetch resolves; without this the shot catches a
       // spinner, which is a worse advertisement than no screenshot at all.
+      await page.waitForTimeout(1200);
+    }
+    // A control to press once the tab is open — the view toggles that live inside a tab
+    // rather than being tabs themselves. Done before `wait`, so `wait` can name something
+    // only the post-click view renders and the shot cannot catch the previous one.
+    if (shot.click) {
+      await page.locator(shot.click).first().click();
+      // The toggled view fetches its own data; without this the capture catches the table's
+      // loading state rather than the totals it exists to show.
       await page.waitForTimeout(1200);
     }
     if (shot.wait) await page.locator(shot.wait).first().waitFor();
