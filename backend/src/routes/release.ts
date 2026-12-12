@@ -15,7 +15,9 @@
  * stop reading it after the first time it lies. So every blocker below is computed from the
  * SAME source as the gate it mirrors — `buildManifest` for signatures, the same ECN query,
  * the same child-revision test — rather than from a second implementation that can drift.
- * `tests/release-readiness.test.ts` asserts the two agree by actually attempting the release.
+ * Nothing asserts that they agree: there is no release-readiness test in this build, so the
+ * shared source IS the guarantee. A test that attempts the release in every case and compares
+ * the two answers is the guard this file wants (rule RR1).
  *
  * BLOCKERS VERSUS ADVISORIES. A blocker is a condition that WILL refuse the release today. An
  * advisory is something worth knowing that will not. They are separate fields and advisories

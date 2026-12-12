@@ -2346,7 +2346,7 @@ export interface Substance {
 
 /**
  * The evidence document, or the fact that there is one and this caller may not read it.
- * `id` is null exactly when `redacted` is set; render the label, never a link (rule PM1a).
+ * `id` is null exactly when `redacted` is set; render the label, never a link (rule X4b).
  */
 export interface ComplianceDocumentRef {
   id: number | null;
@@ -2721,7 +2721,7 @@ export interface WaiverUsage {
   /**
    * Identity stripped when the caller may not read the unit, and the usage still counts
    * (rule WV5). On a redacted ref `id` is null and `kind`/`status` are ABSENT — narrow on
-   * `redacted` before reading them, and never render a link (rule PM1a).
+   * `redacted` before reading them, and never render a link (rule X4b).
    */
   buildUnit:
     | { id: number; identifier: string; kind: BuildKind; status: BuildStatus }

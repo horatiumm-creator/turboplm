@@ -1028,7 +1028,7 @@ describe('the register redacts rather than omits, and refuses writes with 404', 
     expect(row).toBeDefined();
     expect(row?.part?.redacted).toBe(true);
     expect(row?.part?.partNumber).toBe('Restricted');
-    // Rule PM1a: a real id with a 'Restricted' label still hands a client everything it needs
+    // Rule X4b: a real id with a 'Restricted' label still hands a client everything it needs
     // to render the link, and it will.
     expect(row?.part?.id).toBeNull();
     // Dropped, not nulled: the category of a hidden part is real data about a hidden part, and

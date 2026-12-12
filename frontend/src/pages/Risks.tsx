@@ -87,11 +87,11 @@ const { Text, Paragraph } = Typography;
  *    says plainly that nothing was read; an empty register says what being empty means, which
  *    includes that redacted rows are kept and counted rather than dropped.
  *
- * 5. THAT A RESTRICTED REF IS SOMETHING YOU CAN OPEN (rules X4 / PM1a). A redacted ref arrives
+ * 5. THAT A RESTRICTED REF IS SOMETHING YOU CAN OPEN (rule X4b). A redacted ref arrives
  *    as `{ redacted: true, id: null, … 'Restricted' }`; it renders as a plain tag with a
  *    tooltip saying why the row is still counted, and is narrowed with `'redacted' in ref`
  *    rather than on the truthiness of an id, because a real id behind a "Restricted" label is
- *    exactly the failure PM1a names.
+ *    exactly the failure X4b names.
  *
  * ON RK6, WHICH IS A TRAP: the risk's own free text is `remarks` on the RESPONSE and `notes`
  * on the REQUEST, while `notes: string[]` on every response is the machine's account of what
@@ -282,7 +282,7 @@ function rpnCell(score: RiskScore): ReactNode {
 
 /**
  * A linked item the caller may not read. Narrowed with `'redacted' in ref`, never on an id: a
- * real id behind a "Restricted" label is rule PM1a's exact failure, and `id` is null here so
+ * real id behind a "Restricted" label is rule X4b's exact failure, and `id` is null here so
  * there is nothing to navigate to anyway.
  */
 function restrictedTag(reason: string): ReactNode {

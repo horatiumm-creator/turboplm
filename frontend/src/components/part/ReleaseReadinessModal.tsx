@@ -49,7 +49,7 @@ const ADVISORY_TITLE: Record<Advisory['kind'], string> = {
 /**
  * A part reference, or the fact that there is one and this caller may not read it.
  *
- * Rule X4 and PM1a: the row stays, the identity goes, and a redacted ref is NEVER a link —
+ * Rule X4b: the row stays, the identity goes, and a redacted ref is NEVER a link —
  * `id` is null, so there is nothing to link to, and offering one would be a control that
  * cannot work. Narrowed on `'redacted' in ref` rather than on a truthy id.
  */

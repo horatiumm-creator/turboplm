@@ -137,10 +137,10 @@ export const RESTRICTED_EVIDENCE =
   'to that document if you need to see it.';
 
 /**
- * Rule SQ5 / X4 / PM1a — a redacted evidence document is a plain tag, NEVER a link. Its `id`
+ * Rule SQ5 / X4b — a redacted evidence document is a plain tag, NEVER a link. Its `id`
  * arrives as null and its `docNumber` and `title` as the literal string "Restricted", so a
  * `<Link to={`/documents/${ref.id}`}>` would render a live link to `/documents/null` labelled
- * "Restricted": a dead click, and the exact failure PM1a names.
+ * "Restricted": a dead click, and the exact failure X4b names.
  *
  * Narrowed with `'redacted' in ref` rather than on the truthiness of `id`, because `id: null`
  * is falsy, `id: 0` would be too, and the discriminant that is actually on the wire is the

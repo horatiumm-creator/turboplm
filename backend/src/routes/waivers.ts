@@ -98,7 +98,7 @@ interface PartRefDto {
  *
  * `id` IS NULL, which is the part that matters. A real id with a 'Restricted' label still
  * hands a client everything it needs to render a link to the hidden item — and it will, since
- * nothing in the payload tells it not to. Rule PM1a is explicit that a redactable linked item
+ * nothing in the payload tells it not to. Rule X4b is explicit that a redactable linked item
  * must not be linkable; a null id is how that is enforced rather than requested.
  *
  * `kind` and `status` are DROPPED rather than nulled: the state of a hidden unit is real data

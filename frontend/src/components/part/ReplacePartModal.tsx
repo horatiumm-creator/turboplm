@@ -56,7 +56,7 @@ const REASON_COLOUR: Record<SkipReason, string> = {
   WOULD_CYCLE: 'red',
 };
 
-/** Rule X4 / PM1a — a redacted parent is a plain tag, never a link: its `id` is null. */
+/** Rule X4b — a redacted parent is a plain tag, never a link: its `id` is null. */
 function parentCell(ref: MaybePartRef) {
   if ('redacted' in ref) {
     return (

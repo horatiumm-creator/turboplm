@@ -340,15 +340,15 @@ interface ImpactDto {
  * A human multiplies. They know which programmes are being quoted and which are winding down;
  * this process does not.
  *
- * This is the same refusal `lib/uom.ts` makes when it returns null rather than converting
- * across dimensions, and the same one `GET /projects/:id/health` makes with its `unknown`
- * bucket. Here it is worth more: a confident wrong number is a six-figure purchase of parts
+ * This is the same refusal the cost roll-up makes when it nulls a total rather than reporting
+ * a smaller one, and the same one the compliance roll-up makes with its UNKNOWN bucket (rule
+ * CM1). Here it is worth more: a confident wrong number is a six-figure purchase of parts
  * nobody needs, or a line stopped for want of a part that was available for one more week.
  *
  * DO NOT ADD THE FIELD. If somebody needs a forecast, it belongs where the demand is
- * committed, under a name that says whose assumption it is. tests/obsolescence.test.ts
- * asserts that no response here carries a field of this kind, so adding one fails the suite
- * rather than shipping quietly.
+ * committed, under a name that says whose assumption it is. Nothing enforces that here —
+ * there is no tests/obsolescence.test.ts in this build — so a test that walks every response
+ * and fails on a field of this kind is the guard this refusal is missing (rule OB4).
  */
 const OBSOLESCENCE_RISK_REFUSAL =
   'This report states what is known, not how many to buy. The quantity depends on demand ' +
@@ -1688,7 +1688,7 @@ router.get(
      * One clock for the whole answer, echoed back as `asOf`. Reading `new Date()` per
      * comparison would let a part fall between two last-time-buy buckets while the response was
      * being assembled, and nothing on the screen would show which moment it described. Same
-     * rule as `GET /projects/:id/health`.
+     * rule the waiver register follows for its computed expiry (rule WV3).
      */
     const asOf = new Date();
     const acl = partAcl(user);

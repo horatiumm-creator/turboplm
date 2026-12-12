@@ -69,7 +69,7 @@ const { Text, Paragraph } = Typography;
  *
  * 5. That a `Restricted` row is a part the reader can open. A redacted part arrives with
  *    `id: null`, keeps its place in the group and is counted in `partCount` / `redactedParts`;
- *    it renders as a plain tag, never a link (rules DP6 / X4 / PM1a).
+ *    it renders as a plain tag, never a link (rules DP6 / X4b).
  *
  * Signal wording is the server's, verbatim. Each `meaning` sentence states what its signal
  * means AND what it does not, and a shorter label of our own would drop the limit first —
@@ -140,7 +140,7 @@ interface PartRow {
 }
 
 /**
- * Rule DP6 / PM1a — narrowed with `'redacted' in part`, never on the truthiness of `part.id`.
+ * Rule DP6 / X4b — narrowed with `'redacted' in part`, never on the truthiness of `part.id`.
  * A real id behind a 'Restricted' label is exactly the failure those rules name, and `id: null`
  * means a `<Link to={`/parts/null`}>` is what truthiness-checking produces.
  */

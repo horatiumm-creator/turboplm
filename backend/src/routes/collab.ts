@@ -473,9 +473,10 @@ function grantDelegate(aclType: AclType): GrantBearingDelegate {
  *
  * The predicate it then evaluates is `aclFilter`'s, restated here because lib/acl.ts has no
  * set-of-users shape — `visibleIds` answers for a set of ITEMS and one user, which is the
- * other axis. Each clause below names the invariant it implements; `tests/collab.test.ts`
- * asserts this function and `visibleIds` agree over the whole matrix (unrestricted, direct
- * grant, active group, inactive group, no grant, admin), so the two cannot drift silently.
+ * other axis. Each clause below names the invariant it implements — and in this build nothing
+ * checks that it agrees with `visibleIds`: there is no tests/collab.test.ts here, so the two
+ * can drift silently. A test asserting agreement over the whole matrix (unrestricted, direct
+ * grant, active group, inactive group, no grant, admin) is what this restatement needs.
  *
  * Roles come from the caller's map rather than from a query: every candidate is either a
  * follower, a mentioned user or a parent author, and all three are read with their role
@@ -962,9 +963,11 @@ router.post(
 
       // Commenting on something follows it, atomically with the comment: a follow that
       // failed separately would leave the author out of the thread they just started.
-      // `createMany` + `skipDuplicates` compiles to ON CONFLICT DO NOTHING, which covers
-      // Watch's partial unique indexes — and, unlike catching P2002, does not poison the
-      // transaction when the follow is already there.
+      // `createMany` + `skipDuplicates` compiles to ON CONFLICT DO NOTHING, which — unlike
+      // catching P2002 — does not poison the transaction when the row is already there.
+      // NOTE: Watch carries no unique for it to conflict with (rule CL8), so this inserts
+      // another row per comment rather than being a no-op. Harmless to notification
+      // audiences, which de-duplicate in memory; visible in GET /watches.
       await tx.watch.createMany({
         data: [{ userId: user.id, ...subjectRef(kind, subjectId) }],
         skipDuplicates: true,

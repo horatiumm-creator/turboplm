@@ -2036,7 +2036,9 @@ model Comment {
   parentId  Int?
   parent    Comment? @relation("CommentThread", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[] @relation("CommentThread")
-  /// Exactly one of these is set. See the CHECK in the migration.
+  /// Exactly one of these is set. Enforced in routes/collab.ts and nowhere else: this
+  /// edition applies its schema with `prisma db push`, which carries no CHECK constraint,
+  /// so the route is the whole guard (rule CL1).
   partId        Int?
   part          Part?        @relation(fields: [partId], references: [id], onDelete: Cascade)
   ecnId         Int?

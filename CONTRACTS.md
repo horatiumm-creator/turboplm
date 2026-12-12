@@ -767,7 +767,7 @@ topCostDrivers: 5 parts with the highest rolled-up cost — reuse the roll-up lo
   + create modal (name, url, events multi-Select from listWebhookEvents) showing the
   secret once; expandable row per webhook listing recentDeliveries (event, status tag,
   attempts, response code, time).
-- `pages/ErpExchange.tsx` at /erp (sidebar "ERP Exchange", `ApiOutlined`): export card
+- `pages/ErpExchange.tsx` at /erp (sidebar "ERP Exchange", under Sourcing): export card
   with download links (items CSV/JSON) and a revision picker (part search → revision
   select) for the BOM export; import card with a TextArea/Upload for CSV, target
   selector (Parts | BOM into a chosen revision), "Validate (dry run)" and "Import"
@@ -1084,7 +1084,7 @@ the moment the signed content changes. Models `SignatureRequirement` and
 - A signature block suitable for printing appears on `EcnReport`: printed name, meaning,
   date/time and method per Part 11 §11.50.
 - `pages/SignatureRequirementsAdmin.tsx` at `/admin/signatures` (ADMIN only, sidebar entry
-  `SignatureOutlined`) for the requirement matrix.
+  "Signatures" under Admin) for the requirement matrix.
 
 ## Supplier portal
 
@@ -1255,13 +1255,22 @@ Enums `BuildKind` and `BuildStatus` (`IN_PROGRESS`|`COMPLETED`|`SCRAPPED`|`SHIPP
   picker, eBOM line selector), the genealogy tree, the deviation report, and linked NCRs.
 - `pages/Traceability.tsx` at `/traceability`: pick a unit and see the forward trace, with
   shipped units called out as the actionable set — the recall view.
-- Sidebar entries Build Units (`/build-units`, `BarcodeOutlined`) and Traceability
-  (`/traceability`, `NodeIndexOutlined`); extend the `selectedKey` prefixes.
+- Sidebar entries Build Units (`/build-units`) and Traceability (`/traceability`), both under
+  Manufacturing; extend the `selectedKey` prefixes.
 
 ## Enterprise access — SSO and project permissions
 
 Two capabilities: sign-in federated to a corporate identity provider, and project-scoped
 access for people who should not see everything.
+
+**Read this section as a DESIGN, not as a description of what runs.** What has shipped is A1
+(the `state` cookie and the `email_verified` check in `src/routes/auth.ts`), A5's decision, and
+the four models the rest of it needs — `IdentityProvider`, `SsoIdentity`, `ProjectMember` and
+`Project.restricted`, all present in `schema.prisma`. What has NOT shipped is every endpoint
+below it: there is no `src/routes/sso.ts`, no `/identity-providers` CRUD, no `sso` array on
+`GET /auth/providers`, no `pages/IdentityProvidersAdmin.tsx`, and no project-member routes. So
+the paths and files A2, A3, A4 and A6 name are the ones to create, not ones to look for. (A7 is
+already superseded; item-level access shipped instead, as rules X1–X7.)
 
 ### A1 — Harden the existing OAuth callback first (`src/routes/auth.ts`)
 The Google flow has two defects that must be fixed before any further provider is added,
@@ -1724,9 +1733,17 @@ Models `AccessGroup`, `AccessGroupMember`, `ItemAcl`; enums `AclEntityType` (`PA
 ### X1 — The model
 - `AccessGroup`: `name` (unique), `description`, `active`. `AccessGroupMember`:
   (`groupId`, `userId`) unique.
-- `ItemAcl`: `entityType`, `entityId`, exactly one of `groupId` / `userId`, `permission`,
-  `grantedById`, `grantedAt`. Unique on (`entityType`, `entityId`, `groupId`, `userId`).
-- **Opt-in, exactly like signatures.** An item with **no** `ItemAcl` rows is readable and
+- **Five grant tables, one per protected type** — `PartAcl`, `DocumentAcl`, `EcnAcl`,
+  `ProjectAcl`, `BuildUnitAcl`. Each holds the owning item's id, exactly one of `groupId` /
+  `userId`, `permission`, `grantedById`, `grantedAt`, and carries **two** uniques:
+  (`<item>Id`, `groupId`) and (`<item>Id`, `userId`). One polymorphic `ItemAcl` keyed by
+  (`entityType`, `entityId`) was the original sketch and is deliberately NOT what shipped: a
+  polymorphic pair cannot carry a foreign key, so deleting an item would leave its grants
+  behind to be inherited by the next row to take that id, and X2's filter needs a real `acls`
+  relation on each owning model rather than an id lookup. `AclType` (`src/lib/acl.ts`) is the
+  string form — `'PART' | 'DOCUMENT' | 'ECN' | 'PROJECT' | 'BUILD_UNIT'` — and maps to the
+  table.
+- **Opt-in, exactly like signatures.** An item with **no** grant rows is readable and
   writable by everyone the existing role rules already allow. The instant it has one row, only
   the listed principals qualify. This is the only migration story that does not break a running
   install on deploy.
@@ -1768,6 +1785,52 @@ The same rule applies to genealogy, where-used and the deviation report.
 Roll-ups (cost, material requirements) must report `redactedCount` when any contributor was
 hidden, so a total is never presented as complete when it is not.
 
+### X4a — Which of the two policies a list uses, and how to tell
+X4 says redact rather than omit; X5 says search omits rather than redacts. Both are right, and
+every new list endpoint has to pick between them. The question that decides it:
+
+**Does the caller already know the thing exists, and would hiding it take away something of
+theirs?**
+
+- **YES → redact and keep the row.** A BOM line, a where-used consumer, a genealogy node: the
+  structure is a fact the caller is entitled to, and omitting a row misstates it. `GET /watches`
+  is the same case for a different reason — a follow is the caller's OWN row, which they created
+  and can cancel. Drop it and they have an invisible subscription they cannot turn off; name it
+  and the object is disclosed. So it is listed with `redacted: true` and the label
+  "Restricted", which stays actionable without saying what it is. The same answer covers the
+  risk register, the waiver register, the compliance roll-up and the duplicate-candidate list:
+  a row dropped from any of them reads as "there is no exception here", which is the one
+  conclusion a reader must never draw from an access grant they do not hold.
+- **NO → omit, and do not count.** Global search and the filtered list endpoints. Here the
+  list IS the answer rather than a traversal through an object the caller holds: nothing is
+  misstated by an item's absence, and a `{ redacted: true }` row would publish how many
+  restricted items exist — which is exactly the fact restricting them was meant to protect. A
+  count is a disclosure when the count is the secret.
+
+The test for a new endpoint: if a reader could draw a WRONG CONCLUSION from the row's absence
+(a quantity that does not add up, a change that looks safe, a subscription they cannot find),
+redact it. If the only thing absence hides is existence, omit it.
+
+The omit case is pinned by `backend/tests/acl.test.ts` ("keeps restricted items out of search,
+filtered lists and exports"). The redact case is pinned for traversals by the same file, and
+for the registers by `backend/tests/risk.test.ts`; `GET /watches` is **not** yet pinned by a
+test, and is the one standing case that could drift into the other without failing anything.
+
+### X4b — A redacted reference renders as a tag, never a link
+Any field that can arrive as the X4 stand-in must be rendered as a plain tag. `id` is null
+exactly when `redacted` is set, so a client that links unconditionally produces a live link to
+`/parts/null` labelled "Restricted" — a dead click that also puts the shape of a hidden item in
+the URL bar.
+
+Correcting the TYPE is not enough to catch this: TypeScript accepts `${null}` inside a template
+literal, so ``<Link to={`/parts/${ref.id}`}>`` compiles whether or not the field is nullable.
+Only an explicit branch catches it, and the narrowing must be on `'redacted' in ref` — not on
+the truthiness of `ref.id`, which is null in exactly the case the branch is for. `RedactedRef`'s
+own doc comment in `frontend/src/api/types.ts` has said "render the strings and do not link"
+since it was written; the obligation is to use it.
+
+(The hosted edition files this same rule as PM1a, where the first instance of it was found.)
+
 ### X5 — Search, notifications and exports
 - Global search filters every group through `aclFilter`. A restricted item must not appear as
   a search hit, which is the most commonly missed leak.
@@ -1778,10 +1841,14 @@ hidden, so a total is never presented as complete when it is not.
 ### X6 — Administration
 - `GET/POST /access-groups`, `PATCH/DELETE /access-groups/:id` (ADMIN only; delete refused
   while the group holds any ACL, 409 naming the count).
-- `GET/POST /access-groups/:id/members`, `DELETE /access-group-members/:id`.
-- `GET /:entityType/:id/acl` → the item's grants, `POST` to add, `DELETE /item-acls/:id`.
-  Managing an item's ACL requires WRITE on that item, or ADMIN — otherwise a user with write
-  access could not delegate, and only an admin could ever share anything.
+- `GET /access-groups/:id` → the group **with its members**; `POST /access-groups/:id/members`
+  to add one (it returns the whole group, so a client's member list and counts cannot drift
+  from the server's); `DELETE /access-group-members/:id` to remove one. There is no
+  `GET .../members`: a group is never large enough for its members to need their own page.
+- `GET /:entityType/:id/access` → the item's grants, `POST` to the same path to add one,
+  `DELETE /item-grants/:id` to remove one (`src/routes/access.ts`). Managing an item's ACL
+  requires WRITE on that item, or ADMIN — otherwise a user with write access could not
+  delegate, and only an admin could ever share anything.
 - The UI must show, on any restricted item, who can see it, and warn before the **first** grant
   is added that doing so restricts the item to that list.
 
@@ -1794,8 +1861,10 @@ A permission bug is invisible until it is exploited, so this rule is not optiona
 - For each ACL-bearing type: a restricted item is absent from the list endpoint, 404s on
   detail, 404s in search, is redacted in every traversal that reaches it, and is invisible in
   exports — asserted for a user in no group, a user in a granted group, and a global admin.
-- The A7 boundary note must be deleted from `CONTRACTS.md` and from any UI copy that repeats
-  it, in the same change that makes it untrue.
+- A7's boundary note — "item-level access control is out of scope" — had to go from this file
+  and from any UI copy repeating it in the same change that made it untrue. That is done: A7
+  now reads "(superseded)" and points here. Kept as a rule because the next tier to ship will
+  have its own stale boundary note somewhere, and this is where to look for it.
 
 ## Seed data (backend/src/seed.ts)
 
@@ -2438,10 +2507,1358 @@ silently stopped following the parts in it. Re-releasing re-pins from scratch.
 ### PN4 — Revisions released before pinning existed
 **There is no backfill, and that is deliberate.** A revision released before this column
 existed has null pins on every line, so it keeps the pre-pinning behaviour: its children
-resolve to latest-RELEASED-and-in-force, by RM2's rules, and its structure can still drift. Guessing the pins instead —
-writing today's answer, or the latest release as of the parent's `releasedAt` — would put a
-fabricated historical claim in the database with a column's authority behind it, and an
-assembly released in March whose child was revised in June did not contain June's revision.
+resolve to latest-RELEASED-and-in-force, by RM2's rules, and its structure can still drift.
+Guessing the pins instead — writing today's answer, or the latest release as of the parent's
+`releasedAt` — would put a fabricated historical claim in the database with a column's
+authority behind it, and an assembly released in March whose child was revised in June did
+not contain June's revision.
 An unpinned line keeps behaviour it has always had; a wrongly pinned one is a lie. Pins
 appear from the first release after upgrading, and the release record (RM5) flags every
 unpinned line individually and counts them in a note rather than hiding them.
+
+## WU — Where-used, and the upward walk (`src/lib/whereUsed.ts`)
+
+### WU1 — One level does not answer the question
+`GET /parts/:id/where-used` (`routes/bom.ts`) lists the lines that call a part out, which is a
+fact about lines: it carries the find number and quantity, which only exist on a line. It does
+**not** answer the question where-used exists for — "is it safe to change or retire this?" —
+because a rail used by every track section shows the sections one level up and never the
+products the sections go into, and the product is the thing a change breaks.
+
+`walkWhereUsed` in `src/lib/whereUsed.ts` is that second answer, and it is one walk rather than
+one per caller: the ECN change brief, waiver eligibility (`routes/waivers.ts`) and the
+obsolescence impact report (`routes/obsolescence.ts`) all ask it. Before it existed,
+`GET /ecns/:id/impact` did `bomLine.findMany({ where: { childPartId } })` — one level — so the
+screen whose whole job is "what does this change break?" showed the sub-assemblies and never
+the products. This edition exposes the walk only through those consumers; there is no
+`/where-used/tree` endpoint and the where-used tab is the one-level view.
+
+- **Breadth-first, nearest level wins.** An assembly reachable by a short route and a long one
+  is reported at the short one. The results map is keyed by parent revision so it deduplicates
+  on its own; it does **not** order by distance, so the `expanded` guard is what makes the
+  reported level the nearest rather than the last one found. A product sitting directly on the
+  part, also reachable through a sub-assembly, must not read as two levels away — that is the
+  difference between an immediate consequence and a distant one.
+- **`expanded` also bounds the walk.** A stored cycle should not exist (the BOM writer refuses
+  to create one) but a restore or an older import could carry one, and the read must not be
+  what discovers it by hanging.
+- **Depth cap `MAX_TREE_DEPTH` = 15, and it says so.** Truncation pushes a sentence into
+  `notes`. A truncated answer that looks complete is the failure that matters: the engineer
+  reads "these are the products affected" off a list that stopped short of them, so the note is
+  part of the contract, not a nicety, and the change brief carries it through rather than
+  dropping it at the boundary.
+- **`isTopLevel`** is "nothing consumes the PART this assembly belongs to", asked once over all
+  the parts found rather than inferred from the walk. An assembly can be at level 1 and
+  top-level at the same time.
+- **`revisionId` narrows the FIRST hop only**, to lines pinned (PN1) to that revision — the
+  assemblies retiring it would definitely affect, as against those that merely use the part.
+  Above the first hop the question is "what contains this assembly", which no pin narrows.
+  Unpinned lines are excluded when `revisionId` is given: an unpinned line is a draft that will
+  re-resolve, so retiring the revision costs it nothing.
+- **Rule X4, twice over.** A consumer the caller cannot read keeps its row and loses its name —
+  an empty list would invite breaking a programme the caller cannot see, which is the opposite
+  of the walk's purpose. And **each path segment is judged on its own part**, not on the row's
+  terminal part: a visible product reached THROUGH a restricted sub-assembly would otherwise
+  print that sub-assembly's part number in its path, leaking through the route exactly what the
+  redacted row above it refuses to leak directly. Visibility is therefore asked about every part
+  named anywhere, including parts that appear only as somebody else's intermediate step.
+
+**The sentinel is a cross-package agreement with nothing checking it.** `WhereUsedTab`
+recognises a restricted row by comparing `partNumber` to a literal, and renders it as a
+`Restricted` tag rather than a link (X4b: a redacted row carries no id to link to).
+`backend/tests/where-used.test.ts` therefore reads `WhereUsedTab.tsx`, extracts that literal and
+asserts it is `REDACTED.partNumber`. Change the sentinel in `lib/acl.ts` alone and the view
+silently goes back to rendering restricted rows as links to parts the caller cannot open.
+
+**There is no obsolete-in-use guard in this edition.** `POST /revisions/:id/transition
+{action:'obsolete'}` does not ask whether any released assembly still pins the revision, so
+retiring one that twelve products contain succeeds silently. The hosted edition answers 409 and
+requires `acknowledgeInUse: true` (its rule WU2). Said here because the walk this section
+describes is what such a guard would be built on, and because the absence is a gap rather than
+a decision.
+
+## CL — Comment threads, @mentions and follows (`src/routes/collab.ts`)
+
+Comments on the five things people talk about — parts, ECNs, ECRs, projects and requirements —
+with @mentions and follow/unfollow. ONE router taking the subject as a parameter, rather than a
+comment feature grown separately into five detail pages: the five answers differ only in which
+access check applies, and five routers would be five places for that check to be forgotten,
+which on this surface is the whole of the security.
+
+Notifications are IN-APP ONLY. `lib/notify.ts` is the entire delivery mechanism and nothing in
+this file goes near `lib/mailer.ts` — a notification that is not in the bell does not exist, so
+anything that says "we'll email them" is a promise this router cannot keep. The two types are
+`comment.mention` and `comment.new`, lower-case dotted, which differs from the SCREAMING_SNAKE
+types the older events use (`MARKUP_COMMENTED`). The strings are a wire contract with the
+frontend and are not quietly renamed to match.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /comments?subject=&id=&limit=&after=&parentId= | → CommentPage {comments, nextAfter, limit, notes}. One page of roots, or of one root's replies (rule CL7) |
+| POST /comments | {subject, id, body, parentId?} → 201 CommentWriteResult (rule CL4). Also follows the subject, in the same transaction |
+| PATCH /comments/:id | {body} → CommentWriteResult. Author only, 403 — see rule CL6 for why that is not an X3 breach |
+| DELETE /comments/:id | → 204. Author or ADMIN. A TOMBSTONE, never a row removal (rule CL3) |
+| GET /watches | → WatchList {parts, ecns, ecrs, projects, requirements}, each of WatchedItem {id, label, link, redacted} |
+| POST /watches | {subject, id} → {subject, id, watching: true}. Idempotent in its ANSWER (rule CL8) |
+| DELETE /watches | {subject, id} → 204. Idempotent, and deliberately NOT read-gated (rule CL6) |
+
+`subject` is one of `part`, `ecn`, `ecr`, `project`, `requirement`; anything else is a 400
+naming the five. `body` is trimmed BEFORE its length is checked and stored trimmed
+(1..`BODY_MAX` = 10000 characters), so `"   "` is an empty comment rather than a
+three-character one, and the string that is mentioned, notified and rendered is one string
+rather than three that nearly agree.
+
+`CommentDetail`, `CommentPage`, `CommentWriteResult`, `WatchList`, `WatchedItem` and
+`WatchState` are the DTO names this surface pins in `frontend/src/api/types.ts`.
+
+Writing here follows the ordinary role rule: commenting and following are mutations, so they
+require ENGINEER or ADMIN and a VIEWER is read-only. (The hosted edition widens both to a
+VIEWER as its rule CL6a. This edition has not, so do not read that behaviour into it.)
+
+### CL1 — The subject is a set of nullable foreign keys, not an (entityType, entityId) pair
+`Comment` and `Watch` each name their subject with five nullable foreign keys where the obvious
+design is a polymorphic pair. The reason is referential integrity: every one of the five is a
+real foreign key with `onDelete: Cascade`, so deleting a part takes its comments and follows
+with it. Under a type string beside a bare integer, nothing connects the two — deleting a part
+would leave its comments behind to be inherited by whatever row next took that id, and the
+cascade would have to be hand-written in every delete path that could ever remove a subject.
+
+The cost of that choice is that "exactly one is set" is not expressible in Prisma, and this
+edition applies its schema with `prisma db push`, which carries no CHECK constraint — so the
+ROUTE is the only guard. `requireSubjectKind` + `subjectRef` are therefore not a friendlier
+error in front of a database that would refuse the row anyway: they are the whole of the rule,
+and a writer that bypasses them (a fixture, an import, a route added later) can store a row
+with all five null or with two set, which nothing will notice until something reads it.
+`subjectOf` ends in a 500 rather than a default branch for the same reason: a guess at which
+column was meant would attach a comment's access check to the wrong object, which is the one
+failure this file exists to prevent.
+
+ECR and REQUIREMENT are deliberately not `AclType`s and get no item filter here: they are
+installation-wide, so being signed in IS the grant. `null` in that position means
+"installation-wide", never "unchecked".
+
+### CL2 — Threads are ONE level deep, and a reply shares its parent's subject
+Refused in the route: 409 "Threads are one level deep — reply to the top-level comment
+instead". A chain is a shape the UI has no rendering for. The column permits one — `parentId`
+points at a `Comment` whichever level it sits on — so the route is what stops the data from
+taking a shape nothing can draw, and the schema says so where the field is declared.
+
+The route scopes its parent lookup to the SUBJECT, so a reply cannot be hung under a comment
+on a different object: cross-subject threading would file an answer under an object the
+question was never about, where no reader can tell that is what happened.
+
+A WITHDRAWN comment takes no further replies: 409, not 404, because the comment is plainly
+there in the thread the caller is looking at, while the subject's existence — the thing X3
+protects — was settled before the body was even validated. The tombstone keeps the replies it
+already had, so an answer accepted under it would render beneath an empty box: an argument with
+a question nobody can read.
+
+### CL3 — A deleted comment is a TOMBSTONE, not a row removal
+`DELETE /comments/:id` blanks the body and stamps `deletedAt`. It never deletes the row, because
+`Comment.parentId` cascades: a hard delete takes the replies with it and leaves a thread
+answering nothing, with the replies gone for a reason no reader can reconstruct. The mapper
+turns the stamp into `body: null, withdrawn: true`, and `canEdit` and `canDelete` both go false
+— there is nothing left to change, and offering the buttons invites a resurrection.
+
+Deleting an already-withdrawn comment is 204 and writes nothing. Re-stamping `deletedAt` would
+move the record of WHEN it was withdrawn, which is the only dated fact a tombstone has left.
+
+### CL4 — @mentions are resolved at WRITE time and stored
+A mention is a `CommentMention` row written in the same transaction as the comment, never a
+re-parse of the body on read. The failure this prevents is specific: a body re-parsed on every
+read resolves against whatever `User.name` says today, so renaming somebody silently re-points
+every notification that quoted them at a different person, and nobody is told.
+
+The resolution rule, because the response shape depends on it:
+- A mention starts at an `@` that begins the body or follows whitespace or an opening bracket
+  or quote, so `ana@example.com` names nobody.
+- The text after it is matched against `User.name`, case-insensitively, with internal
+  whitespace collapsed, over spans of up to `MENTION_MAX_WORDS` = 6 words. The LONGEST match
+  wins: with both "Ana" and "Ana Maria" on the books, `@Ana Maria` is Ana Maria.
+- The longest match DECIDES. If it names two people it resolves to NOBODY, and does not fall
+  back to a shorter unambiguous match — the fallback would notify a different person from the
+  one the author typed, which is worse than notifying no one, because it looks like it worked.
+- A span matching no name is plain text and is not an error. People type `@` for other reasons.
+
+Both failures are returned to the author in `unresolvedMentions` (`{text, reason}`, reason
+`UNKNOWN` or `AMBIGUOUS`) on the POST and on the PATCH. That response is the only moment the
+author can learn that a notification they believe they sent does not exist; logged instead, the
+belief stands until somebody is not at the meeting they were never told about.
+
+A PATCH notifies only the names it ADDED. Someone already mentioned is not told again: fixing a
+typo in a sentence that mentions six people must not ping all six a second time, which is the
+behaviour that teaches people to mute a thread. A name taken out of the text loses its row,
+because the mention is a claim about what the body says and the body no longer says it.
+
+Mention rows are written for everyone resolved, INCLUDING a self-mention and including somebody
+who cannot read the subject. The author did mention them and the thread renders it; what rule
+CL5 withholds is the notification, not the record.
+
+The user table is read under a filter built from the body's own `@`s rather than whole, and a
+body with no `@` in it reads no `User` rows at all. The probe is a `contains` and not a
+`startsWith`, because a stored name with leading or doubled whitespace would otherwise become
+unmentionable — a narrowing must not change who can be named. Past `MENTION_PROBE_MAX` = 32
+distinct leading words the filter reverts to the whole table: an `OR` of thousands of `ILIKE`
+terms is its own denial of service, so the pathological body is bounded by the behaviour every
+write used to have instead of by a filter composed from untrusted input.
+
+### CL5 — A follower who has LOST access stops being notified, and can still unfollow
+This is the one notification rule on this surface that is a security property rather than a
+courtesy. `routes/notifications.ts` composes nothing at delivery: it returns the stored `title`
+and `body` verbatim and only nulls a link the recipient can no longer follow (X5), precisely
+because they were composed when the recipient could still read the item. So a comment quoted
+into a notification would reach its recipient whatever has happened to their grants since —
+which turns a follow into a standing feed of an object somebody may no longer open, with no 404
+anywhere to stop it. Every recipient of `comment.new` and `comment.mention` is therefore
+re-checked against the subject's grants at write time, and a mentioned user is checked on
+exactly the same footing as a follower: a mention notification quotes the comment, so it
+discloses the discussion just as surely.
+
+The check is ONE query for the whole audience, and the shape is part of the rule. Asking
+`visibleIds` per candidate is a round trip per person, so a part followed by 300 people opens
+300 of them for one comment. The question is inverted instead: the subject's grants are read
+once and each granted group's memberships are narrowed to the candidates. A candidate whose
+role the request does not already hold is dropped: fail closed.
+
+That inversion restates `aclFilter`'s predicate in a second place, because `lib/acl.ts` has no
+set-of-users shape — `visibleIds` answers for a set of ITEMS and one user, which is the other
+axis. **Nothing in this edition checks that the two agree.** There is no `tests/collab.test.ts`
+here, so a clause added to one and not the other drifts silently, and the drift is a
+notification reaching somebody who can no longer read the subject. A test asserting agreement
+over the whole matrix — unrestricted, direct grant, active group, inactive group, no grant,
+admin — is the guard this rule is missing.
+
+`GET /watches` still LISTS a follow whose subject the caller can no longer read, with
+`redacted: true` and the label replaced by the shared `Restricted` sentinel (X4a's YES case).
+Dropping it would leave a follow nobody can see and nobody can cancel; naming it would disclose
+an object they have lost access to. They already know the id — they followed it — so the id
+stays and the label goes, which is exactly enough to press Unfollow and no more.
+
+### CL6 — Reading or following is 404; unfollowing is not gated at all
+Every handler resolves its subject through `assertCanRead` FIRST — before the body is
+validated, before `parentId` or `after` is looked up, before authorship is considered — because
+a 400 or a 403 raised ahead of that check has already confirmed the item exists (X3). The
+comment is not the secret; the existence of the part, ECN or project is. The 404 message is
+copied from whatever the owning router already says, so hidden is indistinguishable from gone.
+
+Two deliberate exceptions, both narrower than they look:
+
+- **PATCH and DELETE answer 403 to somebody who is not the author (or, for DELETE, not an
+  ADMIN).** That is not an X3 breach: the caller reached the comment from a thread they were
+  allowed to read, so its existence is already known to them. What X3 still governs is the
+  SUBJECT, which is why the read check above the author check stays.
+- **`DELETE /watches` is not read-gated.** Following something requires being able to read it;
+  unfollowing it does not. The response is 204 whether a row was removed or none existed, so it
+  discloses nothing — and gating it would strand the one person who most needs it: the follower
+  in rule CL5, looking at the redacted row `GET /watches` hands them, under an Unfollow button
+  that 404s. A control that cannot be used is worse than an absent one, because it reads as a
+  bug in the product rather than a decision about them.
+
+### CL7 — The thread is PAGED, and a cut always says so
+A thread is user-grown and nothing else bounds it: any ENGINEER may post 10,000 comments of
+10,000 characters on one part, and an unpaged handler then assembles ~100 MB of JSON per
+request, for every viewer of that part, author and mention rows included. Business rule 12
+already puts paging in the database, and `lib/activity.ts` pages the same table; this is that
+shape applied to the thread, with its vocabulary (`limit`, `notes`) kept so the two read alike.
+
+Two levels, one endpoint. Without `parentId` the answer is a page of ROOTS, each carrying its
+first `REPLY_PAGE` = 20 replies; with `parentId` it is a page of that root's replies, which is
+how a client follows `moreReplies` to the rest. Roots default to `ROOT_PAGE_DEFAULT` = 50 and
+are capped at `ROOT_PAGE_MAX` = 200, and an over-large `limit` is CLAMPED rather than refused —
+the cap is the point, and refusing only makes a caller guess the number, which is what
+`parseLimit` and the parts list already do.
+
+The cut is stated three times because it is three different facts: `nextAfter` says there are
+more roots, `moreReplies` says THIS comment has more replies than it is carrying, and `notes`
+says what both mean in words. `moreReplies` is per comment and not merely a note because the UI
+has to decide, for one comment, whether to offer "show more" — a reply list that is silently
+short reads as a conversation nobody answered. A reader who cannot see that an answer was
+withheld will act as though nobody gave one.
+
+`after` is resolved to its `(createdAt, id)` pair and compared as a pair, because the page is
+ordered by `createdAt` and two comments written in the same instant can carry ids in the other
+order, which `id > after` alone would skip. Reading the cursor row also scopes it: an `after`
+from another object's thread, or one that no longer exists, is a 404 rather than a silently
+empty page that reads as the end of the conversation.
+
+### CL8 — Watch is indexed per subject, and has no unique
+"Who follows this object" is the query every comment write makes to build its recipient list,
+and it runs with `userId` unknown — so the `(userId)` index serves it no better than a scan of
+the whole follow set. `Watch` therefore carries one plain index per subject column, matching
+`Comment`, which was indexed per subject from the start.
+
+What it does NOT carry is a unique over (`userId`, subject). Prisma cannot express the partial
+unique this wants, and without one the database will accept the same person following the same
+object twice:
+
+- `POST /watches` catches a unique violation that cannot be raised, so a second follow inserts
+  a second row rather than being a no-op.
+- The auto-follow inside `POST /comments` uses `createMany` + `skipDuplicates`, which compiles
+  to `ON CONFLICT DO NOTHING` — with no constraint to conflict with, every comment an author
+  posts adds another row for the same subject.
+
+The consequence is confined to `GET /watches`, which pushes one entry per row and so lists a
+heavily-commented part once per comment; notification audiences are de-duplicated in memory and
+are not affected. Five plain `@@unique([userId, <subject>Id])` constraints would fix it — in a
+row whose subject is a part, both columns are non-null, so Postgres's treatment of NULLs as
+distinct does not defeat them — and would need existing duplicates removed first. Until then,
+the idempotency `POST /watches` promises is in its ANSWER (always 200 `watching: true`) and not
+in the table.
+
+## CM — Substance compliance and the assembly roll-up (`src/routes/compliance.ts`)
+
+The reference list of substances, a part's declarations per regulation, the substances declared
+present on a part, and the roll-up that answers the only question the feature exists for: can
+this assembly, as it is built, be claimed compliant.
+
+`Regulation` is `ROHS` | `REACH_SVHC` | `PFAS` | `PROP65` | `CONFLICT_MINERALS` | `TSCA`.
+`ComplianceStatus` is `COMPLIANT` | `NON_COMPLIANT` | `EXEMPT` | `UNKNOWN`.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /substances?regulation= | → Substance[], by `regulation` then `name`. An unknown `regulation` is 400, never an ignored filter |
+| POST /substances | {name, regulation, casNumber?, thresholdPpm?, notes?} → 201 Substance; 409 on a duplicate name within one regulation |
+| POST /substances/seed-defaults | → SeedResult. ADMIN only, idempotent (rule CM4) |
+| PATCH /substances/:id | {name?, casNumber?, thresholdPpm?, notes?, regulation?} → Substance; 409 if `regulation` differs from the stored one (rule CM5) |
+| DELETE /substances/:id | → 204; 409 naming the count while declarations reference it (rule CM5) |
+| GET /parts/:id/compliance | → PartComplianceView: one entry per regulation, declared or not |
+| PUT /parts/:id/compliance/:regulation | {status, declaredAt?, expiresAt?, evidenceDocumentId?, notes?} → PartComplianceView. A PUT, so it REPLACES — see below |
+| POST /parts/:id/substances | {substanceId, ppm?, exemptionCode?, notes?} → 201 PartComplianceView; 409 on a repeat |
+| DELETE /part-substances/:id | → 204 |
+| GET /parts/:id/compliance-rollup | → ComplianceRollup (rules CM1–CM3) |
+
+**`PUT /parts/:id/compliance/:regulation` REPLACES the declaration; it does not merge.** Every
+optional field clears when it is omitted — `declaredAt`, `expiresAt`, `notes` and
+`evidenceDocumentId` alike — so a client that sends only `status` detaches the evidence document
+and drops both dates. That is correct PUT semantics and it is applied uniformly, but the `?`
+marks above mean "may be omitted", NOT "omit to leave alone": a client editing one field must
+send the whole declaration back. Read the current values from `GET /parts/:id/compliance` and
+echo them.
+
+The one case that cannot be echoed is a redacted `evidenceDocument`, whose `id` is null — so
+there is no id to send back, and any save by that caller detaches a document they are not
+allowed to see. A client must say so rather than discard somebody's evidence silently; the edit
+belongs to somebody with access to it.
+
+Reads require READ on the part and writes require WRITE, resolved before any body or enum
+validation (X3) — a 400 about a malformed status raised ahead of the access check already tells
+the caller the part exists. `evidenceDocumentId` is resolved through the DOCUMENT filter and
+answers 404 like a missing one, because without that check a caller could attach a document
+they may not read and then read its number and title back out of `GET /parts/:id/compliance`.
+
+`Substance`, `PartComplianceDto`, `PartSubstanceDto`, `PartComplianceView`, `RegulationRollup`,
+`ComplianceRollup`, `ExpiredDeclaration` and `SeedResult` are the DTO names this surface pins in
+`types.ts`.
+
+### CM1 — One UNKNOWN contributor makes the assembly UNKNOWN
+An assembly is `COMPLIANT` only if every contributor is `COMPLIANT` or `EXEMPT`. One `UNKNOWN`
+makes the whole assembly `UNKNOWN` — not compliant, and not non-compliant. `NON_COMPLIANT`
+outranks `UNKNOWN`, because a known failure is more actionable than an absence. The empty
+contributor set is `UNKNOWN`, not `COMPLIANT`: an assembly nobody has said anything about is not
+compliant by default, which is the vacuous-truth version of the same lie.
+
+"Nobody has told us" is the most common real state in any part master that has not been through
+a full declaration campaign, and it is the state every other tool rounds up to green, because
+green is what the screen is for. The number downstream of this one is a legal statement rather
+than a figure somebody sanity-checks, so this is the one roll-up in the product where the honest
+answer is worth an unpopular screen. It is the same answer the rest of the codebase gives
+wherever it comes up: the cost roll-up nulls a total rather than reporting a smaller one, and
+`lib/whereUsed.ts` keeps a restricted row and strips it rather than dropping it.
+
+A stored `UNKNOWN` and an absent row are reported separately (`declared`). They roll up
+identically and they are not the same fact: one is "we asked and nobody could tell us", the
+other is nobody having asked.
+
+### CM2 — A declaration covers its own internals, except at the root
+A declaration on a part answers for what is inside that part. A purchased module declared RoHS
+compliant answers for its own internals; asking its undeclared children again would make every
+bought-in assembly `UNKNOWN` for ever, and a screen that is always `UNKNOWN` is a screen nobody
+reads — which is how CM1 gets quietly switched off in practice. So an undeclared LEAF
+contributes `UNKNOWN` only when nothing above it has declared for that regulation, and an
+undeclared ASSEMBLY never contributes itself — its children answer.
+
+**The root part is excluded from that coverage**, and this is the rule that makes the endpoint
+worth calling. The declaration on the part being asked about is the claim under test, not
+evidence for it. Letting it cover its own descendants makes the answer circular: declare the top
+assembly `COMPLIANT` and the roll-up confirms it, whatever is or is not known beneath — reached
+by the most ordinary sequence there is, which is to record the conformity claim and then open
+the roll-up to check it. The root's declaration is still a contributor, still reported, and when
+it disagrees with the rolled-up answer the response says so in `notes`. Nothing is overwritten:
+this endpoint reports.
+
+Coverage cannot erase a declaration beneath it. The walk continues through a declared part, so a
+child declared `NON_COMPLIANT` under a parent declared `COMPLIANT` is still a contributor and
+still wins. A covering declaration answers for what nobody has said anything about; it cannot
+un-say something that was said.
+
+### CM3 — A hidden contributor is UNKNOWN, counted, and never covered
+A part the caller may not read is always a contributor, always `UNKNOWN`, never descended into
+and never covered by an ancestor's declaration. If a `COMPLIANT` ancestor could cover it, an
+assembly whose unreadable child is the non-compliant one would read clean — the one outcome this
+endpoint exists to prevent.
+
+The row stays and the identity goes (X4): `counts.redacted` is a subset of `counts.unknown`,
+reported separately so a shorter `unknownParts` list than the `unknown` count is explained rather
+than looking like a bug, `redactedCount` carries the total, `truncated` is true, and `notes` says
+in words that the roll-up cannot be read as a complete account of the assembly. The depth cap and
+a stored cycle set `truncated` the same way, for the same reason.
+
+An expired declaration is REPORTED, never silently reclassified. `expired[]` carries the part,
+the status and the date, and `status` still says what was declared — flipping somebody else's
+declaration to `NON_COMPLIANT` invents a fact instead of hiding one, which is a second and
+quieter lie than rounding `UNKNOWN` up to green. A past `expiresAt` is accepted on write for the
+same reason: recording a lapsed declaration is recording the truth, and refusing it pushes the
+real state out of the database and into somebody's spreadsheet.
+
+`oldestEvidenceAt` is paired with `undatedEvidenceCount`. Without the count it reads as "the
+oldest evidence here" when it is only the oldest DATED evidence.
+
+### CM4 — The canonical starting list is installed by an explicit ADMIN call
+`Substance` is reference data ("lead is lead") held in an ordinary table. Entries typed
+independently invent different CAS numbers for one substance and produce declarations that
+cannot be compared, so there is a canonical list — installed by `POST /substances/seed-defaults`,
+which is ADMIN-only, idempotent (it leans on `@@unique([regulation, name])` and reports
+`created: 0` with a 200 on a second call), audited and refusable. ADMIN rather than ENGINEER for
+the same reason attribute definitions are (T9): every declaration in the database is compared
+against it.
+
+Not seeded on the first read of `/substances`: a GET that writes is not a read, every
+authenticated VIEWER can issue GETs, `auditMiddleware` does not record GETs so nothing would say
+who did it, concurrent first reads race on the unique, and an installation that deliberately
+deletes an entry would get it back on the next page load.
+
+**The list is not a reproduction of any regulation.** RoHS Annex II is complete because it is ten
+entries fixed in law. The REACH SVHC candidate list is ~250 entries revised twice a year, and
+shipping a snapshot of it as if it were complete would make an incomplete declaration look
+complete — the exact failure this module exists to prevent — so those entries are a labelled
+starting point and the response says so. A threshold is recorded only where the regulation states
+a single ppm figure; **a null threshold is not zero**, and zero would be a stricter claim than
+the regulation makes. A CAS number is recorded only where one exists: a substance GROUP has none,
+and inventing one is the error a shared list exists to stop.
+
+### CM5 — A reference row is never edited out from under the declarations that name it
+`DELETE /substances/:id` is refused with a 409 naming the count while any `PartSubstance`
+references it. `PartSubstance.substanceId` is `onDelete: Cascade`, so deleting the row would take
+every declaration naming it with no trace — the supplier declarations behind a compliance claim,
+erased as a side effect of tidying a list. The count is in the message because "it is in use"
+with no number is not actionable.
+
+`PATCH /substances/:id` refuses a `regulation` that differs from the stored one, because
+re-pointing a substance would move every declaration already made against it, retroactively and
+silently. Echoing the current value back is allowed, so a client can PATCH the whole object. One
+`PartSubstance` per (part, substance): a second measurement is an edit of the first, not a second
+presence, and two rows would double the substance in any report that sums them.
+
+## OB — Component obsolescence (`src/routes/obsolescence.ts`)
+
+The manufacturer's notice as received, the facts it carries onto the AML row, and the report of
+what the installation is exposed to.
+
+`NoticeKind` is `PCN` | `EOL` | `NRND` | `DISCONTINUED`. `PartLifecycle` is `ACTIVE` | `NRND` |
+`EOL_ANNOUNCED` | `OBSOLETE` | `UNKNOWN`, defaulting to `UNKNOWN` — a default of `ACTIVE` would
+mean every part in the database claiming a lifecycle nobody asserted.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /manufacturer-notices?kind=&manufacturerId=&page=&pageSize= | → {items: NoticeSummary[], total, page, pageSize}, newest issue first. `pageSize` capped at 100, default 20 |
+| POST /manufacturer-notices | {kind, manufacturerId, title, reference?, summary?, issuedAt?, effectiveAt?, lastTimeBuyAt?, replacementMpn?, documentId?} → 201 NoticeSummary |
+| GET /manufacturer-notices/:id | → NoticeDetail, with its items and what they reach |
+| PATCH /manufacturer-notices/:id | the same fields → NoticeSummary. `manufacturerId` and `noticeNumber` are not editable |
+| DELETE /manufacturer-notices/:id | → 204. The carried facts stay on the parts (rule OB1) |
+| POST /manufacturer-notices/:id/items | {manufacturerPartId, disposition?} → 201 NoticeItem — the created item, NOT the whole notice (rules OB1, OB2) |
+| PATCH /notice-items/:id | {disposition?, ecnId?} → NoticeItem |
+| DELETE /notice-items/:id | → 204 |
+| PATCH /manufacturer-parts/:id/lifecycle | {lifecycle, eolAnnouncedAt?, lastTimeBuyAt?, lastShipAt?, replacementMpn?} → ManufacturerPartRef (rule OB3) |
+| GET /manufacturer-parts/:id/impact | → Impact: what this one MPN reaches |
+| GET /obsolescence/risk | → ObsolescenceRisk (rules OB4, OB5) |
+
+The register is PAGED and `total` counts the matching notices rather than the returned ones, so
+a short page is distinguishable from a short register. A client must drive its pagination from
+`total`, not from `items.length`.
+
+Notices are numbered `MN-10001` upward, scanned out of the table the way every other numbered
+record here is generated, in ONE run across all four kinds: a notice number is a filing
+reference people quote back and `kind` is editable, so numbering by kind would mean either
+renumbering a filed record or two notices sharing a number.
+
+Writes are gated on the internal part the MPN hangs off — attaching an item writes that part's
+lifecycle, which is part of its sourcing record. A restricted part's AML row answers exactly
+like a missing one (X2–X3), and the access check precedes every other validation so a 400 or a
+409 cannot confirm it exists. Notifications are IN-APP ONLY and every recipient list is narrowed
+by `visibleIds` first: "TI has put P-10042's only approved source end-of-life" in somebody's
+inbox tells them everything the ACL on that part refuses to tell them directly.
+
+**`lastTimeBuyAt >= issuedAt` is enforced in the ROUTE and nowhere else.** This edition applies
+its schema with `prisma db push`, which carries no CHECK constraint, so the comparison on the
+create path and the one on the PATCH path are the whole of the rule rather than a friendlier
+error in front of a database that would refuse the row anyway. The PATCH check compares the
+EFFECTIVE pair, not the submitted one, because a partial update can break the rule by moving
+either date. (The hosted edition adds a CHECK as well, and keeps both checks because a CHECK
+violation arrives as Postgres 23514 inside a `PrismaClientUnknownRequestError` with no `code`,
+which `errorMiddleware` can only report as a 500 — a transcription error in the one field every
+obsolescence decision is made from, coming back as "Internal server error".)
+
+`NoticeSummary`, `NoticeDetail`, `NoticeItem`, `ManufacturerPartRef`, `ProductRef`, `UnitCounts`,
+`LastTimeBuy`, `RiskRow`, `UnknownLifecycleRow`, `ObsolescenceRisk` and `ObsolescenceImpact`
+(`ImpactDto` on the backend side) are the DTO names this surface pins in `types.ts`.
+
+### OB1 — The fact is carried onto the part, and a notice never walks it backwards
+A notice's assertion is copied onto `ManufacturerPart` (`lifecycle`, `eolAnnouncedAt`,
+`lastTimeBuyAt`, `replacementMpn`) so it survives the notice being superseded, corrected or
+deleted. If the lifecycle lived only on the notice, a tidy-up would quietly make an end-of-life
+part look live again — and carrying it across is what makes `GET /obsolescence/risk` answerable
+from one table.
+
+**ADVANCE ONLY.** `UNKNOWN` < `ACTIVE` < `NRND` < `EOL_ANNOUNCED` < `OBSOLETE`, and a notice only
+ever moves the part forward. Notices arrive out of order — a distributor forwards an old NRND
+bulletin months after the EOL letter — and an announcement that the part is merely
+not-recommended must not un-announce the end-of-life. `PCN` asserts no lifecycle at all.
+
+**THE EARLIEST LAST-TIME-BUY BINDS.** Two notices with two dates means the window shuts on the
+first of them. Taking the later date would tell purchasing they have more time than they do,
+which is the single most expensive error this feature can make.
+
+**`effectiveAt` IS NOT `lastShipAt`.** The notice says when the change takes effect; the part
+column says when the factory last ships. Nothing here writes `lastShipAt` — only the explicit
+lifecycle route does, where a person typed it. `eolAnnouncedAt` is written only by the kinds that
+announce an ending, because a PCN's issue date is not an end-of-life announcement.
+`replacementMpn` is adopted only when the part has none: overwriting an engineer's chosen
+alternate with a supplier's default suggestion is the same category of mistake as editing
+`status`.
+
+Editing a notice's dates does NOT retroactively re-carry anything onto the parts already
+attached. That is the point of carrying the facts across: a correction to a notice is a prompt
+for a human to look at the part, not a licence for an edit to reach into it.
+
+### OB2 — An item's MPN must be made by the manufacturer that sent the notice
+A 409, and not cosmetic. The two tables are related only through `Manufacturer`, so this is not a
+database constraint. An item attached across manufacturers means somebody picked the wrong row
+out of a long list, and the next thing the route does is write an end-of-life date onto whatever
+they picked. A 409 costs one re-click; the alternative is a live part reported obsolete, or an
+obsolete one nobody looks at again. One item per (notice, MPN).
+
+### OB3 — `lifecycle` is the manufacturer's fact; `status` is this organisation's decision
+`ManufacturerPart.status` (`AmlStatus`) is NEVER written by this file and the lifecycle route
+accepts no such field. It is this organisation's sourcing decision — preferred, approved,
+alternate, one we have stopped using — and a supplier's email does not get to edit it. A
+manufacturer announcing EOL does not decide that we have dropped the part, and a part we still
+call `PREFERRED` while we burn down stock is a legitimate state. They disagree constantly and
+both answers are legitimate; conflating them would let a procurement decision silently rewrite
+an engineering fact, or the reverse. Changing `status` stays in `routes/sourcing.ts`.
+
+Responses name it `sourcingStatus`, never `status`, so no screen can render one as the other.
+
+`PATCH /manufacturer-parts/:id/lifecycle` is the deliberate human override and MAY walk the
+lifecycle backwards: manufacturers do reinstate parts and the record has to be able to say so. An
+inbox is not an override. Each date is written only when the caller names it, so setting a
+lifecycle does not silently clear dates the notices carried across; `null` clears one explicitly.
+
+### OB4 — There is no recommended last-time-buy quantity, and the report says so
+It is the first thing everybody asks for and the honest answer is that nobody knows. A
+last-time-buy quantity is a function of demand over the remaining life of the product, and that
+demand is not in this database — nobody has committed to it. Every number the code could produce
+would rest on an assumption it invented: that next year looks like last year, that the shipped
+history is the forecast, that the open build is the whole pipeline.
+
+So the report states what is RETRIEVED and stops: units shipped and the period those shipments
+actually span (`shippedOverDays`), how many shipments carry no date and are therefore not in that
+period at all (`shippedUndated`), units in build now, the products reached and how many were
+reached but not readable, and the days remaining until last-time-buy — negative once it has
+passed. A human multiplies; they know which programmes are being quoted and which are winding
+down, and this process does not.
+
+`notes` states the refusal in words, because a missing field somebody expected reads as an
+oversight. **Do not add the field.** If somebody needs a forecast it belongs where the demand is
+committed, under a name that says whose assumption it is. Nothing in this edition enforces that:
+there is no `tests/obsolescence.test.ts` here, so the refusal rests on this rule being read. A
+test that walks every response this module produces and fails on a field of that kind is the
+missing guard, and the one worth adding first.
+
+The report publishes its sort INPUTS (`sortKey`, and `ordering` naming them in precedence order)
+rather than a composite score, so a reader can see which input put a row where it is.
+
+### OB5 — UNKNOWN is its own bucket, and a restricted at-risk MPN is counted
+`unknownLifecycle` is separate from `atRisk` and is never folded in with `ACTIVE`. Nobody has
+asked the manufacturer, which is a different and much more common state than "we asked and they
+still ship it" — the same refusal CM1 makes with its own `UNKNOWN`. Its rows are deliberately
+lighter than `RiskRow`: `UNKNOWN` is the schema default, so in a populated database this bucket
+is most of the AML, and a full upward walk per row would make the report unloadable precisely for
+the installations that most need it. The action an `UNKNOWN` row implies is "go ask the
+manufacturer", which needs the MPN and `hasNotice` and nothing else; anything here can be run
+through `GET /manufacturer-parts/:id/impact` one row at a time.
+
+`LastTimeBuyBucket` carries `NO_DATE` as its own value for the reason `ComplianceStatus` has
+`UNKNOWN`: an absent last-time-buy is not a distant one, and `passed` is true only when a date
+exists AND has gone by.
+
+`counts` are complete, from count queries, NOT the length of the lists, which are capped.
+At-risk MPNs on parts the caller cannot read are counted in `restrictedAtRisk` and
+`restrictedUnknownLifecycle` with the identity stripped: an obsolescence report that silently
+omitted them would report a dangerous situation as safe, which is the one error this screen must
+not make (X4a's YES case). Every unit count is computed under `aclFilter` with a `redacted`
+companion, because a total computed over invisible rows leaks their existence.
+
+## WV — Waivers (`src/routes/waivers.ts`)
+
+Bounded permission, granted in advance by a named person, to ship something that does not match
+its released design.
+
+**NOT THE SAME THING AS A DEVIATION.** `GET /build-units/:id/deviations` (rule U5) REPORTS where
+a unit's as-built structure differs from the design it was meant to be built to: an observation,
+after the fact, carrying no approval and no authority. A waiver is the opposite — a decision
+taken IN ADVANCE that PERMITS a departure, for a measured amount of production. The two must
+never be read for each other.
+
+`WaiverStatus` is `DRAFT` | `PENDING` | `APPROVED` | `REJECTED` | `EXPIRED` | `CLOSED`.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /waivers?status=&partId=&page=&pageSize= | → {items: WaiverSummary[], total, page, pageSize}. `pageSize` is capped at 100, default 20 (rule WV5) |
+| POST /waivers | {title, justification, partId, ecnId?, quantityLimit?, expiresAt?, notes?} → 201 WaiverDetail. 400 unless bounded (rule WV2) |
+| GET /waivers/:id | → WaiverDetail, with its usages and the remaining allowance |
+| PATCH /waivers/:id | the same fields → WaiverDetail. DRAFT and PENDING only |
+| DELETE /waivers/:id | → 204 |
+| POST /waivers/:id/submit | → WaiverDetail (DRAFT → PENDING) |
+| POST /waivers/:id/approve | → WaiverDetail (PENDING → APPROVED, rule WV4) |
+| POST /waivers/:id/reject | {reason} → WaiverDetail (PENDING → REJECTED) |
+| POST /waivers/:id/close | → WaiverDetail |
+| POST /waivers/:id/usages | {buildUnitId, notes?} → 201 WaiverDetail (rules WV1–WV3) |
+| DELETE /waiver-usages/:id | → 204 |
+
+`Waiver` is not one of the five ACL-bearing types; the PART it waives is. Writes are gated with
+`assertCanWrite('PART', …)` — 404 for a part the caller may not read (X3, never 403, which would
+confirm it exists) and 403 for one they may read but not change — because granting, consuming or
+withdrawing permission to depart from a design is writing that design's engineering record. A
+`buildUnitId` the caller cannot read answers 400, like a missing one, because the id is one field
+of a larger write; that is the shape `routes/quality.ts` already uses. READ on the unit, not
+WRITE: the usage row is a fact about the waiver's allowance, not a change to the unit's own
+record.
+
+A rejection's `reason` is APPENDED to `notes` with its author and date. There is no
+`rejectionReason` column, so the alternative was to keep it only in the requester's notification
+— one click from deletion and invisible to everybody else reading the register. Why a bounded
+exception was refused is the one fact a rejected waiver has to keep.
+
+**Every invariant on this surface is enforced in the ROUTE and nowhere else.** This edition
+applies its schema with `prisma db push`, so there is no CHECK behind "a waiver is bounded", "a
+quantity limit is positive" or "an APPROVED row carries both `approvedById` and `approvedAt`".
+Deleting one of those checks does not downgrade a 400 into a 500 — it PERMITS THE ROW, which
+makes the checks more important than they would be with a constraint underneath, not less. Where
+a comment in that file names something like `Waiver_must_be_bounded`, it is naming the rule, not
+a constraint that exists here.
+
+`WaiverSummary`, `WaiverDetail`, `WaiverUsage` and `WaiverStatus` are the DTO names this surface
+pins in `types.ts`.
+
+### WV1 — Remaining is computed from the usage rows, never stored
+`remaining = quantityLimit - count(usages)`, evaluated on every read. There is deliberately no
+counter column, because one drifts the first time a usage is deleted or two requests race — and
+the question asked when a unit comes back from the field, "which units went out under this
+waiver", is one a counter cannot answer at all.
+
+Null `quantityLimit` means no quantity bound, and `remaining` is then null rather than zero,
+which would read as fully consumed. A fully-consumed waiver reports `effectiveStatus: EXPIRED`,
+matching `enum WaiverStatus`'s own wording; that reading is only safe because it is computed —
+delete a usage recorded in error and the waiver is `APPROVED` again with one unit left, which a
+stored terminal status would have made unrecoverable.
+
+One usage per (waiver, build unit): one unit cannot spend the allowance twice, and two rows
+would double it in anything that counts them. A unit may only be a unit of the waived part or of
+an assembly that uses it, resolved through `walkWhereUsed` (WU1); the refusal names the unit's
+part only if the caller may see it, and says so when the walk hit its depth cap rather than
+stating a structural conclusion it cannot support.
+
+### WV2 — A waiver must be bounded, and consumption is refused past the bound
+`quantityLimit` and `expiresAt` are both optional and at least one is required. A waiver with
+neither is permanent, unmeasured permission to ship something that does not match its drawing,
+which is not a waiver at all. `quantityLimit` must be a positive whole number.
+
+**One function produces the refusal sentence**, and both the read (`blockedReason`) and the
+write path use it — so what the register says and what the refusal says cannot disagree. Each
+branch names the specific bound that stopped it, the date or the quantity, because "cannot be
+used" tells a planner nothing they can act on. `DRAFT` and `PENDING` are refused as permitting
+nothing until approved, rather than as a state-machine complaint, because the caller's next
+action is to get it approved.
+
+The write path takes its count inside the transaction that will do the insert, under
+`pg_advisory_xact_lock(hashtext('turboplm-waiver-usage'))`. Recording a usage is
+check-then-write on a COUNT: two requests for the last remaining unit can each count 4 of 5
+against their own snapshot and both insert, and the waiver has then authorised six units while
+reading as bounded at five. The unique index does not help, because the two requests name
+DIFFERENT units, which is the legitimate case. Three things make the lock hold: the lock is
+taken BEFORE the count, the waiver is re-read inside it so every decision comes from the state
+the insert will land on, and the transaction runs at Postgres' default READ COMMITTED where each
+statement takes a fresh snapshot — under REPEATABLE READ the count would miss the row that had
+just landed and the lock would serialise two decisions made on identical stale data. No
+`isolationLevel` is passed, deliberately.
+
+### WV3 — Expiry is reached without anybody acting
+There is no cron in this product. Every read computes `effectiveStatus` from `expiresAt` against
+the clock, and the consumption refusal is computed the same way inside the transaction that would
+have written the usage. No refusal anywhere in this file depends on a column having been updated
+by a background job, because no background job exists to update it.
+
+Expiry overrides `APPROVED` only. `APPROVED` is the only state that permits anything, so it is
+the only one where a passed date changes what the record MEANS. Collapsing a `DRAFT` or `PENDING`
+waiver whose date has slipped would be actively harmful: PATCH is DRAFT/PENDING only, so a draft
+reported as `EXPIRED` could never have its date corrected — the one repair it needs would be the
+one thing refused. `REJECTED`, `CLOSED` and `EXPIRED` are terminal and pass through untouched.
+
+`?status=` on the register translates the computed expiry back into SQL, so the filter and the
+rows agree: `EXPIRED` matches the stored state OR an `APPROVED` row whose date has passed, and
+`APPROVED` matches only one whose date has not. **The quantity dimension is deliberately not in
+that filter** — a fully consumed waiver is still `APPROVED` to it, because deciding otherwise
+needs a count per row, which this query cannot express and a post-filter would make `total` a
+lie. Every row carries `remaining`, `consumable` and `blockedReason`, which answer it exactly.
+
+Approving a waiver whose window has already closed is a 409 naming the date, because `APPROVED`
+on a permission that permits nothing would sit in the register reading as live until somebody
+tried to use it. A PAST `expiresAt` is accepted on CREATE with no warning: a retrospective waiver
+is a real document recording that a departure which already happened was reviewed and accepted.
+What it cannot do is permit a future shipment, and it does not — the detail reports `EXPIRED` the
+moment it is approved.
+
+### WV4 — Approval is attributed, and the requester cannot approve their own
+`approvedById` and `approvedAt` are stamped in the SAME statement as the status, so no `APPROVED`
+row exists for even an instant without the person who approved it — the single write is what
+makes a half-stamped row unreachable here, since no constraint forbids one. The route also holds
+the part no constraint could ever see: a 403 — about WHO is asking, not about state — when the
+requester is the approver. A bounded exception somebody granted themselves is not a control, it
+is a note to file, and this record's entire value is that a second person looked at the
+departure.
+
+**ADMIN is exempt**, and that is acceptable rather than a hole. It is the same exemption
+`lib/acl.ts` invariant 2 makes for every item-level grant: an installation must always have
+somebody who can reach everything. A two-person shop — a great many are — would otherwise have no
+way to approve any waiver, and the alternative is not better separation of duties, it is somebody
+editing the row in SQL where nothing records who did it. The control the exemption keeps is
+ATTRIBUTION: `approvedById` is the admin's own id, the request is audited by
+`middleware/audit.ts`, and the register shows plainly that the same person asked and granted.
+
+### WV5 — The register redacts rather than omits
+Reads list and serve every waiver row, with the identity of a restricted part, ECN or build unit
+stripped in place. A register that silently DROPPED the rows a caller has no grant for would
+answer "no outstanding exceptions" when there are three — reporting a dangerous situation as
+safe, which is exactly what X4a's YES case forbids.
+
+`usedCount` and `remaining` are likewise computed over ALL usages, visible or not: a unit nobody
+here may name still spent the allowance. This is the same shape `routes/quality.ts` uses for
+nonconformances.
+
+The register is PAGED, and `total` counts the matching rows rather than the returned ones — so a
+caller can tell a short page from a short register. Redaction and paging answer different
+questions and must not be confused: a redacted row still occupies its place in `total`, which is
+what keeps "no outstanding exceptions" from being inferred from a page that simply ended.
+
+## RR — Release readiness (`src/routes/release.ts`)
+
+One endpoint that answers "what is stopping this release", computed from the same sources as the
+gates it mirrors.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /revisions/:id/release-readiness | → ReleaseReadiness (rules RR1–RR3) |
+
+A revision carries no grants of its own and is exactly as visible as its part, so an unreadable
+one answers 404 in the revision's own wording (X2–X3).
+
+`ReleaseReadiness`, `Blocker`, `BlockerKind`, `Advisory` and `AdvisoryKind` are the DTO names
+this surface pins in `types.ts`.
+
+### RR1 — `ready: true` must mean the release will actually succeed
+This is the whole value of the endpoint and the only thing that can really break it. A readiness
+screen that says ready and then 409s is worse than no screen, because people stop reading it
+after the first time it lies.
+
+So every blocker is computed from the SAME source as the gate it mirrors — `buildManifest` for
+signatures, the same `EcnItem` query for ECN management, the same child-revision test — never
+from a second implementation that can drift. That shared source is the only thing holding the
+two answers together in this edition: there is no release-readiness test here, so nothing fails
+when a gate changes and this report does not. A test that asserts the agreement by **attempting
+the release** in every case, and comparing the two answers, is the guard this rule wants.
+
+Two consequences that are easy to get wrong, and were:
+
+- **Write access is two gates, not one.** `requireWriteRole` (middleware) refuses a VIEWER
+  before the handler runs; `assertCanWrite` then applies the part's own grants, and it treats a
+  part with NO grants as writable by anyone who can read it. So checking item access alone
+  reports a viewer's release as ready right up to the 403. The role gate is mirrored here in the
+  middleware's own precedence.
+- **This GET writes, deliberately.** `buildManifest` voids any signature whose content has
+  changed since it was given — that is what stops a stale signature satisfying a gate. A cheaper
+  non-voiding copy would let this endpoint report "signatures complete" on a manifest the release
+  is about to void and refuse. `GET /:entityType/:id/signatures` already accepts the same trade
+  for the same reason.
+
+The five blocker kinds are `NO_WRITE_ACCESS`, `WRONG_LIFECYCLE`, `MANAGED_BY_ECN`,
+`SIGNATURES_OUTSTANDING` and `UNRELEASED_CHILDREN`. Each carries the gate's own sentence in
+`summary` plus a `remedy`, so the screen and the 409 cannot describe one condition two ways.
+
+### RR2 — Blockers and advisories are different fields, and advisories never block
+A blocker WILL refuse the release today. An advisory will not. Inflating an advisory into a
+blocker teaches people that blockers are negotiable, and the one thing this screen has to keep is
+that its blockers are exactly the things that stop you.
+
+So an end-of-life component (OB1), a `NON_COMPLIANT` declaration, a part nobody has declared
+anything about and a live waiver are all reported and none of them touch `ready`. Whether any of
+them *should* stop a release is a decision this product does not make for anybody.
+
+The advisory signals cover **this part and its direct children only**, and `notes` says so. The
+authoritative compliance answer is the assembly roll-up (CM1), which walks the whole structure;
+repeating that walk here would be a second implementation of the rule and the two would
+eventually disagree. A cheap signal that states its scope is honest; the same signal presented as
+the whole answer is not.
+
+### RR3 — A restricted blocker still blocks, and is still counted
+The release gate blocks on a child the caller cannot read — it must, or the release would depend
+on who is looking — so the report does too, with the identity stripped and the count in `notes`
+(X4). The ECN lookup is likewise NOT acl-filtered: an ECN the caller cannot see still governs the
+revision, and filtering it away would report a release as ready that is about to be refused. Only
+the name is redacted.
+
+Reading the report changes nothing about the revision.
+
+## RP — Replacing a part across BOMs (`src/routes/replace.ts`)
+
+The action `GET /obsolescence/risk` implies: it names an end-of-life component and its
+replacement, and where-used names the assemblies — this is how to act on that without opening
+each one by hand.
+
+| Method/Path | Body → Response |
+|---|---|
+| POST /parts/:id/replace | {withPartId, dryRun?} → ReplaceResult (rules RP1–RP3) |
+
+400 for a missing `withPartId` or a part replaced with itself; 404 for either part if the caller
+cannot read it, resolved before any body validation (X3).
+
+`ReplaceResult`, `ReplaceUsage`, `BlockedUsage` and `SkipReason` are the DTO names this surface
+pins in `types.ts`.
+
+### RP1 — Most usages cannot be changed, and the response leads with that
+Rule 1 — the edit gate — allows BOM mutations only while the owning revision is `IN_WORK`. A
+released BOM is the record of what was released; editing it would rewrite what shipped. So on an
+established part the honest answer is usually "three of these forty can be changed, and here are
+the thirty-seven that cannot, and why".
+
+An endpoint that quietly did the three and reported success would be the worst possible shape for
+this feature: the caller would believe the part was gone from their product. `blocked` is
+therefore a first-class field with a per-usage `reason` and a sentence explaining it, never a
+footnote, and `counts` carries `totalUsages` alongside `changed`.
+
+**The dry run is the DEFAULT.** The caller must send `dryRun: false` to write. A bulk structural
+edit across assemblies somebody else owns is not something to do because a request arrived
+without a flag, and the safe reading of an ambiguous request is the preview.
+
+### RP2 — Refusals are per usage, not global
+A swap across forty assemblies will hit a reason to skip somewhere, and failing the whole
+operation on the first one would make the feature useless exactly when it matters. Each usage
+carries its own verdict:
+
+- `REVISION_NOT_IN_WORK` — rule 1. By far the most common; the remedy is to revise the parent.
+- `NO_WRITE_ACCESS` — the caller may not write that parent (X2). Where the parent itself is
+  unreadable it is counted in `restricted` and shown as `Restricted`, never dropped: a swap
+  reporting "done" while leaving unreadable assemblies untouched reads as complete.
+- `ALREADY_PRESENT` — the parent already carries the replacement, and rule 8 allows a child part
+  only once per parent revision. **The two lines are NOT merged by summing quantities**: whether
+  they are two uses of one part or one use and a spare is a judgement about the design, and
+  inventing an answer would silently change a quantity.
+- `WOULD_CYCLE` — rule 4. The replacement is reachable from the parent.
+
+The cycle test builds its adjacency map ONCE for the whole operation rather than calling
+`assertNoCycle` per candidate, which reads every `BomLine` each time.
+
+### RP3 — Only the child changes, and the write is atomic and conditional
+Find number, quantity, unit of measure, reference designators and effectivity are untouched: they
+record the POSITION in the assembly, not which part sits in it. The one exception is
+`childRevisionId` — a pin names a revision OF THE OLD PART and cannot survive the swap, so the
+update writes null and `counts.clearedRevisionPins` reports how many were cleared. In practice
+that count is always 0 and `hadPinnedRevision` always false: pins are only written at release
+(PN3) and only lines on an `IN_WORK` parent are eligible here, so no line this endpoint can touch
+carries one. The field is the correct behaviour for a state the API cannot currently reach, not a
+report of something that happens.
+
+The whole swap runs in one transaction, because a half-finished swap is the state this feature
+exists to prevent. The verdicts come from a read taken before the transaction opened, so each
+update is CONDITIONAL on the facts that justified it — the line still points at the old part, and
+its revision is still `IN_WORK`. If fewer rows match than were planned, the caller gets a 409
+naming both numbers rather than a success message: they were shown a plan and part of it did not
+happen.
+
+## BB — Bulk BOM editing (`src/routes/bomBulk.ts`)
+
+Many line edits as one change of mind about the structure.
+
+| Method/Path | Body → Response |
+|---|---|
+| POST /revisions/:id/bom/bulk | {operations: Operation[]} → BulkResult (rules BB1–BB3) |
+
+`Operation` is `{op:'add', childPartId, quantity, findNumber?, uom?, refDesignators?, notes?,
+effectiveFrom?, effectiveTo?}`, `{op:'update', bomLineId, …the same fields}` or
+`{op:'remove', bomLineId}`. At most `MAX_OPERATIONS` = 500 per request, and the cap is stated
+rather than silently applied: a request bigger than that is a whole-BOM load, which belongs in
+the CSV import (`POST /erp/import/bom/:revisionId`) with its own dry run and its own reporting.
+
+Gate order is the single-line path's (X3): 404 unreadable revision, 403 read-only, 409 not
+`IN_WORK`. A child part the caller cannot read answers exactly like one that does not exist.
+`childPartId` is NOT updatable — swapping the part on a line is a different act with its own
+rules, and the refusal names `POST /parts/:id/replace` (RP1).
+
+`BulkResult` and `BulkOperation` are the DTO names this surface pins in `types.ts`.
+
+### BB1 — Every rule is checked against the PROJECTED BOM, not the stored one
+This is the whole correctness argument, and checking operation by operation is wrong in both
+directions:
+
+- **False pass** — two `add`s naming find number 30 each check against a table that does not yet
+  contain the other, both pass, and the batch writes a duplicate the one-at-a-time path would
+  have refused.
+- **False fail** — `remove` the line at find number 20 and `add` a different part at 20, and the
+  add is tested against a row the same batch is about to delete. A legal rework is refused, which
+  is exactly why swapping two find numbers used to need a detour through a third value.
+
+So the operations are folded into the BOM they would produce and the rules are applied to that:
+find numbers unique within it, each child part present at most once (rule 8), and no cycle
+created by the adds **considered together** — a batch adding A under this part and this part
+under A has two innocent edges and one loop (rule 4). Auto find numbers are assigned from the
+projected maximum, so a batch that frees 30 and adds two lines gets 40 and 50.
+
+### BB2 — Final find numbers are written in two passes
+Validating the projection proves the END STATE is legal. It says nothing about the order the rows
+reach it in, and `@@unique([parentRevisionId, findNumber])` is enforced per statement: writing
+the final numbers directly fails on any PERMUTATION, because setting line A to 20 collides with
+line B, which still holds 20 until its own update runs.
+
+So every line whose find number changes is first parked above the highest number in play — a
+range nothing in the revision can be using — and then written to its real value. Without this the
+swap case still needs the caller to invent a temporary number, which is the thing the endpoint
+exists to remove. Removals run before updates, and inserts last, for the same reason.
+
+### BB3 — All or nothing, and the refusal names the operation
+One bad operation fails the whole request and nothing is written: a partially applied rework is a
+structure nobody designed, and the caller cannot tell which half landed without re-reading the
+BOM and diffing it against what they meant.
+
+Every refusal is prefixed `operations[i]:` so a client with fifty rows can point at the one that
+caused it. Contradictory operations on one line are refused rather than resolved by order —
+removing then updating, or updating twice, means the caller does not agree with themselves, and
+picking a winner would hide that.
+
+## RC — Releasing an assembly in dependency order (`src/routes/releaseCascade.ts`)
+
+Rule 2 refuses a release while any BOM child part lacks a released revision, so an assembly can
+only be released bottom-up — otherwise by hand-walking the tree and getting a 409 when the order
+is wrong.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /revisions/:id/release-plan | → ReleasePlan (rules RC1–RC3) |
+| POST /revisions/:id/release-cascade | → CascadeResult: the plan, plus what was released |
+
+The plan is rebuilt inside the POST rather than taken from the request: a client holding one from
+five minutes ago must not decide what gets released now.
+
+`ReleasePlan`, `PlanStep`, `StepBlockReason` and `CascadeResult` are the DTO names this surface
+pins in `types.ts`.
+
+### RC1 — The order is the feature
+`steps` is a topological order of the parts in the structure, deepest first, children before
+parents. A part reached by two routes keeps its DEEPEST level, because the order has to satisfy
+every path. This is not a convenience: releasing a parent before its children is what rule 2
+forbids, so a plan in the wrong order is not slower, it is one that cannot run.
+
+Parts that already have a RELEASED revision are not steps; they are counted in `alreadyReleased`.
+The root is always a step even when an older revision of it is released, because the caller asked
+to release THIS revision.
+
+### RC2 — It never submits and never signs
+A revision reaches `IN_REVIEW` because somebody decided it was ready, and it is released because
+the people named in the signature manifest said so. Both are human acts with a name attached, and
+a cascade that quietly performed either would be forging the one output of this product that must
+not be forgeable (the reasoning rule S2 gives for mandatory re-authentication).
+
+So a step whose revision is `IN_WORK` is reported `NOT_IN_REVIEW` and left alone, and one with an
+incomplete manifest is reported `SIGNATURES_OUTSTANDING` — read through the same voiding
+manifest build the real gate uses, for the reason RR1 gives. The other block reasons are
+`NO_WRITE_ACCESS`, `MANAGED_BY_ECN` and `RESTRICTED`. `notes` states the refusal in words.
+
+A restricted part is a step with its identity stripped and `blockedBy: 'RESTRICTED'`, and it
+makes the plan un-runnable: assuming a part nobody here can read needs nothing would produce a
+plan that stops partway with a 409 nobody predicted (X4).
+
+### RC3 — All or nothing, in one transaction
+Every planned release happens in a single transaction. A cascade that fails halfway leaves a
+part-released assembly and a caller holding a success message — precisely the state hand-walking
+the tree produces when somebody is interrupted.
+
+Rule 2 is re-checked per step INSIDE the transaction rather than assumed from the plan: the plan
+was computed before the transaction opened, and a child reached only through a restricted subtree
+was never in it. Each lifecycle write is conditional on the revision still being `IN_REVIEW`, so
+a revision that moved since the plan was built stops the cascade instead of being released from a
+stale decision. `pinChildRevisions` runs in the same transaction as each release, so a released
+assembly can never exist without its pins (PN3), the releaser is recorded on every step (RM1),
+and `revision.released` / `part.released` are emitted per step inside it (rule I2).
+
+## RK — The risk register (design and process FMEA) (`src/routes/risk.ts`)
+
+`models Risk` + `RiskMitigation`. One failure mode per row: what goes wrong, what it does, why,
+and the three judgements an FMEA scores it with.
+
+`RiskKind` is `DESIGN` | `PROCESS` | `USE`. `RiskStatus` is `OPEN` | `MITIGATING` | `ACCEPTED` |
+`CLOSED`. `MitigationState` is `PLANNED` | `IN_PROGRESS` | `DONE` | `ABANDONED`.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /risks?kind=&status=&partId=&projectId=&page=&pageSize= | → RiskRegister. `pageSize` capped at 100, default 20 |
+| POST /risks | {kind, title, failureMode, effect, cause?, severity, occurrence, detection, partId?, requirementId?, projectId?, ownerId?, notes?} → 201 RiskDetail |
+| GET /risks/:id | → RiskDetail, with its mitigations and what they were worth |
+| PATCH /risks/:id | the same fields plus {status} → RiskDetail |
+| DELETE /risks/:id | → 204. 409 while it has mitigations (rule RK5) |
+| POST /risks/:id/mitigations | {description, requirementId?, ecnId?, documentId?, residualSeverity?, residualOccurrence?, residualDetection?} → 201 RiskDetail |
+| PATCH /mitigations/:id | the same fields plus {state} → RiskDetail |
+| DELETE /mitigations/:id | → 204 |
+
+Both mitigation writes answer the whole **RiskDetail**, not the one row: the numbers that matter
+are what the set adds up to, and a client handed a single mitigation would have to re-read anyway
+to show them.
+
+Risks are numbered `RSK-10001` upward by scanning for the highest already stored, the same
+scan-max shape `generatePartNumber` uses.
+
+`Risk` is not one of the five ACL-bearing types; the PART it is raised against is, and so is the
+PROJECT. Writes are gated with `assertCanWrite` on the anchor — WRITE on the part, or on the
+project when no part is named, and READ on a project named alongside a part, because filing a
+risk under a programme is not a change to that programme. Reads serve every row with restricted
+refs stripped in place and counted (X4a's YES case), carrying `redacted: true` and `id: null` so
+no client can link to the hidden item (X4b).
+
+**`?partId=` and `?projectId=` are read-checked, and the enums are parsed after them.** The
+register discloses that a risk exists on an item the caller cannot read — that is the point of
+redacting rather than dropping — but never the item's id. A filter that accepted `?partId=5` and
+answered with rows would confirm the id the redaction withholds, so an unreadable part answers
+404 exactly as a missing one does, before `kind` and `status` are parsed (X3).
+
+`RiskSummary`, `RiskDetail`, `RiskRegister`, `Mitigation`, `RiskScore`, `ResidualScore`,
+`RiskResidual`, `LowestResidual`, `ResidualState`, `RiskKind`, `RiskStatus` and `MitigationState`
+are the DTO names this surface pins in `types.ts`.
+
+### RK1 — RPN is computed, never stored, and never the only thing reported
+Severity, occurrence and detection are three judgements about three different things; their
+product is a lossy summary of all three. **10x2x2 and 2x10x2 are both 40, and one of them kills
+somebody.** So there is no RPN column, `rpn` is multiplied on every read by the single function
+`rpnOf`, and every response carries all four numbers.
+
+The register is ordered by **severity first**, then RPN, then occurrence, then id. `ordering`
+publishes that precedence on the response and `sortKey` prints the values it used on the row it
+decided, so a reader can see WHICH input put a row where it is — which a single score hides by
+construction. Same shape and the same reasoning as `GET /obsolescence/risk` (OB4).
+
+The ordering is applied **in SQL, before paging**, with `count(*) OVER ()` for the total: a sort
+applied to an already-paged slice would order twenty rows that were themselves chosen by id, and
+page 1 of a risk register has to hold the worst risks or it is worse than no register. The SQL is
+the ordering and `ordering` is the claim made about it; the two disagreeing would be a register
+that lies about its own precedence, so they are read together. `RPN_CAVEAT` is on `notes` for
+every register response, not only the ones where it bites.
+
+### RK2 — A mitigation may lower occurrence or detection; it may not lower severity
+Severity is a property of the EFFECT — how bad it is when it happens — and no amount of
+inspection or process control makes a consequence less bad. A residual severity below the risk's
+own severity is refused 409, naming both numbers. 409 and not 400: the value is a well-formed
+score in range, and what is refused is the business rule.
+
+**Enforced from both sides.** Raising a RISK's severity above an already-recorded residual
+severity is refused too, because without that the same forbidden state is reachable by moving the
+other number. `assertResidualNotBelowSeverity` is the only place the rule lives — it compares a
+child row against its parent, which no CHECK could see even where CHECKs exist — so this route is
+its sole enforcement point in the entire system. That makes it more important than a rule a
+database also guards, not less, and it is the one rule on this surface that a test is the only
+thing holding.
+
+Both writes take `pg_advisory_xact_lock(hashtext('turboplm-risk-scoring'))` and re-read the
+risk's severity inside it, so the comparison is against the value the write will actually sit
+beside rather than one read before the lock was granted.
+
+### RK3 — A blank residual is "not re-scored", never "unchanged"
+Each residual number is independently nullable, exactly as the column is, and `rpn` is null unless
+all three are present — a product of two numbers and a blank is not a score. Nothing is ever
+filled in from the risk's own score: that would turn "nobody has re-scored this" into "it is
+unchanged", which is a judgement nobody made.
+
+`residualState` says it in a word — `RE_SCORED` | `PARTIALLY_RE_SCORED` | `NOT_RE_SCORED` — so no
+client has to derive it from three nulls and get it wrong.
+
+`residual.lowest` is non-null **only** when nothing is outstanding, at least one mitigation is
+DONE, and every DONE mitigation has been re-scored; anything less and it is null with the reason
+in `notes`. A residual computed over a partly-finished, partly-scored set would be a lower number
+presented as an achieved one. It never replaces the risk's own score; it sits beside it, and it
+names the mitigation that reached it. `residual.doneNotReScored` is the gap that makes a register
+read better than it is, so it is counted separately.
+
+### RK4 — Scores are bounded 1-10 in the route, and in this edition nowhere else
+`parseScore` refuses an out-of-range value with a 400 naming the field, and that check is the
+whole of the bound: this edition applies its schema with `prisma db push`, so there is no
+`Risk_severity_range` or `RiskMitigation_residual_range` CHECK behind it. Removing the check does
+not downgrade a 400 into a 500 — it stores a severity of 40, which every ordering and every RPN
+on the register then reports as fact.
+
+### RK5 — Closing with work outstanding, and deleting with a record, are both refused
+`status: CLOSED` is refused 409 while any mitigation is PLANNED or IN_PROGRESS. CLOSED means the
+risk is dealt with; a closed risk with work still owed on it reads as dealt with to everybody
+except the person who owes the work.
+
+`DELETE /risks/:id` is refused 409 while the risk has any mitigation, and the refusal counts them.
+The mitigation's foreign key is `ON DELETE CASCADE`, so deleting the risk would delete the record
+of everything done about it — the requirement raised, the change order, the evidence document,
+the residual score and who completed it — without a word. That is the half of the register an
+auditor asks for. The count is taken under the same advisory lock the insert path takes, so a
+mitigation landing between the count and the DELETE cannot be cascaded away by a refusal that had
+already decided there was nothing to lose.
+
+### RK6 — `Risk.notes` is served as `remarks`
+The column is free text a person typed about the risk. `notes: string[]` on every response in this
+surface is the machine's account of what the ANSWER is missing. Two different things called
+`notes` on one object are read for each other by the first client that renders either, and the
+failure mode is the bad one: free text displayed as a caveat banner, or a caveat banner shown for
+every risk somebody left a comment on. So the response field is `remarks`. **The request body
+keeps `notes`**, which is the column's name.
+
+## DP — Duplicate part candidates (`src/routes/duplicates.ts`)
+
+A part master grows duplicates the way a shared drive grows copies of a spreadsheet: an engineer
+cannot find the resistor that is already there, enters it again under a different number, and
+from then on two part numbers mean one physical thing.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /parts/duplicates?minScore=&page=&pageSize= | → DuplicateReport. `minScore` 1-4, `pageSize` capped at 100, default 20 |
+
+**Mounted AHEAD of `partsRouter` in `src/index.ts`, and that is load-bearing.** `GET /parts/:id`
+is a matching route for `/parts/duplicates` and Express takes the first match: mounted after it,
+every request to the shortlist is answered by `idParam('duplicates')` with `400 Invalid id`.
+`backend/tests/duplicates.test.ts` asserts the resolved path for exactly this reason.
+
+Nothing here is written. There is no duplicate-candidate table, no score column and no job that
+populates one — there is no cron in this product, and a stored candidate list would be wrong from
+the moment the next part was created. The grouping is four hash aggregates in SQL on every
+request, so the answer is about the part master as it is now. The statements carry no WHERE
+clause for access or scope: there is no tenant column on anything they read, so there is no
+predicate to write and nothing is being omitted — the per-caller redaction in DP6 happens after
+the grouping, on purpose.
+
+`DuplicateReport`, `DuplicateGroup`, `DuplicateSignal` and `Signal` are the DTO names this
+surface pins in `types.ts`.
+
+### DP1 — It proposes; it never merges
+There is no merge action in this file and there will not be one, and that is a decision rather
+than an omission. Merging two parts would rewrite BOM lines, released structures, as-built
+genealogy, baselines and the change history that says what shipped — the evidence that the
+product was built the way the drawings said. A button that rewrote them in one unreviewed POST
+would be the most destructive operation in the product, and the destruction would be invisible
+afterwards, because the old rows would not be there to compare against.
+
+The supported way to retire a duplicate already exists: replace it where it is used (RP1, which
+refuses every usage on a released revision and says so) and carry the retirement through the
+change process, so somebody approved it and the record says who. The first `notes` entry says all
+of this on every response, because the response is what a client renders and a client that never
+read the file header will put a button next to it.
+
+The report also does not say which part in a group is the one to keep — that depends on what is
+released, what is used where and what has shipped. Parts are listed oldest first only so the
+order is predictable.
+
+### DP2 — Four signals, reported separately, never collapsed into one number
+`SAME_MPN` (strength 4) · `SAME_MPN_OTHER_MANUFACTURER` (3) · `SAME_NAME` (2) ·
+`SAME_CATEGORY_AND_ATTRIBUTES` (1). Each is a separate SELECT and a separate entry on every group
+it fired on, carrying its own strength, its own match count, up to three examples of what
+matched, and a sentence from `SIGNAL_MEANING` saying what it means **and what it does not**.
+
+`score` is `SIGNAL_STRENGTH[strongestSignal]` and nothing else — a selection, never a sum. Two
+weak signals must not add up to a strong one: a part sharing a category and one attribute value
+with another is not evidence of anything, and arithmetic that made it look like evidence would
+put it above a genuine same-MPN duplicate. `signalStrength` publishes the whole scale on the
+response and `minScore` filters on exactly this number.
+
+The meanings are on the response rather than in a client string table because each one has to
+state the signal's LIMIT, and a client that invented its own wording would drop the limit first.
+"Same MPN, different manufacturer" reading as a confirmed duplicate is the specific
+misunderstanding that text exists to prevent.
+
+`ordering` is `['score', 'signalCount', 'partCount', 'lowestVisiblePartId']` — published, because
+with no composite score to sort by the precedence has to be visible or nobody can tell why a row
+is where it is.
+
+### DP3 — No fuzzy name distance
+Names are compared after normalisation — lower case, every run of punctuation and whitespace
+reduced to one space, only `a-z` and digits surviving — and then **exactly**. Two names that
+differ by a character do not match.
+
+An edit-distance threshold would be a number nobody in the organisation could explain, it would
+differ between two installations of the same product, and the list it produced would be argued
+with once and then ignored. An exact normalised match is a claim a reader can check by looking at
+the two names. A name with no surviving characters is not compared at all, and `notes` says so.
+
+### DP4 — Every cap is stated, never silent
+`MAX_MATCH_PARTS` 25 — a match shared by more parts than this is a naming convention or a common
+attribute value, not a duplicate; it is excluded from the grouping and counted in
+`counts.overBroadMatches`. Including it would chain unrelated parts into one group and bury the
+real candidates.
+`MAX_GROUP_PARTS` 40 — signals chain (A shares a name with B, B shares attributes with C), and
+past this size the chain is no longer a claim that these are all the same thing.
+`counts.overLargeGroups`.
+`MAX_MATCHES_SCANNED` 2000 — scanned in signal-strength order, so the cap can only ever cost the
+weakest signals; the same-MPN matches are read first and are never the ones left behind.
+`truncated` and a note say it was hit, and `counts.matchesBySignal` stays complete because it
+comes from a count over all matches rather than the length of the scanned list.
+`counts.belowMinScore` counts what the filter excluded, so the filter cannot hide its own effect.
+
+Both statements run in ONE transaction at REPEATABLE READ. They have to agree about which parts
+exist: the rows say "these two parts share an MPN" and the counts say "of 60 matches". At READ
+COMMITTED each takes its own snapshot, so a part created between them would make the counts
+describe a different part master from the groups — a "showing 20 of 60" that does not add up is
+the kind of quietly wrong number this report exists to replace. Read-only, so the isolation level
+costs nothing.
+
+### DP5 — What it cannot see is on the response
+`notes` states, on every response, that the report looks at manufacturer part numbers, part names
+and custom attribute values and **nothing else**: it cannot know that two differently-named parts
+are interchangeable, and a part with no AML rows and a name nothing else shares will never appear
+here however many times it has been duplicated. **An empty list is not evidence that the part
+master is clean**, and the response says so rather than leaving a reader to assume the opposite.
+
+### DP6 — Restricted parts keep their place; a fully restricted group is still counted
+The grouping SQL is deliberately not access-filtered (X4). A part the caller may not read keeps
+its position in the group as `REDACTED` with `id: null`, and `partCount` / `redactedParts` keep
+the group's size honest. A group in which the caller may read nothing is not listed — four
+`Restricted` rows are not an actionable candidate — but it is counted in
+`counts.fullyRestrictedGroups` with a note, because otherwise the answer "no duplicates" depends
+on who is asking. A signal's `examples` come only from matches holding at least one readable part,
+so a label is never a fact about a part the caller may not see; the rest are counted in
+`redactedMatches` and named nowhere.
+
+`sortKey.lowestVisiblePartId` is the lowest part id in the group **that this caller may read**: a
+tie-breaker is still an identity, and a redacted part's identity stays out of the payload
+entirely. Narrowing in a client is on `'redacted' in part`, never on the truthiness of `part.id`
+(X4b).
+
+## SQ — Supplier qualification (`src/routes/qualification.ts`)
+
+`model SupplierQualification`. Whether a supplier is approved to supply, against what evidence,
+and until when.
+
+`QualificationStatus` is `QUALIFIED` | `PROVISIONAL` | `SUSPENDED` | `WITHDRAWN`. **There is no
+EXPIRED member, on purpose** — see SQ1.
+
+| Method/Path | Body → Response |
+|---|---|
+| GET /qualifications?status=&expiring=&page=&pageSize= | → QualificationList — the register across all suppliers |
+| GET /suppliers/:id/qualifications?status=&expiring=&page=&pageSize= | → SupplierQualifications (the list plus its supplier) |
+| POST /suppliers/:id/qualifications | {status, qualifiedAt, expiresAt?, scope?, evidenceDocumentId?, notes?} → 201 QualificationItem |
+| PATCH /qualifications/:id | {supplierId?, status?, qualifiedAt?, expiresAt?, scope?, evidenceDocumentId?, notes?} → QualificationItem |
+| DELETE /qualifications/:id | → 204 |
+
+`pageSize` is capped at 100, default 20. The item endpoints answer `{ qualification, notes }`
+rather than the bare DTO, because the row already has a `notes` column — a person's free text —
+and the person's note was there first (the same collision RK6 resolves the other way round, by
+renaming the column's side).
+
+**There is no number column**, so there is no scan-max generator here of the kind `routes/risk.ts`
+and `routes/waivers.ts` each hold. A qualification is identified by its supplier and its scope,
+not by a document number of its own, and a generated `SQ-10001` nobody asked for would be a
+second identifier for the same row. Refusals say `qualification #<id>`. Stated so a reader does
+not take the absence for an omission.
+
+`Supplier` is not one of the five ACL-bearing types and neither is a qualification, so writes are
+governed by the role rules alone — `requireWriteRole` is mounted app-wide and holds every mutation
+here to ENGINEER or ADMIN. A missing supplier or qualification answers 404 and nothing else is
+gated. Said explicitly because the alternative reading, that an `assertCanWrite` was forgotten, is
+the one a reader will reach for.
+
+`Qualification`, `QualificationItem`, `QualificationList`, `SupplierQualifications`,
+`QualificationStatus`, `EffectiveQualificationStatus` and `ExpiryBucket` are the DTO names this
+surface pins in `types.ts`.
+
+### SQ1 — Expiry is computed on read, never stored and never written by a job
+The stored `status` is what a person DECIDED, and a qualification does not become something else
+at midnight by itself. Every response carries `effectiveStatus`: the stored status, unless
+`expiresAt` has passed, in which case `'EXPIRED'`. There is no cron in this product, so no status
+may depend on a background job having run — the same discipline WV3 applies to waivers.
+
+`'EXPIRED'` cannot collide with a stored value precisely because it is not one; the type is a
+widened union, `QualificationStatus | 'EXPIRED'`.
+
+Unlike waivers, **this file writes no status of its own.** A waiver's expiry can be materialised
+on write because `WaiverStatus.EXPIRED` exists and the column can hold it. Here no such value
+exists, and inventing the nearest one would be worse than a stale column — SQ2.
+
+### SQ2 — An expired qualification is reported, never downgraded to SUSPENDED
+SUSPENDED is somebody's decision to stop buying from a supplier; a lapsed certificate is nobody's
+decision at all. Writing one over the other invents a fact rather than hiding one, which is the
+second and quieter lie — the same reasoning CM3 gives for not reclassifying an expired declaration
+as NON_COMPLIANT.
+
+Expiry overrides only the two statuses that PERMIT supply, QUALIFIED and PROVISIONAL. Reporting a
+WITHDRAWN qualification as expired would overwrite WHY it stopped being usable.
+
+### SQ3 — "No expiry recorded" is not "expires far away"
+`ExpiryBucket` is `EXPIRED` | `WITHIN_30_DAYS` | `WITHIN_90_DAYS` | `WITHIN_365_DAYS` | `LATER` |
+`NO_EXPIRY`. An open-ended qualification has its own bucket, is never ordered against a dated one,
+and is counted and named on the responses that filter it out: `openEndedExcluded`, over the whole
+filter rather than the page, and a `notes` entry.
+
+`expiring=<days>` is a comparison against a date and a null date does not match a comparison. A
+register that dropped those rows silently would answer "nothing lapsing" for a supplier nobody
+ever set a review date for. `daysRemaining` is whole days, **negative** once the date is behind
+us, and null when there is no expiry — null rather than 0 or Infinity, both of which would read as
+a measurement nobody made.
+
+`ordering` is `['expiresAt', 'id']` with `expiring=` (soonest first, so the already-lapsed come
+first, which is the order somebody chasing certificates works in) and `['qualifiedAt', 'id']`
+without it — newest decision first, which makes no claim about expiry at all. That matters because
+the unfiltered register CONTAINS the open-ended rows, and ordering them by a date they do not have
+would put a position on them the data does not support.
+
+### SQ4 — An expiry before the grant is refused with a 400, and that refusal is the only guard
+`assertExpiryAfterGrant` refuses `expiresAt < qualifiedAt` with a 400 naming the field. This
+edition applies its schema with `prisma db push`, so there is no CHECK underneath: deleting the
+check does not downgrade a 400 into a 500, it stores a certificate that expired before it was
+granted. Equality is legal — granted and expiring on the same instant — because the rule is about
+a date BEFORE the grant, not about a window having length.
+
+On PATCH the check compares the **effective** pair (a new `expiresAt` against the stored
+`qualifiedAt`, or either against the other's new value), not only the fields the body happened to
+name. The update is then guarded on the `updatedAt` it was read with and answers 409 if it moved:
+the date pair is merged from that read, so a concurrent edit to `qualifiedAt` while this request
+was checking `expiresAt` against the old one would otherwise land a pair this route approved on
+facts that had already changed.
+
+### SQ5 — Evidence is read-checked on write and redacted in place on read
+The evidence document is ACL-bearing, and it is the one leak this file has to close. On write it is
+resolved through `aclFilter('DOCUMENT', …)` and answers 404 exactly like a missing one, so
+attaching a document cannot be used to discover that it exists (X3) — without that a caller could
+attach a document they may not read and then read its number and title back out of the register, a
+leak by way of a write.
+
+On read a nested `include` is a separate query with its own `where`, which is the bypass
+`lib/acl.ts` warns about by name. So the ids go through `visibleIds` and a restricted document
+keeps its row and loses its identity (X4): `redacted: true`, `id: null` so no client can link to
+it (X4b), and `redactedEvidenceCount` on the envelope. A qualification whose evidence was dropped
+instead would read as a qualification with no evidence at all — a different and much more
+comfortable fact than the truth.
+
+### SQ6 — Delete is for a row recorded in error, and is not refused on any state
+Ending a qualification that has run its course is `WITHDRAWN` or `SUSPENDED` through PATCH, which
+keeps the decision and who made it; deleting it instead would leave a supplier with no
+qualification history at all, which reads as "never qualified" rather than "no longer qualified".
+DELETE is for the wrong supplier, or a duplicate.
+
+It is refused on no state, which is the judgement `DELETE /waiver-usages/:id` makes: a mistake is
+usually noticed later, no column distinguishes the mistake from the record, and a refusal would
+leave the register permanently wrong about a supplier it names. The audit trail carries who
+deleted what.
+
+PATCH re-stamps `approvedBy` when the status, the grant date or the expiry CHANGES, compared
+against the stored values — so re-sending an unchanged `status` is not a new decision, and
+`scope`, `notes` or swapping in a better scan of the same certificate do not re-stamp it, because
+they do not change what was decided. The row therefore always names the person behind the state it
+is now in. A lapsed qualification is still patchable, deliberately: re-dating it is the one repair
+it needs, so a state check that refused an expired row would make the repair the single thing
+nobody could do. A body naming no editable field is a 400 rather than a 200 on the unchanged row.

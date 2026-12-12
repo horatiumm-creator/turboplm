@@ -1,14 +1,16 @@
 /**
  * Walking UPWARD from a part to every assembly that contains it.
  *
- * Extracted from `routes/bom.ts` so the ECN change brief can ask the same question the
- * where-used tab asks, rather than growing a second, shallower answer beside it. That second
- * answer is exactly what existed: `GET /ecns/:id/impact` did `bomLine.findMany({ where: {
- * childPartId } })`, one level, so the screen whose whole job is "what does this change
- * break?" showed the sub-assemblies and never the products.
+ * Extracted from `routes/bom.ts` so every caller that needs the whole answer asks one walk,
+ * rather than growing a second, shallower answer beside it. That second answer is exactly
+ * what existed: `GET /ecns/:id/impact` did `bomLine.findMany({ where: { childPartId } })`,
+ * one level, so the screen whose whole job is "what does this change break?" showed the
+ * sub-assemblies and never the products. The callers are the ECN change brief, waiver
+ * eligibility (routes/waivers.ts) and the obsolescence impact report; the where-used TAB is
+ * still the one-level `GET /parts/:id/where-used`.
  *
- * Rules WU1 and WU2 in CONTRACTS.md describe the behaviour; the comments below record why
- * each part of it is shaped the way it is.
+ * Rule WU1 in CONTRACTS.md describes the behaviour; the comments below record why each part
+ * of it is shaped the way it is.
  */
 import { Lifecycle } from '@prisma/client';
 import { prisma } from './prisma';

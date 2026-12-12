@@ -526,15 +526,13 @@ function optionalDate(value: unknown, label: string): Date | null {
 }
 
 /**
- * `SupplierQualification_expiry_after_grant`, checked here as a 400 naming the field as well as
- * by the database.
+ * `expiresAt >= qualifiedAt`, as a 400 naming the field — and in this build THIS CHECK IS THE
+ * WHOLE RULE. The schema is applied with `prisma db push`, which carries no CHECK constraint,
+ * so there is no `SupplierQualification_expiry_after_grant` underneath: removing this does not
+ * downgrade a 400 into a 500, it stores a certificate that expired before it was granted.
  *
- * A CHECK violation arrives through `errorMiddleware` as an unmapped 500 — a server fault
- * reported for what is a transcription error in the two fields the whole record exists to
- * carry, with nothing in the response saying which one to fix. The constraint allows equality
- * (`expiresAt >= qualifiedAt`), so a one-day certificate granted and expiring on the same
- * instant is legal, and this check allows it too: the route and the CHECK must agree exactly,
- * or one of them is the rule and the other is a bug.
+ * Equality is legal — a one-day certificate granted and expiring on the same instant — because
+ * the rule is about a date BEFORE the grant, not about a window having length.
  */
 function assertExpiryAfterGrant(qualifiedAt: Date, expiresAt: Date | null): void {
   if (expiresAt !== null && expiresAt.getTime() < qualifiedAt.getTime()) {
@@ -875,9 +873,9 @@ router.patch(
      *
      * Clearing `expiresAt` is always legal, but moving `qualifiedAt` forward past an expiry
      * that stays where it is — or setting an `expiresAt` before a `qualifiedAt` nobody touched
-     * — violates `SupplierQualification_expiry_after_grant`, which the database would report as
-     * an unmapped 500 rather than as the plain bad request it is. Same shape as `assertBounded`
-     * on the merged values in routes/waivers.ts.
+     * — breaks the rule while naming only one half of it. Nothing underneath catches that: the
+     * check above is the only guard. Same shape as `assertBounded` on the merged values in
+     * routes/waivers.ts.
      *
      * A LAPSED QUALIFICATION IS STILL PATCHABLE, and that is deliberate. Re-dating it is the
      * one repair it needs, so a state check that refused an expired row would make the repair

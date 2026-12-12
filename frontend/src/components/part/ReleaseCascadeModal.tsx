@@ -42,7 +42,7 @@ const REASON_LABEL: Record<StepBlockReason, string> = {
   RESTRICTED: 'Restricted',
 };
 
-/** Rule X4 / PM1a — a redacted part is a plain tag with no link; its `id` is null. */
+/** Rule X4b — a redacted part is a plain tag with no link; its `id` is null. */
 function partCell(ref: MaybePartRef) {
   if ('redacted' in ref) {
     return (

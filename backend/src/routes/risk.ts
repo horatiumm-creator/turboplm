@@ -20,8 +20,8 @@
  *  B. A MITIGATION MAY LOWER OCCURRENCE OR DETECTION. IT MAY NOT LOWER SEVERITY. Severity is a
  *     property of the EFFECT — how bad it is when it happens — and no amount of inspection or
  *     process control makes a consequence less bad. `assertResidualNotBelowSeverity` is the
- *     only place that rule lives: the `RiskMitigation_residual_range` CHECK bounds 1-10 and
- *     cannot see the parent row, so the database cannot express it. That makes this route the
+ *     only place that rule lives: a column-local 1-10 bound cannot see the parent row, so no
+ *     CHECK could express it — and this build has no CHECKs at all. That makes this route the
  *     rule's sole enforcement point, which makes it MORE important, not less — and it is
  *     enforced from both sides, because raising a risk's severity above an already-recorded
  *     residual would talk the same number down in the other direction.
@@ -50,7 +50,7 @@
  *     risk register that silently dropped the rows a caller holds no grant for would answer
  *     "no outstanding exceptions" when there are three, and a reader would draw exactly the
  *     wrong conclusion from the absence. A redacted ref carries `redacted: true` and `id: null`
- *     so no client can link to the hidden item (rule PM1a) — a real id with a 'Restricted'
+ *     so no client can link to the hidden item (rule X4b) — a real id with a 'Restricted'
  *     label still hands it everything it needs to render the link, and it will.
  *   - WRITES are gated with `assertCanWrite` on the risk's anchor, which answers 404 for an
  *     item the caller may not read (rule X3 — never 403, which would confirm it exists) and
@@ -743,9 +743,12 @@ function parseDate(value: unknown, label: string): Date | null {
 /**
  * An FMEA score: a whole number from 1 to 10.
  *
- * Checked here as a 400 as well as by `Risk_severity_range` and friends, because a CHECK
- * violation has no Prisma error code of its own and surfaces through `errorMiddleware` as a
- * 500 — a server fault reported for what is a plain bad request, naming no field.
+ * In this build THIS CHECK IS THE WHOLE RULE. The schema is applied with `prisma db push`,
+ * which carries no CHECK constraint, so there is no `Risk_severity_range` behind it: removing
+ * this does not downgrade a 400 into a 500, it stores a severity of 40. (The hosted edition
+ * does have the CHECKs and keeps this check anyway, because a CHECK violation has no Prisma
+ * error code of its own and surfaces through `errorMiddleware` as a 500 — a server fault
+ * reported for what is a plain bad request, naming no field.)
  */
 function parseScore(value: unknown, label: string): number {
   const n = Number(value);
@@ -816,11 +819,12 @@ async function lockRiskScoring(tx: Prisma.TransactionClient): Promise<void> {
  * single most common way these registers become fiction: the row still says 10 in the column
  * nobody reads and 3 in the one everybody does.
  *
- * THERE IS NO DATABASE CHECK FOR THIS, and there cannot be one. `RiskMitigation_residual_range`
- * bounds each residual to 1-10, which is a column-local rule; this one compares a child row
- * against its parent, which a CHECK cannot see. So this function is the rule's ONLY enforcement
- * point in the entire system — which makes it more important than a rule the database also
- * guards, not less. If it is removed or bypassed, nothing else refuses.
+ * THERE IS NO DATABASE CHECK FOR THIS, and there could not be one even where CHECKs exist: it
+ * compares a child row against its parent, which a CHECK cannot see. (A column-local 1-10 bound
+ * is a different rule, held by `parseScore` above — and in this build by nothing else.) So this
+ * function is the rule's ONLY enforcement point in the entire system — which makes it more
+ * important than a rule the database also guards, not less. If it is removed or bypassed,
+ * nothing else refuses.
  *
  * 409, not 400: the value is a well-formed score in range. What is refused is the business rule,
  * and the sentence says what to do instead — a worse-or-better EFFECT is a different failure

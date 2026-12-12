@@ -92,7 +92,7 @@ function isExpired(iso: string | null): boolean {
 
 /**
  * The evidence document, or the fact that there is one and this caller may not read it
- * (rule PM1a / X4). A redacted ref carries `id: null`, so narrow on `redacted` BEFORE reading
+ * (rule X4b). A redacted ref carries `id: null`, so narrow on `redacted` BEFORE reading
  * anything else and render a tag — never a link, never a dash, and never drop the fact that
  * evidence exists.
  */
