@@ -281,7 +281,7 @@ describe('the reason is required', () => {
    * copy that only ever holds the most recent recall. This test is what makes the trail the
    * actual record rather than a claim in a comment.
    *
-   * Polled, for the reason `audit-redaction.test.ts` sets out: the row is written from
+   * Polled, and the reason is stated here rather than cited: the row is written from
    * `res.on('finish')`, and `flushAuditWrites` only waits for writes already registered, so a
    * single read passes or fails on timing.
    */

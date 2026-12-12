@@ -65,7 +65,9 @@ signal that moves it.
   Released revisions are immutable, enforced server-side.
 - **Multi-level eBOM** — find numbers, quantities, units, reference designators, notes,
   rendered as an indented product-structure tree. Cycle prevention, where-used lookup,
-  and children resolving to the latest released revision that is in force.
+  and children resolving to the latest released revision that is in force — or, once the
+  parent is released, to the exact child revision it was released with, which does not move
+  afterwards.
 - **Consolidated BOM** — the same structure as one row per distinct part instead of an
   indented tree: the quantity the whole product takes, how many times the part appears, the
   shallowest level it appears at, and which assemblies it sits under. A build quantity
@@ -612,9 +614,13 @@ database in `turboplm-pgdata`.
   registration grants Engineer-level write access to anyone.
 - **Serve over HTTPS.** Session cookies are automatically marked `secure` when
   `PUBLIC_URL` is an `https://` URL.
-- **Access control is role-based, not per-object.** Any signed-in user can read every
-  part, BOM and change in the instance; roles only gate writes. Do not give a read-only
-  account to someone who should not see all of the data.
+- **Reading is open by default; restrict individual items to narrow it.** Any signed-in
+  user can read every part, BOM and change that carries no access grant, and for engineering
+  data roles only gate writes (the admin and access-group screens are ADMIN-only to read). Per-item grants can lock a single part, document, ECN, project or build unit
+  down to named users or groups, but they are opt-in: an item with no grant stays readable
+  by everyone the role rules already allow, and a global ADMIN always passes. So a
+  read-only account limits what someone can change, not what they can see — grant the
+  items that matter, or do not give them an account.
 - **Set `WEBHOOK_BLOCK_PRIVATE_HOSTS=true`** if the instance is reachable from the
   internet, so webhook targets can't be used to probe your internal network.
 - **Back up both volumes** — the Postgres data and the uploads (documents and CAD files

@@ -2341,8 +2341,9 @@ blocker 1, which refused the recall if any released or obsolete parent held one.
 `GET /revisions/:id/release-record.csv` for the download. The CSV is quoted and
 formula-neutralised exactly as the BOM exports in `routes/bom.ts` are — a record carries
 user-written part numbers and signature comments straight into cells, so neutralisation is not
-optional here either. This edition has no shared CSV helper, so the route carries its own
-`csvField`/`sendCsv`; what must not drift between the copies is the rule, not the code.
+optional here either. The CSV goes through the shared writer in `lib/csv.ts`
+(`csvRow`/`sendCsv`), which is where the neutralisation lives precisely so that it is not
+re-derived per route — a copy that forgot it would turn an export into the attack.
 
 What it answers is "what was this revision when it was released", and every field is a fact of
 that moment: the part and revision, `releasedAt`, the releaser (RM1, absent where the revision
@@ -2378,3 +2379,69 @@ make about a revision released before it could freeze anything.
 Reads go through the existing revision read helper, so a revision the caller cannot read is a
 404, and part numbers inside the record follow X4: a restricted child keeps its row and loses
 its name. A printable export is not a side channel around item-level access.
+
+## PN — Pinning a BOM line to a child revision at release (`BomLine.childRevisionId`)
+
+A released assembly's structure used to change retroactively. `BomLine` stored only
+`childPartId`, and every read resolved the child to "latest RELEASED, else latest" at READ
+time — so releasing rev C of a child in June silently changed what an assembly released in
+March said it contained. The record of what was released was rewritten by later work, with
+nothing logged, in a product whose whole pitch is change control.
+
+### PN1 — The column
+- `BomLine.childRevisionId`, **nullable**. Null while the parent is unreleased, which is
+  correct: a draft BOM should follow its children so an engineer can see the effect of a
+  child's change before committing to it. Set at release.
+- `onDelete: Restrict` — a pinned revision is a historical fact, and deleting it would erase
+  what a released assembly contained.
+
+### PN2 — The resolution rule
+`resolveDisplayRevision(revisions, pinnedRevisionId?, now?)` is the single chokepoint all
+fifteen call sites go through. Twelve of them pass the line's pin. Where a pin is
+set it **wins outright** — over a newer released revision of the child, and over the pinned
+revision having since been made OBSOLETE. A released assembly contains what it contained; a
+later revision of a child is a different assembly, not a correction to this one. An obsoleted
+pin is returned as-is rather than re-resolved: the BOM shows the pinned revision carrying its
+OBSOLETE lifecycle, and it is the release record (RM5) — not the BOM — that says a line is
+pinned at all. A pin naming a revision not
+present in the loaded list returns **null**, not a fallback: quietly showing a different
+revision than was released is the exact defect being fixed, and a null is visible where a
+wrong revision is not.
+
+Three call sites deliberately resolve WITHOUT a pin, for two different reasons, and the
+difference matters to anyone adding a sixteenth. `pinChildRevisions` has a line in hand but
+nothing to pass: its query filters to `childRevisionId: null`, so every row it loads is by
+construction unpinned — it is deciding what to pin. The other two have no line at all: the
+by-part root in `routes/compliance.ts`, and `routes/analytics.ts`, which resolves a revision
+for a PART in the abstract — there is no single answer to "which revision is this part pinned
+to" across every assembly that uses it. So the test for a new call site is not "do I have a
+line", it is "do I have a line whose pin could be set".
+
+### PN3 — Writing the pins
+`pinChildRevisions(tx, parentRevisionId)` runs inside the same transaction as the lifecycle
+write, from **every** release path — the direct transition (`routes/parts.ts`), the ECN one
+(`routes/ecns.ts`) and the cascade (`routes/releaseCascade.ts`). If only one pinned, whether
+an assembly stayed put would depend on which button somebody pressed. It only ever fills a
+null: re-pointing an already-pinned line would be the same silent rewrite arriving by another
+route. Revising a released parent produces an **unpinned** new revision, so the draft follows
+its children again.
+
+**One exception that matters:** recalling a release (RM4) CLEARS that revision's own pins.
+(`routes/replace.ts` also writes a null, but only for lines on an IN_WORK parent, which cannot
+carry a pin — so it clears nothing reachable through the API.)
+That is not a re-point — it restores the null a draft is supposed to have, and it is sound
+because the premise of the rule is gone: once the revision is not released, there is no
+released assembly for the pins to be the record of. Leaving them would freeze a draft BOM
+against its children, so the engineer fixing the mistake would edit a structure that had
+silently stopped following the parts in it. Re-releasing re-pins from scratch.
+
+### PN4 — Revisions released before pinning existed
+**There is no backfill, and that is deliberate.** A revision released before this column
+existed has null pins on every line, so it keeps the pre-pinning behaviour: its children
+resolve to latest-RELEASED-and-in-force, by RM2's rules, and its structure can still drift. Guessing the pins instead —
+writing today's answer, or the latest release as of the parent's `releasedAt` — would put a
+fabricated historical claim in the database with a column's authority behind it, and an
+assembly released in March whose child was revised in June did not contain June's revision.
+An unpinned line keeps behaviour it has always had; a wrongly pinned one is a lie. Pins
+appear from the first release after upgrading, and the release record (RM5) flags every
+unpinned line individually and counts them in a note rather than hiding them.
