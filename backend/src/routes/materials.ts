@@ -13,6 +13,7 @@ import { Request, Router } from 'express';
 import { Lifecycle, MaterialClass, MaterialForm, PartCategory, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
+import { csvField } from '../lib/csv';
 import { requireAuth } from '../middleware/auth';
 import { escapeLike } from '../lib/plm';
 import { Explosion, explodeBom } from '../lib/bomExplode';
@@ -697,12 +698,6 @@ async function buildRequirements(
       ? round6(costed.reduce((sum, m) => sum + (m.estimatedCost ?? 0), 0))
       : null,
   };
-}
-
-/** Formula neutralization matching bom.ts: a cell starting with = + - @ becomes text. */
-function csvField(value: string): string {
-  const neutralized = /^[=+\-@\t]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(neutralized) ? `"${neutralized.replace(/"/g, '""')}"` : neutralized;
 }
 
 router.get(
