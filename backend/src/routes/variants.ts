@@ -569,7 +569,7 @@ router.post(
 
     for (const line of lines) {
       const hidden = !visible.has(line.childPart.id);
-      const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions);
+      const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions, line.childRevisionId);
       const dto: VariantBomLineDto = {
         lineId: line.id,
         findNumber: line.findNumber,

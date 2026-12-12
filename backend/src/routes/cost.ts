@@ -117,7 +117,7 @@ async function buildCostLevel(
     // exactly as an unpriced part does. Skipping it would produce a smaller number that still
     // looks authoritative; its unit cost is its own data and is withheld with its identity.
     const hidden = !visible.has(line.childPartId);
-    const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions);
+    const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions, line.childRevisionId);
     const cycle = !hidden && ancestorPartIds.has(line.childPartId);
     let children: CostRollupNodeDto[] = [];
     if (!hidden && !cycle && resolved && depth < MAX_DEPTH) {

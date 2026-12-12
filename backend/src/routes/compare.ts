@@ -126,7 +126,7 @@ async function buildOneSided(
   const nodes: CompareNodeDto[] = [];
   for (const line of lines) {
     const hidden = !visible.has(line.childPartId);
-    const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions);
+    const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions, line.childRevisionId);
     const cycle = !hidden && ancestors.has(line.childPartId);
     counts[status] += 1;
     let children: CompareNodeDto[] = [];
@@ -173,7 +173,7 @@ async function buildCompareLevel(
   for (const leftLine of leftLines) {
     const hidden = !visible.has(leftLine.childPartId);
     const rightLine = rightByPart.get(leftLine.childPartId);
-    const leftResolved = hidden ? null : resolveDisplayRevision(leftLine.childPart.revisions);
+    const leftResolved = hidden ? null : resolveDisplayRevision(leftLine.childPart.revisions, leftLine.childRevisionId);
     const cycle = !hidden && ancestors.has(leftLine.childPartId);
 
     if (!rightLine) {
@@ -206,7 +206,7 @@ async function buildCompareLevel(
     }
 
     rightByPart.delete(leftLine.childPartId);
-    const rightResolved = hidden ? null : resolveDisplayRevision(rightLine.childPart.revisions);
+    const rightResolved = hidden ? null : resolveDisplayRevision(rightLine.childPart.revisions, rightLine.childRevisionId);
 
     const changedFields: string[] = [];
     if (leftLine.quantity !== rightLine.quantity) changedFields.push('quantity');
@@ -254,7 +254,7 @@ async function buildCompareLevel(
   // Remaining right lines are ADDED.
   for (const rightLine of rightByPart.values()) {
     const hidden = !visible.has(rightLine.childPartId);
-    const rightResolved = hidden ? null : resolveDisplayRevision(rightLine.childPart.revisions);
+    const rightResolved = hidden ? null : resolveDisplayRevision(rightLine.childPart.revisions, rightLine.childRevisionId);
     const cycle = !hidden && ancestors.has(rightLine.childPartId);
     counts.ADDED += 1;
     let children: CompareNodeDto[] = [];

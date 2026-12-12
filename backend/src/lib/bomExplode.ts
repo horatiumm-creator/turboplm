@@ -126,6 +126,8 @@ export async function explodeBom(revisionId: number): Promise<Explosion> {
       orderBy: { findNumber: 'asc' },
       select: {
         quantity: true,
+        // The pin, so a released parent explodes the children it was released with.
+        childRevisionId: true,
         childPart: {
           select: {
             id: true,
@@ -161,7 +163,7 @@ export async function explodeBom(revisionId: number): Promise<Explosion> {
       under.add(parentPartId);
       parents.set(child.id, under);
 
-      const resolved = resolveDisplayRevision(child.revisions);
+      const resolved = resolveDisplayRevision(child.revisions, line.childRevisionId);
       if (!resolved || seen.has(resolved.id)) continue;
       await walk(resolved.id, contribution, depth + 1, new Set([...seen, resolved.id]), child.id);
     }

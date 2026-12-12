@@ -220,7 +220,7 @@ function toAlternateDetail(
 function toBomLineDetail(line: LineWithChild, visible: ReadonlySet<number>): BomLineDetail {
   const hidden = !visible.has(line.childPartId);
   // A hidden child's revision state is part of what is hidden.
-  const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions);
+  const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions, line.childRevisionId);
   return {
     id: line.id,
     findNumber: line.findNumber,
@@ -470,7 +470,7 @@ async function buildTreeLevel(
     // its BOM, and even an all-redacted subtree leaks its shape. `unreleased` is forced to
     // false because the flag drives a warning banner, and for a child whose state the caller
     // may not know, no signal is the only honest signal.
-    const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions);
+    const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions, line.childRevisionId);
     const cycle = !hidden && ancestorPartIds.has(line.childPartId);
     let children: BomTreeNode[] = [];
     if (!hidden && !cycle && resolved && depth < MAX_TREE_DEPTH) {
@@ -968,10 +968,12 @@ async function expandStepLevel(
     }
 
     // The resolved-revision rule is not re-derived here: `resolveDisplayRevision` is the
-    // same helper the flat BOM read and the tree walk use — latest RELEASED, and failing
-    // that the latest revision of any state. An exporter that quietly picked a different
-    // revision than the screen shows would be the worst kind of wrong.
-    const resolved = resolveDisplayRevision(child.revisions);
+    // same helper the flat BOM read and the tree walk use, passed the same line pin — the
+    // line's pinned revision where one is set (PN2), else the latest RELEASED one that is in
+    // force, else the latest revision of any state. An exporter that quietly picked a
+    // different revision than the screen shows would be the worst kind of wrong, and worse
+    // here than on screen: the file leaves the building and the supplier cannot see the swap.
+    const resolved = resolveDisplayRevision(child.revisions, line.childRevisionId);
     if (!resolved) {
       // A part with no revision at all has nothing to hang a PRODUCT_DEFINITION on, and
       // inventing one would put a revision in the file that does not exist. Dropping the

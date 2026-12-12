@@ -275,7 +275,7 @@ async function buildSnapshotLevel(
 
   const nodes: SnapshotNode[] = [];
   for (const line of lines) {
-    const resolved = resolveDisplayRevision(line.childPart.revisions);
+    const resolved = resolveDisplayRevision(line.childPart.revisions, line.childRevisionId);
     const cycle = ancestorPartIds.has(line.childPartId);
     let children: SnapshotNode[] = [];
     if (!cycle && resolved && depth < MAX_DEPTH) {
