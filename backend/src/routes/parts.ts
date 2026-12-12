@@ -34,6 +34,22 @@ interface UserRefDto {
   name: string;
 }
 
+/**
+ * A user ref with a contact address. Wider than `UserRefDto` and used for the RELEASER alone:
+ * a release is read about months later by somebody who needs to go and ask why it was made,
+ * and in a company with two people called Chen a bare display name reaches neither of them.
+ */
+interface UserContactDto extends UserRefDto {
+  email: string;
+}
+
+/** The target of a part's replacement pointer — what a "use this instead" link needs. */
+interface PartLinkDto {
+  id: number;
+  partNumber: string;
+  name: string;
+}
+
 interface RevisionRefDto {
   id: number;
   revision: string;
@@ -54,6 +70,17 @@ interface PartSummaryDto extends PartRefDto {
   createdBy: UserRefDto;
   latestRevision: RevisionRefDto | null;
   revisionCount: number;
+  /**
+   * Where to go instead. On the SUMMARY and not only the detail payload, because the screen
+   * that most needs it is a list: a search that turns up four obsolete parts is useless unless
+   * it also says what replaced each one.
+   *
+   * REDACTED rather than omitted when the replacement is restricted (rule X4). "Superseded, by
+   * something you cannot see" still tells the reader to stop using this part, which a silent
+   * null does not — it reads as "still current".
+   */
+  supersededByPart: PartLinkDto | typeof REDACTED | null;
+  supersessionNote: string | null;
 }
 
 interface RevisionSummaryDto {
@@ -63,7 +90,10 @@ interface RevisionSummaryDto {
   changeNote: string | null;
   createdAt: string;
   releasedAt: string | null;
+  /** When it takes effect, where that is not the moment it was released. */
+  effectiveFrom: string | null;
   createdBy: UserRefDto;
+  releasedBy: UserContactDto | null;
 }
 
 interface AttributeDefDto {
@@ -97,7 +127,9 @@ interface RevisionDetailDto {
   changeNote: string | null;
   createdAt: string;
   releasedAt: string | null;
+  effectiveFrom: string | null;
   createdBy: UserRefDto;
+  releasedBy: UserContactDto | null;
   part: PartRefDto;
   bomLineCount: number;
   hasProcessPlan: boolean;
@@ -181,9 +213,13 @@ async function fetchPartDetail(id: number) {
     where: { id },
     include: {
       createdBy: { select: { id: true, name: true } },
+      supersededByPart: { select: { id: true, partNumber: true, name: true } },
       revisions: {
         orderBy: { id: 'desc' },
-        include: { createdBy: { select: { id: true, name: true } } },
+        include: {
+          createdBy: { select: { id: true, name: true } },
+          releasedBy: { select: { id: true, name: true, email: true } },
+        },
       },
       attributeValues: { select: { attributeDefId: true, value: true } },
     },
@@ -201,6 +237,7 @@ async function fetchRevisionDetail(id: number, user: AclUser) {
     where: { id },
     include: {
       createdBy: { select: { id: true, name: true } },
+      releasedBy: { select: { id: true, name: true, email: true } },
       part: true,
       // Counts every line on this revision's BOM, including lines whose child part is
       // restricted. That is deliberate: the BOM itself returns those lines as redacted nodes
@@ -237,9 +274,39 @@ type PartSummaryRow = {
   createdBy: { id: number; name: string };
   /** Must be ordered newest first (highest id first). */
   revisions: { id: number; revision: string; lifecycle: Lifecycle }[];
+  supersessionNote: string | null;
+  /*
+   * Both the id and the relation, and neither optional. The id is what the visibility question
+   * is asked about, and a row type that let a query bring the relation without the id (or the
+   * other way round) would render "not superseded" for a part that is.
+   */
+  supersededByPartId: number | null;
+  supersededByPart: { id: number; partNumber: string; name: string } | null;
 };
 
-function toPartSummary(part: PartSummaryRow): PartSummaryDto {
+/**
+ * The subset of these parts' replacement targets the caller may see, in ONE query.
+ *
+ * A replacement is another part, and a part can be restricted (rule X1), so the pointer has to
+ * be labelled before it is rendered. Asked once for the whole page rather than per row:
+ * `assertCanRead` would be a query per part AND it throws, where this must only label (rule
+ * X4). `visibleIds` short-circuits an empty list, so a page with nothing superseded — the
+ * common case — costs no query at all.
+ */
+async function visibleSupersessionTargets(
+  parts: { supersededByPartId: number | null }[],
+  user: AclUser
+): Promise<Set<number>> {
+  const ids = parts.map((p) => p.supersededByPartId).filter((id): id is number => id !== null);
+  return visibleIds('PART', ids, user);
+}
+
+/**
+ * The visibility set is a REQUIRED argument rather than something this mapper looks up for
+ * itself: a signature a caller could forget would quietly publish a restricted part's number
+ * from every list that happens to contain a superseded part.
+ */
+function toPartSummary(part: PartSummaryRow, visibleTargets: Set<number>): PartSummaryDto {
   const latest = part.revisions.length > 0 ? part.revisions[0] : null;
   return {
     id: part.id,
@@ -254,6 +321,22 @@ function toPartSummary(part: PartSummaryRow): PartSummaryDto {
       ? { id: latest.id, revision: latest.revision, lifecycle: latest.lifecycle }
       : null,
     revisionCount: part.revisions.length,
+    supersededByPart: part.supersededByPart
+      ? visibleTargets.has(part.supersededByPart.id)
+        ? {
+            id: part.supersededByPart.id,
+            partNumber: part.supersededByPart.partNumber,
+            name: part.supersededByPart.name,
+          }
+        : { ...REDACTED }
+      : null,
+    /*
+     * Not redacted with the pointer. The note is free text written on THIS part by somebody who
+     * could already write it, like `description` beside it — it is not an identity this handler
+     * derived from a restricted row, and blanking a part's own field on another part's grants
+     * would hide the one sentence explaining a part the reader can see.
+     */
+    supersessionNote: part.supersessionNote,
   };
 }
 
@@ -270,14 +353,17 @@ function parseAttributeOptions(def: { type: AttributeType; options: string | nul
   }
 }
 
-async function toPartDetail(part: PartDetailRow): Promise<PartDetailDto> {
-  const defs = await prisma.attributeDef.findMany({
-    where: { category: part.category },
-    orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
-  });
+async function toPartDetail(part: PartDetailRow, user: AclUser): Promise<PartDetailDto> {
+  const [defs, visibleTargets] = await Promise.all([
+    prisma.attributeDef.findMany({
+      where: { category: part.category },
+      orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
+    }),
+    visibleSupersessionTargets([part], user),
+  ]);
   const valueByDefId = new Map(part.attributeValues.map((v) => [v.attributeDefId, v.value]));
   return {
-    ...toPartSummary(part),
+    ...toPartSummary(part, visibleTargets),
     revisions: part.revisions.map((rev) => ({
       id: rev.id,
       revision: rev.revision,
@@ -285,7 +371,11 @@ async function toPartDetail(part: PartDetailRow): Promise<PartDetailDto> {
       changeNote: rev.changeNote,
       createdAt: rev.createdAt.toISOString(),
       releasedAt: rev.releasedAt ? rev.releasedAt.toISOString() : null,
+      effectiveFrom: rev.effectiveFrom ? rev.effectiveFrom.toISOString() : null,
       createdBy: { id: rev.createdBy.id, name: rev.createdBy.name },
+      releasedBy: rev.releasedBy
+        ? { id: rev.releasedBy.id, name: rev.releasedBy.name, email: rev.releasedBy.email }
+        : null,
     })),
     unitCost: part.unitCost,
     attributes: defs.map((def) => ({
@@ -315,7 +405,11 @@ function toRevisionDetail(rev: RevisionDetailRow): RevisionDetailDto {
     changeNote: rev.changeNote,
     createdAt: rev.createdAt.toISOString(),
     releasedAt: rev.releasedAt ? rev.releasedAt.toISOString() : null,
+    effectiveFrom: rev.effectiveFrom ? rev.effectiveFrom.toISOString() : null,
     createdBy: { id: rev.createdBy.id, name: rev.createdBy.name },
+    releasedBy: rev.releasedBy
+      ? { id: rev.releasedBy.id, name: rev.releasedBy.name, email: rev.releasedBy.email }
+      : null,
     part: {
       id: rev.part.id,
       partNumber: rev.part.partNumber,
@@ -410,6 +504,34 @@ function parsePositiveInt(value: unknown, label: string, fallback: number): numb
   return n;
 }
 
+/** Returns null for absent or null; 400 when present and not a parseable ISO date. */
+function parseDate(value: unknown, label: string): Date | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string') throw new HttpError(400, `${label} must be an ISO date or null`);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw new HttpError(400, `${label} is not a valid date`);
+  return date;
+}
+
+/**
+ * Returns undefined when the key is absent, null when it is null, otherwise a positive int32.
+ *
+ * The three cases are kept apart because they mean three different things to a supersession
+ * pointer: leave it alone, clear it, point it somewhere.
+ */
+function optionalNullablePartId(
+  body: Record<string, unknown>,
+  field: string
+): number | null | undefined {
+  if (!(field in body)) return undefined;
+  const value = body[field];
+  if (value === null) return null;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0 || value > 2147483647) {
+    throw new HttpError(400, `${field} must be a positive whole number or null`);
+  }
+  return value;
+}
+
 /** Returns undefined when absent; null allowed; otherwise a finite number >= 0 (400). */
 function parseOptionalUnitCost(body: Record<string, unknown>): number | null | undefined {
   if (!('unitCost' in body)) return undefined;
@@ -422,6 +544,119 @@ function parseOptionalUnitCost(body: Record<string, unknown>): number | null | u
 }
 
 const PART_NUMBER_RE = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * How far the replacement chain is walked before the request gives up on it.
+ *
+ * A BACKSTOP, not the cycle check. The visited set below is what catches a loop, including one
+ * that was ALREADY in the data — written before this check existed, or by an import or a
+ * restore — because such a loop need not pass through the part being changed, and comparing
+ * each hop against that part alone would never notice `B -> C -> B`. This cap is what remains
+ * for the other case: a chain that is genuinely acyclic and absurdly long. Fifty generations of
+ * one part number is not a lineage anybody is maintaining deliberately, and walking it is one
+ * serial query per hop.
+ */
+const SUPERSESSION_MAX_HOPS = 50;
+
+/** Part numbers for a chain, with the ones the caller may not see replaced (rule X4). */
+async function namedChain(
+  chain: { id: number; partNumber: string }[],
+  user: AclUser
+): Promise<string[]> {
+  const visible = await visibleIds(
+    'PART',
+    chain.map((p) => p.id),
+    user
+  );
+  return chain.map((p) => (visible.has(p.id) ? p.partNumber : REDACTED.partNumber));
+}
+
+/**
+ * Check a replacement pointer before it is written: not the part itself, readable, terminating.
+ *
+ * CHAINS ARE THE POINT, so only a return to `part` is refused. A -> B -> C is how a lineage
+ * really evolves, and pointing at a part that is itself already obsolete is what makes the
+ * third link; refusing that would force everyone to re-point every historical part at the
+ * newest one by hand, which nobody does, so the chain would simply go unrecorded.
+ *
+ * The walk is deliberately NOT acl-filtered. A loop that passes through a part the caller
+ * cannot see is still a loop, and filtering those hops away would mean the people with the
+ * narrowest access are the only ones able to create one. Only the NAMES in the refusal are
+ * redacted.
+ */
+async function assertSupersessionTargetOk(
+  db: Prisma.TransactionClient,
+  part: { id: number; partNumber: string },
+  targetId: number,
+  user: AclUser
+): Promise<void> {
+  if (targetId === part.id) {
+    throw new HttpError(400, `Cannot supersede: ${part.partNumber} cannot replace itself`);
+  }
+  // Missing and restricted answer identically, copied from every other read of a part: which
+  // of the two it is would otherwise be an existence oracle for part ids (rule X3).
+  await assertCanRead('PART', targetId, user);
+
+  const chain: { id: number; partNumber: string }[] = [];
+  const seen = new Set<number>();
+  let cursor: number | null = targetId;
+  let overran = false;
+  let loopedAt: number | null = null;
+  while (cursor !== null) {
+    /*
+     * A hop we have already stood on. This is a loop that does NOT pass through `part` — the
+     * `hop.id === part.id` test below cannot see it — so it is a loop somebody else's write
+     * left behind. Caught here rather than by the hop cap so the refusal can name the part
+     * that repeats, instead of printing the same two numbers twenty-five times.
+     */
+    if (seen.has(cursor)) {
+      loopedAt = cursor;
+      break;
+    }
+    if (chain.length === SUPERSESSION_MAX_HOPS) {
+      overran = true;
+      break;
+    }
+    seen.add(cursor);
+    const hop: { id: number; partNumber: string; supersededByPartId: number | null } | null =
+      await db.part.findUnique({
+        where: { id: cursor },
+        select: { id: true, partNumber: true, supersededByPartId: true },
+      });
+    // Deleted from under the pointer that named it. Nothing further to check, and that dangling
+    // pointer is the other part's problem, not this request's.
+    if (!hop) break;
+    chain.push({ id: hop.id, partNumber: hop.partNumber });
+    if (hop.id === part.id) {
+      const named = await namedChain(chain, user);
+      throw new HttpError(
+        409,
+        `Cannot supersede: ${named.join(' -> ')} already leads back to ${part.partNumber} — ` +
+          'a replacement chain has to end somewhere'
+      );
+    }
+    cursor = hop.supersededByPartId;
+  }
+  if (loopedAt !== null) {
+    const named = await namedChain(chain, user);
+    const repeatAt = chain.findIndex((hop) => hop.id === loopedAt);
+    throw new HttpError(
+      409,
+      `Cannot supersede: the replacement chain from ${named[0]} already contains a loop ` +
+        `(${named.join(' -> ')} -> ${named[repeatAt]}) — untangle that chain before pointing ` +
+        'another part into it'
+    );
+  }
+  if (overran) {
+    const named = await namedChain(chain, user);
+    throw new HttpError(
+      409,
+      `Cannot supersede: the replacement chain from ${named[0]} passes through more than ` +
+        `${SUPERSESSION_MAX_HOPS} parts (${named.join(' -> ')}) — untangle that chain before ` +
+        'pointing another part into it'
+    );
+  }
+}
 
 // ---------------------------------------------------------------------------
 // GET /parts — list with filters + pagination (rule 10)
@@ -470,6 +705,13 @@ router.get(
       orderBy: { partNumber: 'asc' },
       include: {
         createdBy: { select: { id: true, name: true } },
+        /*
+         * One to-one join on an indexed foreign key, taken on the list and not deferred to the
+         * detail page: a list is where a reader decides which part to use, so "this one is
+         * obsolete, use that one instead" has to be legible without opening every row. There
+         * is nothing here to bound — a part has at most one replacement.
+         */
+        supersededByPart: { select: { id: true, partNumber: true, name: true } },
         revisions: {
           select: { id: true, revision: true, lifecycle: true },
           orderBy: { id: 'desc' },
@@ -483,7 +725,11 @@ router.get(
       : parts;
 
     const start = (page - 1) * pageSize;
-    const items = filtered.slice(start, start + pageSize).map(toPartSummary);
+    // Asked for the page that is actually returned and not for every row the filters let
+    // through: a matching part is cheap to count and only one page of them is rendered.
+    const pageRows = filtered.slice(start, start + pageSize);
+    const visibleTargets = await visibleSupersessionTargets(pageRows, user);
+    const items = pageRows.map((row) => toPartSummary(row, visibleTargets));
 
     const payload: PagedDto<PartSummaryDto> = {
       items,
@@ -567,7 +813,7 @@ router.post(
       : await createPartRecord(partNumber);
 
     const detail = await getPartDetailOrThrow(created.id);
-    res.status(201).json(await toPartDetail(detail));
+    res.status(201).json(await toPartDetail(detail, aclUser(req)));
   })
 );
 
@@ -579,9 +825,10 @@ router.get(
   '/parts/:id',
   asyncHandler(async (req, res) => {
     const id = idParam(req.params.id);
-    await assertCanRead('PART', id, aclUser(req));
+    const user = aclUser(req);
+    await assertCanRead('PART', id, user);
     const part = await getPartDetailOrThrow(id);
-    res.json(await toPartDetail(part));
+    res.json(await toPartDetail(part, user));
   })
 );
 
@@ -593,10 +840,11 @@ router.patch(
   '/parts/:id',
   asyncHandler(async (req, res) => {
     const id = idParam(req.params.id);
+    const user = aclUser(req);
     // Rule X3 — before any body validation. A 400 naming a field, or the old existence check,
     // would both confirm the part exists to a caller who may not know that. This also replaces
     // that existence check: an unreadable and a missing part both 404 here.
-    await assertCanWrite('PART', id, aclUser(req));
+    await assertCanWrite('PART', id, user);
 
     const body = requireBody(req);
 
@@ -614,7 +862,138 @@ router.patch(
     }
 
     const detail = await getPartDetailOrThrow(id);
-    res.json(await toPartDetail(detail));
+    res.json(await toPartDetail(detail, user));
+  })
+);
+
+// ---------------------------------------------------------------------------
+// PATCH /parts/:id/supersession — set, correct or clear the replacement pointer
+// ---------------------------------------------------------------------------
+
+/*
+ * Its own route, and not part of PATCH /parts/:id, for two reasons.
+ *
+ * The pointer is the one field on a part whose value has to be checked against the rest of the
+ * parts master — not itself, readable, terminating — so it carries validation that has nothing
+ * to do with editing a name.
+ *
+ * And it is routinely CORRECTED long after the obsoleting transition that first set it: the
+ * replacement gets superseded in turn, or was recorded against the wrong part number, or was
+ * not known on the day the part was retired. If `obsolete` were the only way in, fixing a
+ * pointer would mean obsoleting an already-obsolete revision, which the lifecycle refuses — so
+ * the field would be write-once in practice and wrong forever.
+ */
+router.patch(
+  '/parts/:id/supersession',
+  asyncHandler(async (req, res) => {
+    const id = idParam(req.params.id);
+    const user = aclUser(req);
+    // Rule X3 — ahead of the body, like every other part write: the refusals below quote part
+    // numbers and the shape of this part's replacement chain.
+    await assertCanWrite('PART', id, user);
+
+    const body = requireBody(req);
+    const supersededByPartId = optionalNullablePartId(body, 'supersededByPartId');
+    const noteGiven = 'supersessionNote' in body;
+    const supersessionNote = normalizeNullable(optionalNullableString(body, 'supersessionNote'));
+
+    const part = await prisma.part.findUnique({
+      where: { id },
+      select: { id: true, partNumber: true, supersededByPartId: true, supersessionNote: true },
+    });
+    if (!part) throw new HttpError(404, 'Part not found');
+
+    /*
+     * Editing only the note is legitimate — the replacement is right and the sentence
+     * explaining it is not — but only where there is a pointer for it to annotate. The
+     * invariant `obsolete` sets up (never a note without a replacement) has to hold however
+     * the two fields are reached, or the part ends up saying "replaced, see note" with the
+     * replacement recorded nowhere.
+     */
+    const pointerAfter =
+      supersededByPartId === undefined ? part.supersededByPartId : supersededByPartId;
+    if (noteGiven && supersessionNote !== null && pointerAfter === null) {
+      throw new HttpError(400, 'supersessionNote requires supersededByPartId');
+    }
+
+    if (supersededByPartId !== undefined || noteGiven) {
+      if (supersededByPartId !== undefined && supersededByPartId !== null) {
+        await assertSupersessionTargetOk(prisma, part, supersededByPartId, user);
+      }
+
+      const data: Prisma.PartUncheckedUpdateInput = {};
+      if (supersededByPartId !== undefined) data.supersededByPartId = supersededByPartId;
+      if (noteGiven) data.supersessionNote = supersessionNote;
+      /*
+       * The note follows the pointer it annotates, exactly as it does on the obsoleting
+       * transition. A note explains ONE replacement: moved to a different part, or cleared,
+       * without a new sentence supplied, the old sentence describes something that is no
+       * longer the replacement — and a confidently wrong "why" is worse than none. A
+       * mis-aimed re-point is reconstructed from the audit trail, which records the body of
+       * every request that moved the pointer.
+       */
+      const pointerMoved =
+        supersededByPartId !== undefined && supersededByPartId !== part.supersededByPartId;
+      if (pointerMoved && !noteGiven) data.supersessionNote = null;
+
+      await prisma.part.update({ where: { id }, data });
+    }
+
+    const detail = await getPartDetailOrThrow(id);
+    res.json(await toPartDetail(detail, user));
+  })
+);
+
+// ---------------------------------------------------------------------------
+// PATCH /revisions/:id/effective-from — move or clear a phase-in date (rule RM2)
+// ---------------------------------------------------------------------------
+
+/*
+ * Why this is a route of its own rather than a field on PATCH /revisions/:id.
+ *
+ * That route is gated to IN_WORK by the edit gate (rule 1), which is right for everything it
+ * carries: a released revision's content must not change. An effective date is the one thing
+ * about a release that is a PLAN rather than content, and plans slip. Without this route a
+ * date set at release could never be moved, and the only ways out would be a recall — refused
+ * the moment anything pins or was built to the revision (RM4) — or a whole new revision for a
+ * change nobody made to the design. So the lifecycle gate here is the opposite of the usual
+ * one: the revision must BE released.
+ *
+ * What moving the date does and does not touch: BOM lines already pinned at release keep their
+ * pins, because a pin records what the assembly contained and that did not change (PN3).
+ * Resolutions computed from now on follow the new date, which is the entire point.
+ */
+router.patch(
+  '/revisions/:id/effective-from',
+  asyncHandler(async (req, res) => {
+    const id = idParam(req.params.id);
+    const user = aclUser(req);
+    // Rule X3 — access before the body, like every other revision write.
+    await writableRevisionOrThrow(id, user);
+
+    const body = requireBody(req);
+    if (!('effectiveFrom' in body)) {
+      throw new HttpError(400, 'effectiveFrom is required (an ISO date, or null to clear it)');
+    }
+    const effectiveFrom = parseDate(body.effectiveFrom, 'effectiveFrom');
+
+    const revision = await prisma.partRevision.findUnique({
+      where: { id },
+      select: { id: true, revision: true, lifecycle: true, effectiveFrom: true },
+    });
+    if (!revision) throw new HttpError(404, 'Revision not found');
+    if (revision.lifecycle !== Lifecycle.RELEASED) {
+      throw new HttpError(
+        409,
+        `Revision ${revision.revision} is ${revision.lifecycle} — an effective date applies ` +
+          'only to a released revision (set one when releasing, with the approve transition)'
+      );
+    }
+
+    await prisma.partRevision.update({ where: { id }, data: { effectiveFrom } });
+
+    const detail = await getRevisionDetailOrThrow(id, user);
+    res.json(toRevisionDetail(detail));
   })
 );
 
@@ -847,13 +1226,27 @@ router.patch(
 // POST /revisions/:id/transition — lifecycle state machine
 // ---------------------------------------------------------------------------
 
-type TransitionAction = 'submit' | 'approve' | 'reject' | 'obsolete';
+type TransitionAction = 'submit' | 'approve' | 'reject' | 'obsolete' | 'recall';
+
+/** How much recall reason text is kept. Long enough for an explanation, short of an essay. */
+const RECALL_REASON_MAX_LENGTH = 2000;
 
 const TRANSITIONS: Record<TransitionAction, { from: Lifecycle; to: Lifecycle }> = {
   submit: { from: Lifecycle.IN_WORK, to: Lifecycle.IN_REVIEW },
   approve: { from: Lifecycle.IN_REVIEW, to: Lifecycle.RELEASED },
   reject: { from: Lifecycle.IN_REVIEW, to: Lifecycle.IN_WORK },
   obsolete: { from: Lifecycle.RELEASED, to: Lifecycle.OBSOLETE },
+  /*
+   * A release taken back, for a release that should not have happened — the wrong revision
+   * approved, a drawing that was not the one reviewed.
+   *
+   * Back to IN_WORK rather than forward into a new revision, because nothing about the design
+   * changed: a corrective revision would leave the mistaken release standing as a released
+   * revision forever, and every where-used and compare view would treat it as a real step in
+   * the part's history. The cost of allowing it is that a release can be un-made, so the guards
+   * in the handler are the feature, not an afterthought.
+   */
+  recall: { from: Lifecycle.RELEASED, to: Lifecycle.IN_WORK },
 };
 
 router.post(
@@ -861,6 +1254,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const id = idParam(req.params.id);
     const user = aclUser(req);
+    const userId = currentUserId(req);
     // Rule X3 — ahead of the action parse: every refusal below quotes the revision's state.
     await writableRevisionOrThrow(id, user);
 
@@ -868,9 +1262,55 @@ router.post(
 
     const action = body.action;
     if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(TRANSITIONS, action)) {
-      throw new HttpError(400, 'Unknown action (expected submit, approve, reject or obsolete)');
+      throw new HttpError(
+        400,
+        'Unknown action (expected submit, approve, reject, obsolete or recall)'
+      );
     }
     const transition = TRANSITIONS[action as TransitionAction];
+
+    /*
+     * The action's own arguments are parsed here, before the state gates below: a body that
+     * cannot be read is the caller's mistake whatever state the revision happens to be in.
+     *
+     * PHASE-IN. `effectiveFrom` is the date the release takes effect in production, when that
+     * is not the moment of release. A past or present date is accepted without comment —
+     * backdating is how a release that happened on paper last Tuesday gets recorded correctly,
+     * and refusing it would only push people into releasing with today's date and no record
+     * that it is wrong. Absent means in force immediately.
+     */
+    const effectiveFrom =
+      action === 'approve' ? parseDate(body.effectiveFrom, 'effectiveFrom') : null;
+
+    let supersededByPartId: number | null | undefined;
+    let supersessionNote: string | null = null;
+    if (action === 'obsolete') {
+      supersededByPartId = optionalNullablePartId(body, 'supersededByPartId');
+      supersessionNote = normalizeNullable(optionalNullableString(body, 'supersessionNote'));
+      // A note with no replacement to annotate is not a partial record, it is a lost one: the
+      // part would read "replaced, see note" with the replacement itself written down nowhere.
+      const replacementGiven = supersededByPartId !== undefined && supersededByPartId !== null;
+      if (supersessionNote !== null && !replacementGiven) {
+        throw new HttpError(400, 'supersessionNote requires supersededByPartId');
+      }
+    }
+
+    if (action === 'recall') {
+      /*
+       * A reason is required, and then deliberately NOT stored on the revision.
+       *
+       * middleware/audit.ts writes the sanitized request body into an audit row for every 2xx
+       * non-GET request, so `reason` is already recorded against the acting user and the
+       * moment, which is what anyone asking "why was this release withdrawn" needs. A
+       * `recallReason` column would be a second copy that can only ever hold the MOST RECENT
+       * recall, so the second recall of a revision would overwrite the explanation of the
+       * first. Do not add one.
+       */
+      const reason = requiredString(body, 'reason');
+      if (reason.length > RECALL_REASON_MAX_LENGTH) {
+        throw new HttpError(400, `reason must be at most ${RECALL_REASON_MAX_LENGTH} characters`);
+      }
+    }
 
     const revision = await prisma.partRevision.findUnique({
       where: { id },
@@ -959,13 +1399,155 @@ router.post(
         }
       }
 
+      if (action === 'recall') {
+        /*
+         * EVERY guard is evaluated and the refusal names ALL of them.
+         *
+         * A recall that is blocked is almost never blocked for a single reason — a revision
+         * frozen into a released assembly has usually been built and baselined as well — and
+         * refusing one reason at a time turns clearing a recall into a guessing game played
+         * one request at a time against production data, with a release left standing in the
+         * meantime.
+         *
+         * What every one of these has in common: something OUTSIDE this revision has already
+         * taken the release as settled fact. A recall rewrites the revision; it cannot rewrite
+         * the assembly that contains it or the unit somebody shipped.
+         */
+        const [frozenInto, builtUnits, baselines, actionedEcnItems, laterRevisions] =
+          await Promise.all([
+            // Pinned into an assembly that is itself released or retired. The pin IS the
+            // record of what that assembly contains (rule PN3), so taking this revision back
+            // to IN_WORK would leave a released assembly pointing at in-work content.
+            tx.bomLine.findMany({
+              where: {
+                childRevisionId: id,
+                parentRevision: { lifecycle: { in: [Lifecycle.RELEASED, Lifecycle.OBSOLETE] } },
+              },
+              select: {
+                parentRevision: {
+                  select: { revision: true, part: { select: { id: true, partNumber: true } } },
+                },
+              },
+            }),
+            // Physically built. Only the count: a BuildUnit is an access-controlled item of
+            // its own, and the guard must fire for units the caller cannot read without
+            // naming them (rule X4).
+            tx.buildUnit.count({ where: { partRevisionId: id } }),
+            // Captured in a baseline. A baseline is somebody's "this is what we agreed", taken
+            // against a revision that was released; un-releasing it underneath makes the
+            // baseline cite a draft.
+            tx.baseline.findMany({ where: { partRevisionId: id }, select: { name: true } }),
+            /*
+             * The outcome of a change order that has already been actioned. APPROVED is
+             * listed as well as RELEASED even though the rule E7 gate above normally refuses
+             * any transition on a revision an APPROVED ECN governs: this must not depend on
+             * that gate's exact status list staying the same, because the failure mode is a
+             * silently recalled ECN outcome rather than an error.
+             */
+            tx.ecnItem.findMany({
+              where: {
+                toRevisionId: id,
+                ecn: { status: { in: [EcnStatus.APPROVED, EcnStatus.RELEASED] } },
+              },
+              select: { ecn: { select: { id: true, ecnNumber: true } } },
+            }),
+            // A newer release of the same part has already taken over. Recalling the release
+            // it replaced is incoherent: the shop floor moved on, and the revision this would
+            // reopen is not the one anybody is building.
+            tx.partRevision.findMany({
+              where: {
+                partId: revision.partId,
+                id: { gt: id },
+                lifecycle: { in: [Lifecycle.RELEASED, Lifecycle.OBSOLETE] },
+              },
+              select: { revision: true, lifecycle: true },
+              orderBy: { id: 'asc' },
+            }),
+          ]);
+
+        const blockers: string[] = [];
+
+        if (frozenInto.length > 0) {
+          // Same reasoning as the release gate above: the guard fires for a restricted parent
+          // either way, but naming it would leak a part number through an error message.
+          const visible = await visibleIds(
+            'PART',
+            frozenInto.map((line) => line.parentRevision.part.id),
+            user
+          );
+          const named = [
+            ...new Set(
+              frozenInto.map((line) =>
+                visible.has(line.parentRevision.part.id)
+                  ? `${line.parentRevision.part.partNumber} rev ${line.parentRevision.revision}`
+                  : REDACTED.partNumber
+              )
+            ),
+          ].sort();
+          blockers.push(`it is pinned into assemblies that were released: ${named.join(', ')}`);
+        }
+
+        if (builtUnits > 0) {
+          blockers.push(
+            builtUnits === 1
+              ? '1 build unit was built to it'
+              : `${builtUnits} build units were built to it`
+          );
+        }
+
+        if (baselines.length > 0) {
+          const named = baselines.map((b) => b.name).sort();
+          blockers.push(`it is captured by baselines: ${named.join(', ')}`);
+        }
+
+        if (actionedEcnItems.length > 0) {
+          const visibleEcnIds = await visibleIds(
+            'ECN',
+            actionedEcnItems.map((item) => item.ecn.id),
+            user
+          );
+          const named = [
+            ...new Set(
+              actionedEcnItems.map((item) =>
+                visibleEcnIds.has(item.ecn.id) ? item.ecn.ecnNumber : 'a restricted ECN'
+              )
+            ),
+          ].sort();
+          blockers.push(`it is the outcome of actioned change orders: ${named.join(', ')}`);
+        }
+
+        if (laterRevisions.length > 0) {
+          const named = laterRevisions.map((r) => `${r.revision} (${r.lifecycle})`);
+          blockers.push(`a later revision has already been released: ${named.join(', ')}`);
+        }
+
+        if (blockers.length > 0) {
+          throw new HttpError(
+            409,
+            `Cannot recall revision ${revision.revision}: ${blockers.join('; ')}`
+          );
+        }
+      }
+
       // Conditional write: only transition from the expected state, so two
       // concurrent conflicting transitions can't both win.
       const result = await tx.partRevision.updateMany({
         where: { id, lifecycle: transition.from },
         data: {
           lifecycle: transition.to,
-          ...(action === 'approve' ? { releasedAt: new Date() } : {}),
+          ...(action === 'approve'
+            ? { releasedAt: new Date(), releasedById: userId, effectiveFrom }
+            : {}),
+          /*
+           * A recalled revision is not a released revision, so its release metadata is not
+           * merely stale — it is false. Left in place, the part reads as in-work and released
+           * at once, a release record could still be printed for a release that was taken
+           * back, and a future `effectiveFrom` would quietly bring the withdrawn release into
+           * force on its own.
+           */
+          ...(action === 'recall'
+            ? { releasedAt: null, releasedById: null, effectiveFrom: null }
+            : {}),
         },
       });
       if (result.count === 0) {
@@ -986,6 +1568,61 @@ router.post(
         await pinChildRevisions(tx, id);
       }
 
+      /*
+       * Unpin this revision's OWN BOM lines — the one place in the system where a pin is taken
+       * back, and a deliberate exception to rule PN3's "it only ever fills a null".
+       *
+       * PN3 refuses to re-point a pin because a pin is the record of what a RELEASED assembly
+       * contained, and re-pointing it rewrites history. A recalled revision is not released:
+       * there is no released structure left for these pins to be the record of, so nothing is
+       * being rewritten. Keeping them would be the actual damage — the BOM of an IN_WORK
+       * revision would stay frozen against children that are free to move, and because
+       * `pinChildRevisions` only fills nulls, re-releasing it later would re-pin nothing and
+       * ship the structure from the release that was withdrawn.
+       *
+       * Inside the same transaction as the lifecycle write, for the mirror of the reason the
+       * pinning is: an IN_WORK revision that kept its pins is indistinguishable from a
+       * released one that lost its lifecycle.
+       */
+      if (action === 'recall') {
+        await tx.bomLine.updateMany({
+          where: { parentRevisionId: id },
+          data: { childRevisionId: null },
+        });
+      }
+
+      /*
+       * The forward pointer, recorded as the part is retired.
+       *
+       * It lands on the PART, not on the revision, because "what do I buy instead" is a
+       * question about the part — obsoleting revision A while revision B is released replaces
+       * nothing, and the revision list already says so. In the SAME transaction as the
+       * lifecycle change: an obsolete part without its pointer is precisely the dead end this
+       * exists to remove, and a pointer written by a second request is one that gets lost
+       * when that request never arrives.
+       *
+       * Checked here rather than at parse time because the cycle walk has to see the state the
+       * transaction is committing, not the state it started from.
+       */
+      if (action === 'obsolete' && supersededByPartId !== undefined) {
+        if (supersededByPartId !== null) {
+          await assertSupersessionTargetOk(
+            tx,
+            { id: revision.partId, partNumber: revision.part.partNumber },
+            supersededByPartId,
+            user
+          );
+        }
+        await tx.part.update({
+          where: { id: revision.partId },
+          data: {
+            supersededByPartId,
+            // The note annotates the pointer, so an explicit clear takes it along.
+            supersessionNote: supersededByPartId === null ? null : supersessionNote,
+          },
+        });
+      }
+
       // Rule I2 — queue outbound webhooks inside the transaction, so deliveries
       // only exist once the release actually commits.
       if (action === 'approve') {
@@ -998,6 +1635,23 @@ router.post(
         };
         await emitEvent(tx, 'revision.released', payload);
         await emitEvent(tx, 'part.released', payload);
+      }
+
+      /*
+       * And the matching withdrawal. Only 'revision.recalled' is emitted, with no
+       * 'part.recalled' counterpart: 'part.released' fires alongside a release because the
+       * part itself became orderable, and a recall does not necessarily reverse that — an
+       * earlier revision may still be released and in force. Saying the part was recalled
+       * would be a stronger claim than the data supports.
+       */
+      if (action === 'recall') {
+        await emitEvent(tx, 'revision.recalled', {
+          partId: revision.partId,
+          partNumber: revision.part.partNumber,
+          revisionId: revision.id,
+          revision: revision.revision,
+          lifecycle: Lifecycle.IN_WORK,
+        });
       }
     });
 

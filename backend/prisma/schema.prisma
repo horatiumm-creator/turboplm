@@ -125,7 +125,8 @@ model User {
   role             Role                   @default(ENGINEER)
   createdAt        DateTime               @default(now())
   createdParts     Part[]
-  createdRevisions PartRevision[]
+  createdRevisions PartRevision[]         @relation("PartRevisionCreatedBy")
+  releasedRevisions PartRevision[]        @relation("PartRevisionReleasedBy")
   createdEcns      Ecn[]                  @relation("EcnCreatedBy")
   approvedEcns     Ecn[]                  @relation("EcnApprovedBy")
   ecnReviews       EcnReview[]
@@ -214,6 +215,20 @@ model Part {
   unitCost           Float?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
+  /// The part that replaces this one once it is obsolete — the forward pointer that makes an
+  /// obsolete part actionable instead of a dead end. Set when the part's last released
+  /// revision is obsoleted, and readable from every screen that shows the part.
+  ///
+  /// A SELF-relation on Part rather than a column on PartRevision: superseding is a property
+  /// of the part. Obsoleting revision A while revision B is released replaces nothing — B is
+  /// the replacement, and the revision list already says so.
+  ///
+  /// Chains are allowed (A -> B -> C) because that is how a part lineage really evolves, but
+  /// CYCLES are refused in the route, by a visited set with a hop cap behind it.
+  supersededByPartId Int?
+  supersededByPart   Part?                @relation("PartSupersession", fields: [supersededByPartId], references: [id])
+  supersedes         Part[]               @relation("PartSupersession")
+  supersessionNote   String?
   revisions          PartRevision[]
   usedIn             BomLine[]
   operationMaterials OperationMaterial[]
@@ -239,6 +254,10 @@ model Part {
   compliances  PartCompliance[]
   waivers      Waiver[]
   risks                Risk[]
+
+  /// "What did this part replace?" is the reverse lookup, and it runs on the part page of every
+  /// replacement part. Postgres does not index a foreign key for you.
+  @@index([supersededByPartId])
 }
 
 model PartRevision {
@@ -249,9 +268,25 @@ model PartRevision {
   lifecycle       Lifecycle        @default(IN_WORK)
   changeNote      String?
   createdById     Int
-  createdBy       User             @relation(fields: [createdById], references: [id])
+  createdBy       User             @relation("PartRevisionCreatedBy", fields: [createdById], references: [id])
   createdAt       DateTime         @default(now())
   releasedAt      DateTime?
+  /// WHO released it. `releasedAt` has always recorded the moment and never the person, so
+  /// "who put this into production" was answerable only from the audit log — a table pruned on
+  /// a different schedule from the revisions it describes. A release record that cannot name a
+  /// releaser is not a record. Nullable because every revision released before this column
+  /// existed genuinely has no answer, and inventing one would be worse.
+  releasedById    Int?
+  releasedBy      User?            @relation("PartRevisionReleasedBy", fields: [releasedById], references: [id])
+  /// The date this revision takes effect in production, when that is NOT the moment it was
+  /// released. Null means "in force as soon as it is released", which is the behaviour every
+  /// revision had before this column.
+  ///
+  /// A RELEASED revision whose `effectiveFrom` is still in the future is deliberately NOT the
+  /// revision `resolveDisplayRevision` picks: the shop floor must keep building the previous
+  /// one until the date arrives. That is the whole point of phasing a change in, and it is why
+  /// this is a real column rather than a note in `changeNote`.
+  effectiveFrom   DateTime?
   bomLines        BomLine[]
   processPlan     ProcessPlan?
   ecnItemFrom     EcnItem[]        @relation("EcnItemFrom")

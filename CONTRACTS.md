@@ -697,6 +697,11 @@ emitEvent, signPayload, dispatchPendingWebhooks). Routers `integration.ts`, `erp
 - Event emission (call `emitEvent(tx, ...)` inside the existing transactions):
   `revision.released` + `part.released` when a revision reaches RELEASED (both the
   direct approve transition in parts.ts AND the ECN atomic release in ecns.ts);
+  `revision.recalled` when a release is withdrawn (RM4) — emitted because
+  `revision.released` is, since a subscriber that acted on the release has the revision
+  live in a system this one cannot reach; **no** `part.recalled` counterpart, because an
+  earlier revision of the part may still be released and in force, so claiming the part
+  was recalled would outrun the data;
   `ecn.submitted` / `ecn.approved` / `ecn.released` in the ECN transition;
   `ecr.raised` on ECR create; `document.created` on document create.
   Payload data: compact, ids + numbers + names (e.g. {partId, partNumber, revisionId,
@@ -2016,9 +2021,11 @@ holds nothing yet and picks the change up the moment it is released, so a narrow
 silently omits every draft product — which, on a change being assessed BEFORE release, is most
 of them.
 
-A BOM child resolves to its latest released revision at read time (rule 5) and this build
-keeps no per-line revision pin, so there is no "assemblies holding the old revision" figure to
-report and the brief must not imply one. It answers the broad question only.
+A BOM child resolves to its latest effective released revision at read time (rule 5, and RM2
+for the phase-in part), and this walk deliberately asks about the PART rather than narrowing
+its first hop to the lines pinned to the exact revision (`BomLine.childRevisionId`), so there
+is no "assemblies holding the old revision" figure in the brief and it must not imply one. It
+answers the broad question only.
 
 ### CB3 — Numbers that stop a release are never samples
 `builtUnits` is capped at 25 per item and says so in `notes` when it truncates, but
@@ -2035,3 +2042,339 @@ Rule X4 applies with its direction mattering more than usual: a brief that silen
 restricted product would report a change as **safe when it is not**, which is the one error
 this screen must not make. So they are counted in `redactedProducts` and never named, and the
 bulk check is `visibleIds` from `lib/acl.ts` (rule X2) rather than a query per product.
+
+## Release management
+
+Four facts a release never recorded: who performed it, when it takes effect if that is not
+today, what replaces the part once the release is retired, and what to do when the release was
+a mistake. Each gap was filled from somewhere else — the audit log for the releaser, a
+`changeNote` for a phase-in date, nothing at all for the other two — and every one of those
+substitutes is a copy that drifts from the revision it describes.
+
+New columns, all in `backend/prisma/schema.prisma`: `PartRevision.releasedById` (relation
+`PartRevisionReleasedBy`), `PartRevision.effectiveFrom`, `Part.supersededByPartId`
+(self-relation `PartSupersession`, back-relation `supersedes`) and `Part.supersessionNote`.
+`PartRevision.createdBy` is now the named relation `PartRevisionCreatedBy` — Prisma requires
+both sides of two relations between the same pair of models to be named; nothing about how it
+is queried changes. This edition applies the schema with `prisma db push` and keeps no
+migrations directory, so the four columns arrive as a schema edit and a push.
+
+| Method/Path | Body → Response |
+|---|---|
+| POST /revisions/:id/transition | `{action:'recall', reason}` → RevisionDetail (rule RM4) |
+| PATCH /revisions/:id/effective-from | `{effectiveFrom}` → RevisionDetail (rule RM2) |
+| PATCH /parts/:id/supersession | `{supersededByPartId, supersessionNote?}` → the part (rule RM3) |
+| GET /revisions/:id/release-record | → ReleaseRecord (rule RM5) |
+| GET /revisions/:id/release-record.csv | → `text/csv` (rule RM5) |
+
+### RM1 — Who released it
+`releasedAt` has always recorded the moment and never the person, so "who put this into
+production" was answerable only from the audit trail — a table pruned on a different schedule
+from the revisions it describes, and one that answers with a request rather than with the
+revision. A release record that cannot name a releaser is not a record.
+
+`releasedById` is written in the **same write** as `lifecycle: RELEASED` and `releasedAt`, by
+**all three** release paths:
+
+- `routes/parts.ts` — the direct transition, `{action:'approve'}`.
+- `routes/ecns.ts` — the ECN release, which moves every item's `toRevision` in one
+  `updateMany`. One releaser for the whole set is correct: one person pressed release on the
+  change order.
+- `routes/releaseCascade.ts` — one conditional update per step of the dependency-order
+  release. That route never submits a revision and never signs one, because both are decisions
+  with a person's name on them — but it does release, and the person who ran it is who
+  released every revision in it.
+
+All three, for the same reason `pinChildRevisions` (`lib/plm.ts`) is called from all three: a
+field one path writes and another leaves null produces a record whose meaning depends on which
+button somebody pressed, and nobody discovers that until they are comparing two revisions that
+should match. A null would then mean two different things — not recorded, or released through
+the other route.
+
+**Nullable**, with one meaning only: the revision was released before the column existed.
+Those revisions genuinely have no answer, and backfilling the audit trail's actor into them
+would be inventing one with a database column's authority behind it. The release record (RM5)
+prints the absence rather than a name.
+
+This is not the author and not the approver. `createdById` is who raised the revision; the
+`ElectronicSignature` rows say who approved it and what their signature meant (S2);
+`releasedById` says who performed the transition. A signed-off revision released by somebody
+else is normal and the three fields must stay able to disagree.
+
+### RM2 — Phase-in: a release that takes effect later
+`PartRevision.effectiveFrom`, nullable. Null means "in force as soon as it is released", which
+is the behaviour every revision had before the column. A date means the revision is released —
+approved, signed, frozen, final — and the shop floor keeps building the previous one until that
+date arrives. That is what phasing a change in *is*, and it is why this is a column rather than
+a sentence in `changeNote`: a note cannot be asked "which revision do I build today".
+
+`lib/plm.ts`:
+
+```ts
+resolveDisplayRevision<T extends Pick<PartRevision, 'id' | 'lifecycle' | 'effectiveFrom'>>(
+  revisions: T[], pinnedRevisionId?: number | null, now: Date = new Date()): T | null
+```
+
+Still the single chokepoint every call site goes through — the BOM tree and its exports, the
+compare, the cost and material roll-ups, compliance, baselines, variants and analytics all
+resolve a child through this one function. The rule, in order:
+
+1. Empty list → `null`.
+2. A pin → the revision with that id, else `null`. **Unchanged, including for a pinned
+   revision that is not yet effective.** A pin is `BomLine.childRevisionId`, written at release
+   to name one specific revision deliberately, and a date cannot overrule a decision that was
+   already made about this line.
+3. Otherwise, among `lifecycle === RELEASED`, those that are **effective** — `effectiveFrom`
+   is null, or `effectiveFrom <= now` — greatest id.
+4. If there are released revisions but none effective yet → the released ones, greatest id.
+5. Otherwise → all revisions, greatest id.
+
+Rules 3 and 4 are the whole feature, and they are deliberately asymmetric:
+
+- A future-dated release **with an earlier effective release behind it is not shown.** The
+  previous revision stays the answer until the date arrives — the shop floor keeps building
+  what it is meant to be building, and the drawing on the bench does not change the day
+  somebody approves next quarter's change.
+- A future-dated release with **nothing behind it is shown anyway.** The alternative is step 5
+  with a RELEASED revision sitting in the list — a part that reads as having no revision at
+  all, or worse, as having only a draft. "Not in force yet" is a state this product can
+  describe; "this part has no revision" is a lie.
+
+`now` is a parameter with a default so the boundary is testable at a fixed instant. Note what
+it does NOT currently do: no caller threads one clock through a whole response, so each call
+defaults to its own `new Date()`. A BOM tree resolving hundreds of lines could in principle
+place a child on one side of a cut-in and off it on another within a single response, if the
+cut-in instant fell between two of those calls. The window is sub-millisecond and the dates are
+day-grained, so this is theoretical rather than reachable — but the parameter is the hook that
+would fix it, and the fix is to capture `const now = new Date()` once per request and pass it
+down, not to compare dates differently.
+
+**`effectiveFrom` is REQUIRED in the `Pick`.** Not a convenience: a caller that forgets to
+select it would hand in an object whose `effectiveFrom` is `undefined`, which compares as
+"effective" and silently shows a revision that is not in force. Requiring it turns that into a
+compile error at the call site. Any new caller that cannot select it has to say so explicitly,
+which is a decision somebody makes rather than one a `select` omits.
+
+**Where the value comes from.** Two writes, and no others:
+
+- `POST /revisions/:id/transition {action:'approve', effectiveFrom?}` — set it at the moment of
+  release. Absent or null means in force immediately. A date in the **past** is accepted and
+  simply means "in force now": backdating a release is a legitimate record-keeping act, and
+  refusing it would only push people into recording the wrong date or none.
+- `PATCH /revisions/:id/effective-from {effectiveFrom}` — move it or clear it afterwards,
+  **only while the revision is RELEASED** (409 quoting the lifecycle otherwise). This is a route
+  of its own because `PATCH /revisions/:id` is gated to IN_WORK by the edit gate (rule 1),
+  which is right for a released revision's *content* and wrong for this: an effective date is a
+  plan, and plans slip. Without it a date set at release could never be moved, and the only
+  ways out would be a recall — refused the moment anything pins or was built to the revision
+  (RM4) — or a whole new revision for a change nobody made to the design. The move is a
+  mutating call, so `middleware/audit.ts` records it against the revision with the actor, the
+  path and the new date: "who moved this cut-in date, and when" is exactly the question a
+  mis-typed one gets opened for. What the trail here cannot answer is what the date was
+  *before* — this edition logs the request body and keeps no previous-value column — so the
+  history reads as a sequence of values rather than as before-and-after pairs.
+
+Moving the date does not touch pins already written: a pin records what an assembly contained
+and that did not change. Resolutions computed from then on follow the new date, which is the
+point.
+
+Recall clears `effectiveFrom` (RM4): a withdrawn release has no cut-in date.
+
+### RM3 — Supersession: an obsolete part as a signpost, not a dead end
+`Part.supersededByPartId` and `Part.supersessionNote`. An obsolete part answered "do not use
+this" and nothing else; the question actually being asked is "what do I buy instead", and the
+answer lived in somebody's head, in a spreadsheet, or in a `changeNote` on a revision nobody
+reading the part screen was looking at.
+
+**On `Part`, not on `PartRevision`, and that is the substantive decision.** Obsoleting revision
+A while revision B is released replaces nothing — B is the replacement, and the revision list
+already says so. Superseding is what happens when the *part number* stops being the thing to
+buy, which is a property of the part. A revision-level column would be filled in on every
+routine retirement, where it means nothing, and the one case it exists for would be lost among
+them.
+
+Written from two places:
+
+- The obsolete transition, `POST /revisions/:id/transition {action:'obsolete'}`, may carry
+  `supersededByPartId` and `supersessionNote`, so the signpost is written in the same
+  transaction as the retirement. An obsolete part with no forward pointer is the dead end this
+  rule exists to remove, and a second call that somebody might make later is how it stays one.
+- `PATCH /parts/:id/supersession {supersededByPartId, supersessionNote?}` — because the
+  replacement is often chosen after the part was retired, and because a wrong pointer has to be
+  correctable. `supersededByPartId: null` clears it.
+
+**Chains are allowed**, A → B → C, because that is how a lineage really evolves and rewriting
+A's pointer to C every time C appears would destroy the record of what replaced what.
+Following the chain to its end is the reader's job.
+
+**Cycles are refused.** Self-reference first — a part superseded by itself is refused naming
+the part, before any walk. Then the chain is walked forward from the proposed replacement: if
+it reaches the part being changed, the write is refused naming the hop that closes the loop. A
+cycle makes "what do I buy instead" non-terminating, and the screens that follow the pointer
+would loop rather than refuse.
+
+**A visited set catches every loop, and a 50-hop cap backstops it.** Two guards, and which one
+does what matters. Comparing each hop against the part being changed — the paragraph above —
+only sees a loop that passes THROUGH that part. A cycle already sitting in the column need not:
+`B -> C -> B`, left by a restore, a hand-run SQL fix, a catalog import or a future bulk edit,
+closes without ever touching the part someone is now re-pointing. So the walk carries a visited
+set, and a hop it has already stood on **refuses** the write naming the part that repeats — the
+same reason the where-used walk in `lib/whereUsed.ts` bounds itself with `MAX_TREE_DEPTH`
+rather than trusting that no stored cycle exists. The cap is what remains for the other case: a
+chain that is genuinely acyclic and absurdly long, where fifty generations of one part number
+is not a lineage anybody is maintaining deliberately and every hop is one serial query. Hitting
+either guard **refuses**, rather than accepting on a check that did not finish: an accept on an
+unfinished walk would persist exactly the cycle being guarded against.
+
+Access control: the part being changed goes through the writable check, and the replacement is
+looked up acl-filtered — a replacement the caller cannot read answers exactly like one that
+does not exist (404), as a BOM child part does in `routes/bom.ts`. Being unable to point at a
+hidden part is the cheap half of that rule; the expensive half would be confirming its
+existence by accepting it. Reads of the pointer follow X4: a replacement the reader cannot see
+keeps its row and loses its name, because "this part was superseded, by something you cannot
+see" is true and useful, while an empty pointer reads as "nothing replaces it".
+
+### RM4 — Recall: undoing a release that should not have happened
+`POST /revisions/:id/transition {action:'recall', reason}`, RELEASED → IN_WORK.
+
+The lifecycle had no way back. A release pressed on the wrong row, or with the wrong BOM, could
+only be followed by a *revision*: the mistake stays the released revision of record forever,
+the correction is one letter further along the alphabet, and the part's history claims two
+deliberate releases where there was one and an accident. Recall is for the mistake. OBSOLETE is
+for the end of a life that really happened. They are not alternatives, and recall is not a
+shortcut to either `reject` (IN_REVIEW → IN_WORK, a review decision) or retirement.
+
+**The reason is required and has no column.** `middleware/audit.ts` logs every successful
+mutating call with the acting user, the path, a derived entity reference and the sanitized
+request body, and `/revisions/(\d+)` already maps to entity `REVISION` — so the reason lands
+against the revision it describes, with the actor and the timestamp the trail gives everything
+else, and it appears in `GET /audit` and on the Activity page like any other recorded change.
+(It is not a redacted name: the sanitizer hides values whose names look like credentials, and
+`reason` is not one.) A column would be a strictly worse second copy — one row deep, no actor,
+nothing to compare against, and another field to keep in step.
+
+Two preconditions, then **five blockers that are all evaluated and reported together**.
+
+The preconditions refuse on their own, because neither is about the world outside the revision:
+
+1. **It must be RELEASED.** The `TRANSITIONS` entry is `from: RELEASED, to: IN_WORK`, so the
+   generic refusal quotes the state the revision is actually in (X3). What it protects: recall
+   from becoming a second, unreviewed route into IN_WORK from anywhere in the lifecycle.
+2. **A reason must be given**, non-blank, at most 2000 characters — 400 naming the field. A
+   recall with no reason is indistinguishable in the trail from the mis-click it is recording,
+   which makes the one record of the event worthless at exactly the moment somebody goes
+   looking for it.
+
+The five blockers are queried in one `Promise.all` and refused in a **single 409 that names
+every one of them**. This is not a detail: a revision frozen into a released assembly has
+usually been built and baselined as well, so refusing one reason at a time turns clearing a
+recall into a guessing game played one request at a time against production data, with the bad
+release left standing in the meantime. What all five have in common is that something OUTSIDE
+this revision has already taken the release as settled fact. A recall rewrites the revision; it
+cannot rewrite the assembly that contains it or the unit somebody shipped.
+
+1. **Nothing released may still pin it.** Any `BomLine` whose `childRevisionId` is this revision
+   and whose parent revision is `RELEASED` or `OBSOLETE`, named as `PART rev R`. The pair of
+   states is exact rather than convenient: pins are written only at release —
+   `pinChildRevisions` in `lib/plm.ts` is called from the three release paths in RM1 and
+   nowhere else — so a parent that is IN_WORK or IN_REVIEW cannot be holding one, and there is
+   no third case to handle. An OBSOLETE parent still blocks, because a pinned child that was
+   retired is a coherent historical record and a pinned child that is back IN_WORK is a record
+   of nothing: the structure a released parent froze would be edited underneath it. X4 applies:
+   the refusal fires for a parent the caller cannot read, and that parent is named `Restricted`.
+2. **Nothing may have been built to it.** `BuildUnit.partRevisionId`, as a **count and never a
+   list** — `BUILD_UNIT` is an `AclType`, so naming units would leak them through an error
+   message to someone who cannot read them (X4), and the count still has to be honest. A serial
+   or lot built to the revision is physical evidence that the release was acted on, which
+   settles the question this feature turns on: it was not a mistaken release. As-built records
+   are compared against the revision they were built to, so editing it moves the baseline out
+   from under every unit already measured against it. The route out of a bad release that
+   shipped is a new revision, an ECN and where necessary a nonconformance.
+3. **No baseline may capture it.** `Baseline.partRevisionId`, named. A baseline is somebody's
+   "this is what we agreed", taken against a revision that was released; un-releasing it
+   underneath makes the baseline cite a draft. Baseline names are **not** redacted, and that is
+   correct rather than an oversight: `Baseline` is not an `AclType` — it appears in the audit
+   trail's entity map and nowhere in `lib/acl.ts` — so there is no grant to respect.
+4. **It must not be the outcome of an actioned change order.** Any `EcnItem` with
+   `toRevisionId` on an ECN that is `APPROVED` or `RELEASED`, named, ECN visibility redacted.
+   `APPROVED` is listed even though rule E7 normally refuses any transition on a revision an
+   approved ECN governs: this guard must not depend on that gate's status list staying as it is,
+   because the failure mode would be a silently recalled ECN outcome rather than an error.
+5. **It must be the part's latest revision.** Any revision of the same part with a greater id
+   that is `RELEASED` or `OBSOLETE`, named with its state. `POST /parts/:id/revisions` refuses
+   to revise unless the latest revision is RELEASED or OBSOLETE (rule 3), so a part has at most
+   one editable revision at a time; recalling behind a newer one would produce two, with the
+   *older* one editable and the newer one descended from the version being edited. Which of
+   them the shop floor is meant to build has no answer, and the BOM compare between them stops
+   describing a change.
+
+The route's existing gates apply unchanged and are deliberately not counted among the five:
+`writableRevisionOrThrow` runs ahead of the action parse (X3), and rule E7 means a revision
+managed by an active ECN is recalled through the ECN like every other move it governs.
+
+**What the recall clears**, in the same transaction as the conditional lifecycle write:
+
+- `releasedAt` and `releasedById` → null. They describe a release that is being withdrawn; left
+  behind, they make an IN_WORK revision that claims a release date and a releaser, which is the
+  state RM1 exists to make readable.
+- `effectiveFrom` → null (RM2). A cut-in date for a withdrawn release is a date on which
+  nothing happens.
+- **The revision's own BomLine pins** — `childRevisionId` on the lines whose
+  `parentRevisionId` is this revision.
+
+That last one is a **deliberate exception to the one rule pinning has**: `pinChildRevisions`
+only ever fills a null, because re-pointing a pinned line rewrites what a released assembly
+contained. The exception is sound precisely because the premise is gone — once the revision is
+not released there is no released assembly, and the pins are the record of nothing. Leaving
+them would freeze a draft BOM against its children, so the engineer fixing the mistake would be
+editing a structure that had silently stopped following the parts in it: the opposite of why an
+unreleased parent's lines are left null in the first place, which is that a draft should follow
+its children. A revision back in IN_WORK has to behave like every other IN_WORK revision.
+Re-releasing re-pins, rebuilding the record from what the children are then rather than
+preserving what they were before the mistake.
+
+Pins on *other* revisions that point **at** this revision are not touched. Those belong to
+blocker 1, which refused the recall if any released or obsolete parent held one.
+
+### RM5 — The release record
+`GET /revisions/:id/release-record` → `ReleaseRecord`, and
+`GET /revisions/:id/release-record.csv` for the download. The CSV is quoted and
+formula-neutralised exactly as the BOM exports in `routes/bom.ts` are — a record carries
+user-written part numbers and signature comments straight into cells, so neutralisation is not
+optional here either. This edition has no shared CSV helper, so the route carries its own
+`csvField`/`sendCsv`; what must not drift between the copies is the rule, not the code.
+
+What it answers is "what was this revision when it was released", and every field is a fact of
+that moment: the part and revision, `releasedAt`, the releaser (RM1, absent where the revision
+predates the column), `effectiveFrom` (RM2), the pinned BOM, the signature records (S2, with
+the meaning, printed name, method and timestamp each one captured standalone), and the
+documents linked to the revision.
+
+**It reads the pins, never today's resolution — that is the entire point.** Each line's child
+revision comes from `BomLine.childRevisionId`. `resolveDisplayRevision` is not called here at
+all, and there is nothing for it to decide: a record that re-resolved would answer with today's
+children, so releasing rev C of a child in June would change what an assembly released in March
+says it contained. That is the exact defect pinning was added to fix, and a document headed
+"release record" is the last place it may reappear. A line whose pin is null is reported as
+unpinned, not resolved — the honest answer is that the structure was not recorded, and guessing
+it is how a fabricated historical claim gets printed and filed.
+
+**409 when the revision is not RELEASED.** A draft has no release to describe, and the refusal
+names the lifecycle it found (X3). This is also why the endpoint goes back to refusing after a
+recall (RM4): the release it described was withdrawn, and continuing to serve it would leave a
+printable record of a release the system no longer claims.
+
+**`unpinnedLineCount`** is in the response, and in the CSV, because a record with no rows has
+two completely different meanings:
+
+- the revision was released **before pinning existed**, so its lines were never frozen, or
+- the assembly genuinely **had nothing in it**.
+
+Both print as an empty table. Only the count separates "this is the structure that was
+released" from "the structure was never recorded", and a reader who cannot tell them apart
+reads the second as the first — which is a stronger claim than this product is entitled to
+make about a revision released before it could freeze anything.
+
+Reads go through the existing revision read helper, so a revision the caller cannot read is a
+404, and part numbers inside the record follow X4: a restricted child keeps its row and loses
+its name. A printable export is not a side channel around item-level access.

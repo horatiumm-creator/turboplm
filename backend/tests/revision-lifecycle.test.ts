@@ -85,7 +85,9 @@ describe('the transition machine', () => {
       action: 'teleport',
     });
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe('Unknown action (expected submit, approve, reject or obsolete)');
+    expect(res.body.error).toBe(
+      'Unknown action (expected submit, approve, reject, obsolete or recall)'
+    );
   });
 
   it('404s for a revision that does not exist', async () => {

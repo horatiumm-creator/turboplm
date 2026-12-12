@@ -434,9 +434,15 @@ router.post(
 
         // Conditional, like the single-revision path: two concurrent transitions must not
         // both win, and a revision that moved since the plan was built is not released here.
+        //
+        // `releasedById` is the acting user for the same reason `pinChildRevisions` below is
+        // called from every release path: a field one path writes and another does not
+        // produces a release record whose meaning depends on which button somebody pressed,
+        // and a cascade releases the bulk of an assembly in one go — those are exactly the
+        // revisions nobody would be able to attribute later.
         const result = await tx.partRevision.updateMany({
           where: { id: revisionId, lifecycle: Lifecycle.IN_REVIEW },
-          data: { lifecycle: Lifecycle.RELEASED, releasedAt: new Date() },
+          data: { lifecycle: Lifecycle.RELEASED, releasedAt: new Date(), releasedById: user.id },
         });
         if (result.count === 0) {
           throw new HttpError(

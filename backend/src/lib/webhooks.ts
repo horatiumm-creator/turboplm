@@ -12,6 +12,13 @@ import { prisma } from './prisma';
 export const WEBHOOK_EVENTS = [
   'part.released',
   'revision.released',
+  /*
+   * A release that was withdrawn (RM4). This exists because 'revision.released' exists: an
+   * integrator whose ERP or MES acted on that event has a revision marked live in a system
+   * this one cannot reach, and recall is the only thing that makes it not live. Leaving it
+   * unannounced would mean the one event a subscriber most needs is the one event never sent.
+   */
+  'revision.recalled',
   'ecn.submitted',
   'ecn.approved',
   'ecn.released',

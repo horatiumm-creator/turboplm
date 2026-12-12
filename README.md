@@ -65,7 +65,7 @@ signal that moves it.
   Released revisions are immutable, enforced server-side.
 - **Multi-level eBOM** — find numbers, quantities, units, reference designators, notes,
   rendered as an indented product-structure tree. Cycle prevention, where-used lookup,
-  and children resolving to their latest released revision.
+  and children resolving to the latest released revision that is in force.
 - **Consolidated BOM** — the same structure as one row per distinct part instead of an
   indented tree: the quantity the whole product takes, how many times the part appears, the
   shallowest level it appears at, and which assemblies it sits under. A build quantity
@@ -162,6 +162,42 @@ signal that moves it.
 - **Release in dependency order** — release an assembly and everything under it bottom-up
   in one transaction, all or nothing. It never submits a revision for review and never
   signs one: both are decisions with a person's name on them.
+- **Who released it** — a released revision records the person who pressed release, not only
+  the moment, and all three release paths write it: the direct transition, releasing a change
+  order, and the dependency-order cascade. It is not the author and not the approver — those
+  are kept separately and are allowed to disagree, because a revision signed off by one person
+  and released by another is normal. Revisions released before the field existed read as blank
+  rather than being backfilled from the audit log with a guess.
+- **Release with an effective date (phase-in)** — release a revision now and have it take
+  effect later, so the shop floor keeps building the previous revision until the cut-in date
+  arrives. A released revision that is not in force yet is not what a BOM resolves to — unless
+  there is nothing effective behind it, in which case it is shown anyway rather than letting
+  the part read as having no revision at all. The date can be moved or cleared afterwards while
+  the revision is released, because a plan slips; a date in the past is accepted and simply
+  means "in force now". BOM lines already frozen at release keep what they were frozen to.
+- **Recall a release** — put a mistaken release back to In Work, with a reason that is
+  required. This is for the release that should not have happened, not for a part whose life
+  really ended: that is still Obsolete. Five things refuse a recall, and they are reported
+  together rather than one 409 at a time — a released or obsolete assembly frozen to the
+  revision, a serial or lot built to it, a baseline capturing it, an approved or released
+  change order that produced it, and a newer released revision of the same part. A recall
+  clears the release date, the releaser, the effective date and the revision's own BOM
+  freeze, so the draft follows its children again. The reason lives in the audit trail and
+  nowhere else, and that trail records what was written rather than what it replaced.
+- **Release record** — what a revision *was* at the moment it was released: part and
+  revision, when, who, the effective date, the BOM as it was frozen, the signatures with their
+  meanings and methods, and the linked documents — as a screen and as CSV. It reads the frozen
+  child revisions and never re-resolves them, so revising a child next year cannot change what
+  the record says was released. Lines released before anything was frozen say so and are
+  counted, because an empty table otherwise reads as "nothing was in it" when it may mean
+  "nothing was recorded". Refused for a revision that is not released, including after a
+  recall.
+- **Supersession** — a retired part can point at the part that replaces it, with a note, so
+  "do not use this" also answers "buy this instead". It is a property of the part rather than
+  of a revision, can be set while retiring the part or corrected afterwards, and chains
+  (A → B → C) are kept rather than rewritten to the newest end. Cycles are refused, including
+  one already sitting in the data. Following a chain to its end is the reader's job — nothing
+  walks it for you, and a replacement you have no access to keeps its row and loses its name.
 - **Materials** — a material master (class, form, density, unit cost) attached to parts
   with a net quantity and a scrap factor, so a modelled volume becomes a purchasable mass.
 - **Material requirements** — gross demand rolled up across a revision's BOM

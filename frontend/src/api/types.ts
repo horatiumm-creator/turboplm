@@ -6,7 +6,15 @@ export type PartCategory =
   | 'PURCHASED'
   | 'RAW_MATERIAL'
   | 'SOFTWARE';
-export type TransitionAction = 'submit' | 'approve' | 'reject' | 'obsolete';
+/**
+ * `recall` takes a RELEASED revision back to IN_WORK, for a release that should not have
+ * happened (rule RM4). It is neither `reject` (a review decision on an IN_REVIEW revision) nor
+ * `obsolete` (the end of a life that really happened), and the server refuses it outright once
+ * anything outside the revision has taken the release as settled fact — so anything offering it
+ * must be ready to show a 409 that names SEVERAL blockers at once, deliberately reported
+ * together rather than one request at a time.
+ */
+export type TransitionAction = 'submit' | 'approve' | 'reject' | 'obsolete' | 'recall';
 
 export interface UserInfo {
   id: number;
@@ -31,6 +39,15 @@ export interface UserRef {
   name: string;
 }
 
+/**
+ * A user ref with a contact address. Wider than `UserRef` and used for the RELEASER alone: a
+ * release is read months later by somebody who needs to go and ask why it was made, and with
+ * two people called Chen on the instance a bare display name reaches neither of them.
+ */
+export interface UserContact extends UserRef {
+  email: string;
+}
+
 export interface RevisionRef {
   id: number;
   revision: string;
@@ -45,12 +62,46 @@ export interface PartRef {
   uom: string;
 }
 
+/**
+ * The target of a part's replacement pointer — what a "use this instead" link needs, and
+ * deliberately narrower than `PartRef`: the server sends no category and no uom for a part it
+ * is only naming.
+ */
+export interface PartLink {
+  id: number;
+  partNumber: string;
+  name: string;
+}
+
 export interface PartSummary extends PartRef {
   description: string | null;
   createdAt: string;
   createdBy: UserRef;
   latestRevision: RevisionRef | null;
   revisionCount: number;
+  /**
+   * Where to go instead, once this part number stops being the thing to buy (rule RM3). On the
+   * SUMMARY and not only the detail payload, because the screen that most needs it is a list: a
+   * search that turns up four obsolete parts is useless unless it also says what replaced each.
+   *
+   * THREE cases, meaning three different things — this is the distinction to get right:
+   *  - a `PartLink`: replaced by that part. Link to it.
+   *  - a `RedactedRef`: replaced, BY SOMETHING THIS CALLER CANNOT SEE (rule X4). That is still
+   *    the instruction to stop using this part, so render "Restricted" and render no link.
+   *    Reading it as "not replaced" is the one reading that is actively wrong, which is why the
+   *    server redacts the node rather than nulling the field.
+   *  - `null`: not replaced at all.
+   * Narrow on `redacted`, never on `id` — `id` is null on the redacted node, so an `id` test
+   * collapses the first two cases into the third.
+   */
+  supersededByPart: PartLink | RedactedRef | null;
+  /**
+   * Why that part replaces this one, as free text. NOT redacted along with the pointer: the
+   * note was written on THIS part by somebody who could already write it, like `description`
+   * beside it — so it can be present while `supersededByPart` is a redacted node, and blanking
+   * it would hide the one sentence explaining a part the reader can see.
+   */
+  supersessionNote: string | null;
 }
 
 export interface RevisionSummary {
@@ -60,7 +111,28 @@ export interface RevisionSummary {
   changeNote: string | null;
   createdAt: string;
   releasedAt: string | null;
+  /**
+   * When the release takes effect, where that is not the moment it was released (rule RM2).
+   * Null means in force as soon as it was released, which is how every revision behaved before
+   * the column existed.
+   *
+   * A FUTURE date means the revision is final — approved, signed, frozen — and the shop floor
+   * keeps building the previous one until that date arrives. So a RELEASED revision carrying a
+   * future date here is not necessarily the revision to build, and nothing on screen may
+   * conclude that it is: the server resolves which revision is current (`resolveDisplayRevision`),
+   * and the rule it applies is asymmetric enough that re-deriving it here would drift.
+   */
+  effectiveFrom: string | null;
   createdBy: UserRef;
+  /**
+   * Who performed the release (rule RM1). Null has exactly ONE meaning — the revision was
+   * released before the column existed — and never "released through a route that does not
+   * record it", because all three release paths write it.
+   *
+   * Not the author (`createdBy`) and not the approver (the signature records say who approved
+   * and what their signature meant). All three may legitimately name different people.
+   */
+  releasedBy: UserContact | null;
 }
 
 export interface PartDetail extends PartSummary {
@@ -77,7 +149,11 @@ export interface RevisionDetail {
   changeNote: string | null;
   createdAt: string;
   releasedAt: string | null;
+  /** The phase-in date (rule RM2) — see `RevisionSummary.effectiveFrom` for what null means. */
+  effectiveFrom: string | null;
   createdBy: UserRef;
+  /** Who released it (rule RM1) — see `RevisionSummary.releasedBy`. Cleared by a recall. */
+  releasedBy: UserContact | null;
   part: PartRef;
   bomLineCount: number;
   hasProcessPlan: boolean;
@@ -845,6 +921,18 @@ export interface DashboardStats {
   /** ECNs in DRAFT, IN_REVIEW or APPROVED. */
   openEcns: number;
   revisionsByLifecycle: Record<Lifecycle, number>;
+  /**
+   * The newest parts, as whole summaries — and that depends on something worth knowing.
+   *
+   * `/stats` assembles its own part rows (`backend/src/routes/stats.ts` has a `toPartSummary` of
+   * its own, beside the one in `routes/parts.ts`), so there are TWO serialisers for this DTO
+   * and both of them have to emit the supersession pointer. The full type here is what holds
+   * them to it: an `undefined` `supersededByPart` narrows on `redacted` exactly as `null` does,
+   * i.e. as "not replaced", which `PartSummary` documents as the one reading that is actively
+   * wrong — a part whose number has stopped being the thing to buy would read as current here
+   * instead of pointing at its replacement. Add a field to `PartSummary` and add it in BOTH
+   * places.
+   */
   recentParts: PartSummary[];
   /** 5 newest ECNs, any status. */
   recentEcns: EcnSummary[];
@@ -2181,7 +2269,18 @@ export interface ActivityActor {
 export interface ActivityEntry {
   at: string;
   kind: ActivityKind;
-  /** Null when the source records no actor at all — a release carries a date, not a person. */
+  /**
+   * Null when the source records no actor.
+   *
+   * `REVISION_RELEASED` used to be the standing example of that and no longer is: it names the
+   * releaser from the `releasedById` column rule RM1 added. A null there now has exactly ONE
+   * meaning — the revision was released before that column existed — so print the absence
+   * rather than borrowing the name off the audit entry sitting beside it, which answers a
+   * different question (who called the endpoint) and is pruned on a different schedule.
+   *
+   * A recalled revision contributes no release entry at all: recall clears `releasedAt`, so the
+   * release stops being a dated fact and the audit row for the recall is what remains.
+   */
   actor: ActivityActor | null;
   summary: string;
   link?: string;
@@ -3197,4 +3296,107 @@ export interface QualificationInput {
   scope?: string | null;
   evidenceDocumentId?: number | null;
   notes?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// RM — Release management: the release record (backend/src/routes/releaseRecord.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * One line of the as-released BOM.
+ *
+ * `pinnedRevision` is read from the line's PIN — the child revision this line was frozen to
+ * when the parent was released — and never from today's resolution. That is the entire point
+ * of the record (rule RM5): a line resolved live would make an assembly released in March
+ * report a child revision released in June, so the document headed "release record" would
+ * quietly rewrite itself as the children move on.
+ */
+export interface AsReleasedLine {
+  findNumber: number;
+  quantity: number;
+  uom: string;
+  refDesignators: string | null;
+  notes: string | null;
+  /** A restricted child keeps its row and loses its identity (rule X4) — render no link. */
+  child: PartLink | RedactedRef;
+  /** The revision the pin names: null on an unpinned line, and null on a restricted child. */
+  pinnedRevision: string | null;
+  /**
+   * True when the line carries no pin at all.
+   *
+   * Read THIS rather than `pinnedRevision === null`, which is also null for a restricted child.
+   * A withheld revision and a missing pin are different facts, and conflating them reports a
+   * release somebody simply cannot fully see as a release that was never frozen.
+   */
+  unpinned: boolean;
+}
+
+/** A document linked to the revision, as the record names it. */
+export interface ReleaseRecordDocumentRef {
+  id: number;
+  docNumber: string;
+  title: string;
+  category: DocumentCategory;
+}
+
+/**
+ * GET /revisions/:id/release-record — what the revision WAS at the moment it was released
+ * (rule RM5). Every field is a fact of that moment, not of today.
+ *
+ * 409 unless the revision is RELEASED. A draft has no release to describe, and after a recall
+ * (rule RM4) the endpoint deliberately goes back to refusing: the release it described was
+ * withdrawn, and a printable record of it would be read as current.
+ */
+export interface ReleaseRecord {
+  part: PartLink & { uom: string };
+  revision: {
+    id: number;
+    revision: string;
+    lifecycle: Lifecycle;
+    changeNote: string | null;
+    releasedAt: string | null;
+    effectiveFrom: string | null;
+  };
+  /**
+   * Null on a revision released before the releaser was recorded (rule RM1). Print the absence
+   * — the record says so in `notes` — rather than substituting the author or the approver.
+   */
+  releasedBy: UserContact | null;
+  /** Who raised the revision. Carries an email here, unlike `RevisionSummary.createdBy`. */
+  createdBy: UserContact;
+  bom: AsReleasedLine[];
+  /**
+   * How many BOM lines carry no pin. It is in the payload — and in the CSV — because an empty
+   * or sparse table has two completely different meanings: the revision was released before
+   * pinning existed, or the assembly genuinely had nothing in it. Only this count separates
+   * "this is the structure that was released" from "the structure was never recorded", so a
+   * screen that drops it lets a reader take the second for the first.
+   */
+  unpinnedLineCount: number;
+  signatures: {
+    complete: boolean;
+    /** Every signature ever executed against this revision, voided ones included. */
+    executed: ElectronicSignature[];
+    /** Active requirements with no valid signature. */
+    outstanding: SignatureMeaning[];
+  };
+  documents: ReleaseRecordDocumentRef[];
+  /** Documents on this revision the caller may not open: counted, never named (rule X4). */
+  restrictedDocumentCount: number;
+  /**
+   * The change order this revision was RELEASED through. Three cases: named, redacted, or
+   * `null` — and null means it was released directly, which is a fact about the release rather
+   * than a gap in the record.
+   *
+   * The redacted node carries `ecnNumber` ONLY — no `partNumber` or `name`, unlike the shared
+   * `RedactedEcnRef` — because the server builds this one as a literal instead of spreading the
+   * REDACTED constant. Mirrored as the wire actually looks, so nothing reads a field that is
+   * not sent. It also carries no `status`: an ECN's state is real data about a hidden item.
+   */
+  ecn:
+    | { id: number; ecnNumber: string }
+    | { redacted: true; id: null; ecnNumber: 'Restricted' }
+    | null;
+  /** What this record could not state completely. Always render it. */
+  notes: string[];
 }

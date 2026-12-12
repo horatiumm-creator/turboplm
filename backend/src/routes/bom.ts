@@ -2,6 +2,7 @@ import { Request, Router } from 'express';
 import { Lifecycle, PartCategory, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { HttpError, asyncHandler, idParam } from '../lib/errors';
+import { csvField } from '../lib/csv';
 import { requireAuth } from '../middleware/auth';
 import { generatePartNumber, resolveDisplayRevision } from '../lib/plm';
 import type { CadAssemblyNode } from '../lib/cad';
@@ -164,7 +165,7 @@ async function readableRevisionOrThrow(revisionId: number, user: AclUser) {
 const lineInclude = {
   childPart: {
     include: {
-      revisions: { select: { id: true, revision: true, lifecycle: true } },
+      revisions: { select: { id: true, revision: true, lifecycle: true, effectiveFrom: true } },
     },
   },
   alternates: {
@@ -525,16 +526,6 @@ const CSV_HEADER =
   'Level,Find,Part Number,Part Name,Category,Revision,Lifecycle,Quantity,UoM,RefDes,Notes,Effective From,Effective To';
 
 /**
- * RFC 4180 quoting plus formula neutralization: cells starting with = + - @ or tab
- * are prefixed with a single quote so spreadsheet apps treat them as text
- * (CSV-injection mitigation; numeric columns never start with those characters).
- */
-function csvField(value: string): string {
-  const neutralized = /^[=+\-@\t]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(neutralized) ? `"${neutralized.replace(/"/g, '""')}"` : neutralized;
-}
-
-/**
  * Depth-first flatten of the BOM tree into CSV rows with a 1-based Level column.
  *
  * A redacted node exports as `Restricted` with an empty category — the tree has already
@@ -847,7 +838,14 @@ const stepLineInclude = {
       category: true,
       updatedAt: true,
       revisions: {
-        select: { id: true, revision: true, lifecycle: true, changeNote: true, createdAt: true },
+        select: {
+          id: true,
+          revision: true,
+          lifecycle: true,
+          changeNote: true,
+          createdAt: true,
+          effectiveFrom: true,
+        },
       },
     },
   },

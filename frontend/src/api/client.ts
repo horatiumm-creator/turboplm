@@ -188,6 +188,7 @@ import type {
   SupplierQualifications,
   QualificationInput,
   QualificationItem,
+  ReleaseRecord,
 } from './types';
 
 export class ApiError extends Error {
@@ -289,14 +290,112 @@ export const updatePart = (
 ) => request<PartDetail>(`/parts/${id}`, { method: 'PATCH', json: patch });
 export const deletePart = (id: number) => request<void>(`/parts/${id}`, { method: 'DELETE' });
 
+/**
+ * Set, correct or clear a part's replacement pointer — "what do I buy instead" (rule RM3).
+ *
+ * Its own route rather than a field on `updatePart`, because the pointer is the one field on a
+ * part whose value is checked against the rest of the parts master: not itself (400), readable
+ * (404 for a replacement this caller cannot see, exactly as a part that does not exist answers),
+ * and terminating (409 naming the hop that would close a loop, or the 50-hop cap). It is also
+ * routinely CORRECTED long after the retirement that first set it, where re-obsoleting an
+ * already-obsolete revision is not available.
+ *
+ * `supersededByPartId: null` clears the pointer. Either field may be sent on its own — but
+ * MOVING the pointer without supplying a new note CLEARS the note, because a note explains ONE
+ * replacement and a confidently wrong "why" is worse than none. Send both to keep a note.
+ */
+export const setPartSupersession = (
+  id: number,
+  patch: { supersededByPartId?: number | null; supersessionNote?: string | null }
+) => request<PartDetail>(`/parts/${id}/supersession`, { method: 'PATCH', json: patch });
+
 // ---- revisions ----
 export const createRevision = (partId: number) =>
   request<RevisionDetail>(`/parts/${partId}/revisions`, { method: 'POST' });
 export const getRevision = (id: number) => request<RevisionDetail>(`/revisions/${id}`);
 export const updateRevision = (id: number, patch: { changeNote?: string | null }) =>
   request<RevisionDetail>(`/revisions/${id}`, { method: 'PATCH', json: patch });
-export const transitionRevision = (id: number, action: TransitionAction) =>
-  request<RevisionDetail>(`/revisions/${id}/transition`, { method: 'POST', json: { action } });
+/**
+ * Every option here is read by exactly ONE action and ignored by the rest:
+ *
+ *  - `reason` — 'recall', where the server REQUIRES it: non-blank and at most 2000 characters,
+ *    400 otherwise. It is stored in no column on purpose. The audit middleware records the
+ *    request body of every successful mutation, so the explanation lands against the revision
+ *    with the actor and the timestamp, and appears in the audit list; a column could only ever
+ *    hold the MOST RECENT recall, so a second recall would overwrite the explanation of the
+ *    first (rule RM4).
+ *  - `effectiveFrom` — 'approve'. Absent or null means in force the moment it is released; a
+ *    date in the PAST is accepted and simply means "in force now", because backdating a
+ *    release is a legitimate record-keeping act (rule RM2). An unparseable date is a 400.
+ *  - `supersededByPartId` / `supersessionNote` — 'obsolete'. Both are written onto the
+ *    revision's PARENT PART, so the signpost is recorded in the same transaction as the
+ *    retirement (rule RM3). A note with no pointer to annotate is a 400.
+ *
+ * Each field is spread in only when it was supplied, so an absent one stays out of the body
+ * altogether: the server distinguishes `null` (clear it / in force immediately) from absent
+ * (leave it alone), and that distinction is the caller's to make here.
+ */
+export const transitionRevision = (
+  id: number,
+  action: TransitionAction,
+  opts?: {
+    reason?: string;
+    effectiveFrom?: string | null;
+    supersededByPartId?: number | null;
+    supersessionNote?: string | null;
+  }
+) =>
+  request<RevisionDetail>(`/revisions/${id}/transition`, {
+    method: 'POST',
+    json: {
+      action,
+      ...(opts?.reason !== undefined ? { reason: opts.reason } : {}),
+      ...(opts?.effectiveFrom !== undefined ? { effectiveFrom: opts.effectiveFrom } : {}),
+      ...(opts?.supersededByPartId !== undefined
+        ? { supersededByPartId: opts.supersededByPartId }
+        : {}),
+      ...(opts?.supersessionNote !== undefined
+        ? { supersessionNote: opts.supersessionNote }
+        : {}),
+    },
+  });
+
+/**
+ * Move or clear a released revision's phase-in date (rule RM2). `null` clears it, which means
+ * "in force now".
+ *
+ * Separate from `updateRevision` because that route is gated to IN_WORK, which is right for a
+ * released revision's CONTENT and wrong for this: an effective date is a plan, and plans slip.
+ * So the gate here is the opposite one — the revision must BE released, and anything else is a
+ * 409 quoting the lifecycle it found. Without this route a date typed at release could never be
+ * moved except by a recall (refused the moment anything pins or was built to the revision) or a
+ * whole new revision for a change nobody made to the design.
+ *
+ * Pins already written are untouched: a pin records what an assembly contained, and moving a
+ * date does not change that. Resolutions computed from now on follow the new date.
+ */
+export const setRevisionEffectiveFrom = (id: number, effectiveFrom: string | null) =>
+  request<RevisionDetail>(`/revisions/${id}/effective-from`, {
+    method: 'PATCH',
+    json: { effectiveFrom },
+  });
+
+/**
+ * What the revision WAS when it was released (rule RM5): the releaser, the effective date, the
+ * pinned BOM, the signature records and the linked documents.
+ *
+ * 409 unless the revision is RELEASED — a draft has no release to describe, and a recalled
+ * revision deliberately stops having a record. The BOM comes from each line's PIN and never
+ * from today's resolution, so this answer does not change as the children are revised; where a
+ * line was never pinned the record says so rather than guessing, and `unpinnedLineCount` is how
+ * a reader tells an unrecorded structure from an empty one.
+ */
+export const getReleaseRecord = (revisionId: number) =>
+  request<ReleaseRecord>(`/revisions/${revisionId}/release-record`);
+
+/** Direct download URL for the same record as CSV — the copy that gets filed or quoted. */
+export const releaseRecordExportUrl = (revisionId: number) =>
+  `/api/revisions/${revisionId}/release-record.csv`;
 
 // ---- BOM ----
 export const getBom = (revisionId: number, asOf?: string) =>

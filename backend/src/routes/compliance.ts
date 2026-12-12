@@ -1098,7 +1098,7 @@ async function walkStructure(
             id: true,
             partNumber: true,
             name: true,
-            revisions: { select: { id: true, lifecycle: true } },
+            revisions: { select: { id: true, lifecycle: true, effectiveFrom: true } },
           },
         },
       },
@@ -1341,7 +1341,7 @@ router.get(
         partNumber: true,
         name: true,
         category: true,
-        revisions: { select: { id: true, revision: true, lifecycle: true } },
+        revisions: { select: { id: true, revision: true, lifecycle: true, effectiveFrom: true } },
       },
     });
 

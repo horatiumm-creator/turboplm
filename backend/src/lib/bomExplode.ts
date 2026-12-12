@@ -133,7 +133,7 @@ export async function explodeBom(revisionId: number): Promise<Explosion> {
             name: true,
             category: true,
             uom: true,
-            revisions: { select: { id: true, lifecycle: true } },
+            revisions: { select: { id: true, lifecycle: true, effectiveFrom: true } },
           },
         },
       },

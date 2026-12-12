@@ -14,6 +14,7 @@ import PartDetail from './pages/PartDetail';
 import EcnList from './pages/EcnList';
 import EcnDetail from './pages/EcnDetail';
 import EcnReport from './pages/EcnReport';
+import ReleaseRecord from './pages/ReleaseRecord';
 import BomCompare from './pages/BomCompare';
 import RequirementsList from './pages/RequirementsList';
 import RequirementDetail from './pages/RequirementDetail';
@@ -75,6 +76,18 @@ export default function App() {
         element={
           <RequireAuth>
             <EcnReport />
+          </RequireAuth>
+        }
+      />
+      {/* Beside the change notice report and for the same reason: inside RequireAuth, because a
+          release record is internal data and not a public certificate, and outside AppLayout,
+          because the navigation rail prints as a column of dead links down the side of a
+          document that gets filed. */}
+      <Route
+        path="/revisions/:id/release-record"
+        element={
+          <RequireAuth>
+            <ReleaseRecord />
           </RequireAuth>
         }
       />

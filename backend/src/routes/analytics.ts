@@ -236,7 +236,7 @@ router.get(
         }),
         prisma.partRevision.findMany({
           where: { part: { ...aclFilter('PART', user) } },
-          select: { id: true, partId: true, lifecycle: true },
+          select: { id: true, partId: true, lifecycle: true, effectiveFrom: true },
         }),
         // Filtered by the *parent* only. The child is deliberately left alone:
         // filtering on `childPart` would delete hidden lines from the structure
@@ -316,7 +316,10 @@ router.get(
     // ---- structure indexes -------------------------------------------------
 
     const releasedPartIds = new Set<number>();
-    const revisionsByPart = new Map<number, { id: number; lifecycle: Lifecycle }[]>();
+    const revisionsByPart = new Map<
+      number,
+      { id: number; lifecycle: Lifecycle; effectiveFrom: Date | null }[]
+    >();
     let revisionsInWork = 0;
 
     for (const revision of revisions) {

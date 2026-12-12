@@ -56,7 +56,11 @@ interface CompareNodeDto {
 
 const lineInclude = {
   childPart: {
-    include: { revisions: { select: { id: true, revision: true, lifecycle: true } } },
+    include: {
+      revisions: {
+        select: { id: true, revision: true, lifecycle: true, effectiveFrom: true },
+      },
+    },
   },
 } as const;
 

@@ -546,7 +546,11 @@ router.post(
       orderBy: { findNumber: 'asc' },
       include: {
         childPart: {
-          include: { revisions: { select: { id: true, revision: true, lifecycle: true } } },
+          include: {
+            revisions: {
+              select: { id: true, revision: true, lifecycle: true, effectiveFrom: true },
+            },
+          },
         },
         optionConditions: {
           orderBy: { optionValueId: 'asc' },

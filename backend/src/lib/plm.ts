@@ -69,26 +69,57 @@ export async function lockNumbering(tx: Prisma.TransactionClient): Promise<void>
 }
 
 /**
- * Resolved revision rule: latest RELEASED revision, else latest revision (highest id).
- * Returns null for an empty list.
+ * Which revision of a child part a BOM line means.
  *
- * A PINNED line overrides all of that. Once a parent assembly is released its BOM lines name
- * the exact child revision they were released against (`pinChildRevisions` below), and the
- * whole point of that pin is that the structure stops following the child as it is revised.
- * So a pin is returned outright, and a pin naming a revision that is not in the list returns
- * null rather than falling back to the latest — falling back would silently resume the
- * following behaviour the pin exists to stop, which is the one failure worth being loud about.
+ * Two rules, and which one applies depends on whether the line is PINNED.
+ *
+ * `pinnedRevisionId` is `BomLine.childRevisionId`, written when the line's PARENT assembly
+ * was released. Where it is set it wins outright — including over a newer released revision
+ * of the child, including when the pinned revision has since been made OBSOLETE, and
+ * including when its `effectiveFrom` is still in the future. That is the entire purpose: a
+ * released assembly contains what it contained, and a later revision of a child is a
+ * different assembly, not a correction to this one. Re-resolving a pinned line would rewrite
+ * history, which is what this argument exists to stop. A pin names one revision deliberately,
+ * so a phase-in date is not allowed to talk it out of that one either.
+ *
+ * Where it is null — every line of an unreleased parent — the old rule stands: latest
+ * RELEASED, else latest of any state. A draft BOM SHOULD follow its children as they move.
+ *
+ * PHASE-IN narrows the released candidates by date. A RELEASED revision whose `effectiveFrom`
+ * is still in the future is not in force yet, so it is not picked while an effective release
+ * stands behind it: the shop floor keeps building the previous one until the date arrives,
+ * which is the entire point of phasing a change in. `effectiveFrom` null means "in force from
+ * the moment it was released", which is every revision created before phase-in existed. The
+ * one exception is a future-dated release with nothing effective behind it — that IS still
+ * picked, because the alternative is a part that reads as having no revision at all, and a
+ * part with no revision is a dead BOM line rather than a cautious one.
+ *
+ * `effectiveFrom` is REQUIRED in the `Pick` rather than optional on purpose: a caller whose
+ * query forgot to select it must fail to COMPILE. Optional would make that forgotten select
+ * silent, and what it would silently do is show a revision that is not yet in force — the
+ * exact defect phase-in exists to prevent, arriving as a missing line in a `select` instead
+ * of as an error anybody can see.
+ *
+ * `now` is a parameter so that a caller resolving the structure as of some other moment, and
+ * the tests, do not have to move the system clock to do it.
+ *
+ * Returns null for an empty list, and null when a pin names a revision that is not in the
+ * list. The second case is deliberately not a silent fallback: the caller loaded a subset of
+ * revisions, and quietly showing a different one than was released is precisely the defect
+ * being fixed. A null is visible; a wrong revision is not.
  */
-export function resolveDisplayRevision<T extends Pick<PartRevision, 'id' | 'lifecycle'>>(
-  revisions: T[],
-  pinnedRevisionId?: number | null
-): T | null {
+export function resolveDisplayRevision<
+  T extends Pick<PartRevision, 'id' | 'lifecycle' | 'effectiveFrom'>
+>(revisions: T[], pinnedRevisionId?: number | null, now: Date = new Date()): T | null {
   if (revisions.length === 0) return null;
   if (pinnedRevisionId !== undefined && pinnedRevisionId !== null) {
     return revisions.find((r) => r.id === pinnedRevisionId) ?? null;
   }
   const released = revisions.filter((r) => r.lifecycle === Lifecycle.RELEASED);
-  const pool = released.length > 0 ? released : revisions;
+  const effective = released.filter((r) => r.effectiveFrom === null || r.effectiveFrom <= now);
+  // The fallbacks are ordered worst-case-last: a release that is not in force yet beats no
+  // revision at all, and any revision beats none. See the phase-in paragraph above.
+  const pool = effective.length > 0 ? effective : released.length > 0 ? released : revisions;
   return pool.reduce((best, r) => (r.id > best.id ? r : best));
 }
 
@@ -108,6 +139,11 @@ export function resolveDisplayRevision<T extends Pick<PartRevision, 'id' | 'life
  * Takes the transaction client, so the pins and the lifecycle change commit together. A
  * release that committed without its pins would leave a released assembly reading as
  * unpinned, which is indistinguishable from one released before this feature existed.
+ *
+ * `effectiveFrom` is selected and no `now` is passed, so each line is pinned to the child
+ * revision in force AT THE MOMENT OF RELEASE. A child release that has not phased in yet is
+ * therefore not what gets frozen into the parent: the parent is released with the child the
+ * shop floor is actually building, which is the one its drawings were checked against.
  */
 export async function pinChildRevisions(
   tx: Prisma.TransactionClient,
@@ -117,7 +153,9 @@ export async function pinChildRevisions(
     where: { parentRevisionId, childRevisionId: null },
     select: {
       id: true,
-      childPart: { select: { revisions: { select: { id: true, lifecycle: true } } } },
+      childPart: {
+        select: { revisions: { select: { id: true, lifecycle: true, effectiveFrom: true } } },
+      },
     },
   });
 

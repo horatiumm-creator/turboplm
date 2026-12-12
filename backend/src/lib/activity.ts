@@ -85,7 +85,11 @@ export interface ActivityEntry {
   /** ISO timestamp. The one field every source must be able to supply, or it cannot appear. */
   at: string;
   kind: ActivityKind;
-  /** Null when the source records no actor — see `REVISION_RELEASED` below. */
+  /**
+   * Null when the source genuinely records no actor. `ECN_RELEASED` is the standing example:
+   * `Ecn` has `releasedAt` and no `releasedById`, so there is nothing to read. (`REVISION_RELEASED`
+   * used to be the example and no longer is — rule RM1 gave `PartRevision` a `releasedById`.)
+   */
   actor: ActivityActor | null;
   summary: string;
   link?: string;
@@ -319,9 +323,12 @@ async function partScope(id: number, user: AclUser, notes: string[]): Promise<Su
    * `POST /revisions/:id/transition` — which is why the matcher below reaches revision-scoped
    * audit rows rather than stopping at the part.
    *
-   * `REVISION_RELEASED` carries a null actor, and that is honest rather than lazy: there is no
-   * `releasedById` column. The audit row for the transition names the actor, and it appears
-   * beside this entry.
+   * `REVISION_RELEASED` names the releaser, from the `releasedById` column rule RM1 added.
+   * It is null ONLY for revisions released before that column existed; that null is a real
+   * absence, not a placeholder, and the audit row for the transition still names the actor
+   * beside this entry. A recalled revision has no release entry at all, because recall clears
+   * `releasedAt` — the release stops being a dated fact, and the audit row for the recall is
+   * what remains.
    */
   const revisions = await readSource(
     'revision history',
@@ -337,6 +344,7 @@ async function partScope(id: number, user: AclUser, notes: string[]): Promise<Su
           createdAt: true,
           releasedAt: true,
           createdBy: ACTOR,
+          releasedBy: ACTOR,
         },
       }),
     []
@@ -355,7 +363,7 @@ async function partScope(id: number, user: AclUser, notes: string[]): Promise<Su
       entries.push({
         at: rev.releasedAt.toISOString(),
         kind: 'REVISION_RELEASED',
-        actor: null,
+        actor: rev.releasedBy,
         summary: `Revision ${rev.revision} released`,
         link: `${link}?rev=${rev.id}`,
       });

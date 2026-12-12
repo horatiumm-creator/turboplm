@@ -1421,7 +1421,12 @@ router.post(
             id: { in: toRevisionIds },
             lifecycle: { in: [Lifecycle.IN_WORK, Lifecycle.IN_REVIEW] },
           },
-          data: { lifecycle: Lifecycle.RELEASED, releasedAt: now },
+          // `releasedById` is written here for the same reason `pinChildRevisions` is called
+          // from both release paths: a field one path writes and the other does not produces
+          // a release record whose meaning depends on which button somebody pressed, and the
+          // revisions released through an ECN would be the ones that can never name a
+          // releaser.
+          data: { lifecycle: Lifecycle.RELEASED, releasedAt: now, releasedById: userId },
         });
         if (released.count !== toRevisionIds.length) {
           throw new HttpError(
