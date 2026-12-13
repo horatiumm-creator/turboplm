@@ -13,7 +13,7 @@ import { Request, Router } from 'express';
 import { Lifecycle, MaterialClass, MaterialForm, PartCategory, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
-import { csvField } from '../lib/csv';
+import { csvField, safeFileToken, sendCsv } from '../lib/csv';
 import { requireAuth } from '../middleware/auth';
 import { escapeLike } from '../lib/plm';
 import { Explosion, explodeBom } from '../lib/bomExplode';
@@ -735,13 +735,8 @@ router.get(
       }
     }
 
-    const safe = `${report.part.partNumber}_rev${report.revision.revision}`.replace(
-      /[^A-Za-z0-9._-]/g,
-      '_'
-    );
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${safe}_materials.csv"`);
-    res.send(rows.join('\r\n') + '\r\n');
+    const safe = safeFileToken(`${report.part.partNumber}_rev${report.revision.revision}`);
+    sendCsv(res, `${safe}_materials.csv`, rows);
   })
 );
 

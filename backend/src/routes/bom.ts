@@ -2,7 +2,7 @@ import { Request, Router } from 'express';
 import { Lifecycle, PartCategory, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { HttpError, asyncHandler, idParam } from '../lib/errors';
-import { csvField } from '../lib/csv';
+import { csvField, safeFileToken, sendCsv } from '../lib/csv';
 import { requireAuth } from '../middleware/auth';
 import { generatePartNumber, resolveDisplayRevision } from '../lib/plm';
 import type { CadAssemblyNode } from '../lib/cad';
@@ -565,13 +565,8 @@ router.get(
     const rows: string[] = [CSV_HEADER];
     appendCsvRows(rows, tree, 1);
 
-    const safePartNumber = revision.part.partNumber.replace(/[^A-Za-z0-9._-]/g, '_');
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${safePartNumber}_rev${revision.revision}_bom.csv"`
-    );
-    res.send(rows.join('\r\n') + '\r\n');
+    const safePartNumber = safeFileToken(revision.part.partNumber);
+    sendCsv(res, `${safePartNumber}_rev${revision.revision}_bom.csv`, rows);
   })
 );
 
@@ -801,13 +796,8 @@ router.get(
       );
     }
 
-    const safePartNumber = revision.part.partNumber.replace(/[^A-Za-z0-9._-]/g, '_');
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${safePartNumber}_rev${revision.revision}_bom_summarized.csv"`
-    );
-    res.send(rows.join('\r\n') + '\r\n');
+    const safePartNumber = safeFileToken(revision.part.partNumber);
+    sendCsv(res, `${safePartNumber}_rev${revision.revision}_bom_summarized.csv`, rows);
   })
 );
 
@@ -1004,8 +994,7 @@ async function expandStepLevel(
 
 /** Content-Disposition and the FILE_NAME entity both take this. */
 function stepFileName(partNumber: string, revision: string): string {
-  const safe = (value: string) => value.replace(/[^A-Za-z0-9._-]/g, '_');
-  return `${safe(partNumber)}_rev${safe(revision)}.stp`;
+  return `${safeFileToken(partNumber)}_rev${safeFileToken(revision)}.stp`;
 }
 
 router.get(
