@@ -444,9 +444,11 @@ function optionalText(value: unknown, field: string, max = 1000): string | null 
 }
 
 /**
- * A concentration or a threshold. Negative is refused here as well as by the CHECK constraints
- * the migration adds, so the caller gets a message naming the field rather than a 500 from
- * Postgres — the database remains the enforcement, this is the error text.
+ * A concentration or a threshold. THIS FUNCTION IS THE WHOLE ENFORCEMENT: there are no
+ * migrations in this edition and no CHECK constraints behind it, so a negative ppm reaching
+ * the table would simply be stored. The hosted edition does have the CHECKs, and keeps this
+ * check anyway, because a CHECK violation surfaces as a 500 rather than a message naming the
+ * field — but there, relaxing this would be a worse error; here it would be bad data.
  */
 function optionalPpm(value: unknown, field: string): number | null {
   if (value === undefined || value === null) return null;

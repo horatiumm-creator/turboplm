@@ -206,7 +206,8 @@ interface SubjectScope {
   entries: ActivityEntry[];
   /** `AuditLog` conditions naming this subject, or something that belongs solely to it. */
   matchers: Prisma.AuditLogWhereInput[];
-  /** The `Comment` column that names this subject (exactly one is set — see the CHECK). */
+  /** The `Comment` column that names this subject (exactly one is set: rule CL1, which
+   * routes/collab.ts enforces — this build has no CHECK behind it). */
   commentWhere: Prisma.CommentWhereInput;
 }
 

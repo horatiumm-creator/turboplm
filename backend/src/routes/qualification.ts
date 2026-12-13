@@ -925,10 +925,11 @@ router.patch(
     /*
      * Guarded on the `updatedAt` the row was READ with, because the dates above are merged from
      * that read: a concurrent edit that moved `qualifiedAt` while this request was checking
-     * `expiresAt` against the old one would land a pair the route approved and the CHECK
-     * refuses — a 500 for a race. Zero rows matched means somebody else got there first, and
-     * the caller is told to reload rather than having their decision silently merged with one
-     * they never saw.
+     * `expiresAt` against the old one would land a pair the route approved and nothing else
+     * checks: there is no `SupplierQualification_expiry_after_grant` in this build, so the
+     * merged pair would be STORED rather than refused — an expiry before its grant, sitting in
+     * the table. Zero rows matched means somebody else got there first, and the caller is told
+     * to reload rather than having their decision silently merged with one they never saw.
      */
     const result = await prisma.supplierQualification.updateMany({
       where: { id, updatedAt: existing.updatedAt },
