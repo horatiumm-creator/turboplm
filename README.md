@@ -627,6 +627,39 @@ database in `turboplm-pgdata`.
   are on disk, not in the database).
 - **Back up before upgrading.** `prisma db push` is used for schema changes, which can be
   destructive on column removals.
+- **One-time step when upgrading across the release that made follows unique.** `Watch` now
+  carries one constraint per subject — one follow per person per object — and before it did,
+  the auto-follow in `POST /comments` inserted another row for every comment its author wrote.
+  An instance that has been running a while therefore has duplicates — but that is not what
+  stops it first. The API container runs `prisma db push` on boot, and the push refuses to add
+  a unique constraint at all without a flag, even to a table with no duplicates in it:
+
+  ```
+  Error: Use the --accept-data-loss flag to ignore the data loss warnings
+  ```
+
+  So the container exits, and under `restart: unless-stopped` it keeps trying. The boot push
+  deliberately carries no such flag — that flag is what stands between a future schema edit and
+  a silently dropped column — so this upgrade is applied once by hand. Stop the API, collapse
+  the duplicate follows (the earliest of each object is kept, with its original date), push once
+  with the flag, and start again:
+
+  ```bash
+  docker compose stop api
+  docker compose run --rm api node scripts/dedupe-watches.js            # report, change nothing
+  docker compose run --rm api node scripts/dedupe-watches.js --apply    # delete the duplicates
+  docker compose run --rm api npx prisma db push --skip-generate --accept-data-loss
+  docker compose up -d api
+  ```
+
+  If duplicates are still there when the flagged push runs, it answers
+  `Unique constraint failed on the fields: (userId,partId)` and names the subject it tripped on.
+  That failure is partly applied: the indexes are built in order, so the constraints before the
+  one that tripped are already in place. Nothing is damaged — each of those held — and both
+  commands are safe to run again, so re-run the de-duplication and the push.
+
+  A fresh install needs none of this, and once the constraints exist the boot push is a no-op
+  again — so this is one step, once, not a change to how the app runs.
 
 ---
 

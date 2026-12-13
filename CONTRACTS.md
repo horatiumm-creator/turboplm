@@ -2599,7 +2599,7 @@ frontend and are not quietly renamed to match.
 | PATCH /comments/:id | {body} → CommentWriteResult. Author only, 403 — see rule CL6 for why that is not an X3 breach |
 | DELETE /comments/:id | → 204. Author or ADMIN. A TOMBSTONE, never a row removal (rule CL3) |
 | GET /watches | → WatchList {parts, ecns, ecrs, projects, requirements}, each of WatchedItem {id, label, link, redacted} |
-| POST /watches | {subject, id} → {subject, id, watching: true}. Idempotent in its ANSWER (rule CL8) |
+| POST /watches | {subject, id} → {subject, id, watching: true}. Idempotent, in the answer and in the table (rule CL8) |
 | DELETE /watches | {subject, id} → 204. Idempotent, and deliberately NOT read-gated (rule CL6) |
 
 `subject` is one of `part`, `ecn`, `ecr`, `project`, `requirement`; anything else is a 400
@@ -2722,11 +2722,11 @@ role the request does not already hold is dropped: fail closed.
 
 That inversion restates `aclFilter`'s predicate in a second place, because `lib/acl.ts` has no
 set-of-users shape — `visibleIds` answers for a set of ITEMS and one user, which is the other
-axis. **Nothing in this edition checks that the two agree.** There is no `tests/collab.test.ts`
-here, so a clause added to one and not the other drifts silently, and the drift is a
-notification reaching somebody who can no longer read the subject. A test asserting agreement
-over the whole matrix — unrestricted, direct grant, active group, inactive group, no grant,
-admin — is the guard this rule is missing.
+axis. **Nothing in this edition checks that the two agree.** `tests/collab.test.ts` covers
+following (rule CL8) and not this, so a clause added to one and not the other drifts silently,
+and the drift is a notification reaching somebody who can no longer read the subject. A test
+asserting agreement over the whole matrix — unrestricted, direct grant, active group, inactive
+group, no grant, admin — is the guard this rule is missing.
 
 `GET /watches` still LISTS a follow whose subject the caller can no longer read, with
 `redacted: true` and the label replaced by the shared `Restricted` sentinel (X4a's YES case).
@@ -2781,29 +2781,68 @@ order, which `id > after` alone would skip. Reading the cursor row also scopes i
 from another object's thread, or one that no longer exists, is a 404 rather than a silently
 empty page that reads as the end of the conversation.
 
-### CL8 — Watch is indexed per subject, and has no unique
+### CL8 — Watch is indexed per subject, and unique per (person, object)
 "Who follows this object" is the query every comment write makes to build its recipient list,
 and it runs with `userId` unknown — so the `(userId)` index serves it no better than a scan of
 the whole follow set. `Watch` therefore carries one plain index per subject column, matching
 `Comment`, which was indexed per subject from the start.
 
-What it does NOT carry is a unique over (`userId`, subject). Prisma cannot express the partial
-unique this wants, and without one the database will accept the same person following the same
-object twice:
+It also carries five uniques — `@@unique([userId, partId])` and one for each of `ecnId`,
+`ecrId`, `projectId`, `requirementId` — so one person follows one object at most once. Both
+writers were written against that constraint and neither worked without it:
 
-- `POST /watches` catches a unique violation that cannot be raised, so a second follow inserts
-  a second row rather than being a no-op.
+- `POST /watches` is a bare `create` whose catch swallows a unique violation. It is safe as a
+  bare create precisely because it is one statement outside a transaction, which a P2002 would
+  otherwise abort.
 - The auto-follow inside `POST /comments` uses `createMany` + `skipDuplicates`, which compiles
-  to `ON CONFLICT DO NOTHING` — with no constraint to conflict with, every comment an author
-  posts adds another row for the same subject.
+  to `ON CONFLICT DO NOTHING` — chosen over catching P2002 because it runs inside the comment's
+  transaction, which a P2002 would abort. Prisma emits the clause with NO conflict target, so
+  it suppresses any unique violation on that insert, not only the five intended ones: correct
+  while those five are the only uniques on `Watch`, and a reason to weigh a sixth carefully.
 
-The consequence is confined to `GET /watches`, which pushes one entry per row and so lists a
-heavily-commented part once per comment; notification audiences are de-duplicated in memory and
-are not affected. Five plain `@@unique([userId, <subject>Id])` constraints would fix it — in a
-row whose subject is a part, both columns are non-null, so Postgres's treatment of NULLs as
-distinct does not defeat them — and would need existing duplicates removed first. Until then,
-the idempotency `POST /watches` promises is in its ANSWER (always 200 `watching: true`) and not
-in the table.
+Until those uniques existed there was nothing to conflict with, and every comment an author
+posted inserted another follow row for the same subject, without limit. `GET /watches` returns
+one entry per row, so the list a client reads grew with the discussion — and `WatchToggle`
+fetches the caller's whole list on every page that carries it.
+
+**Why five plain uniques and not one, and not partial ones.** A follow sets exactly one subject
+column (rule CL1), so a part follow is non-null in (`userId`, `partId`) and NULL in the other
+four. Postgres treats NULLs as DISTINCT in a unique index, so each constraint bites only on the
+rows that name its own subject and a user's thirty ECN follows never collide on
+(`userId`, `partId`). The hosted edition writes the same guarantee as five PARTIAL unique
+indexes (`WHERE "partId" IS NOT NULL`) in a migration, which indexes only the rows each one
+governs. Prisma's schema language cannot express a partial index, and this edition has no
+migrations, so one here could only be created by hand — on whichever instances somebody ran the
+SQL on, while a fresh `db push` install carried no constraint at all. (It would not then be
+swept away: measured on Prisma 5.22, a push leaves a hand-written partial index alone while
+dropping a hand-written plain one. Surviving on some installations is still not a guarantee the
+writers can rely on.) The plain form is declared where the schema lives, so every install has
+it, and is equivalent in what it forbids; the cost is an index entry per row in all five.
+
+Note the asymmetry, because it is the one way to get a de-duplication wrong here: `GROUP BY`
+and `PARTITION BY` treat NULLs as EQUAL, the opposite of a unique index. So
+`scripts/dedupe-watches.js` makes one pass per constraint, partitioning by
+(`userId`, <subject>) with `WHERE <subject> IS NOT NULL` — exactly the set that constraint
+governs — rather than grouping by the whole six-column tuple, which would both merge rows no
+constraint merges and leave a row naming two subjects at once to fail the push.
+
+**The upgrade is a manual step, once.** `prisma db push` refuses this change twice over — with
+``Error: P2002 Unique constraint failed on the fields: (`userId`,`partId`)`` while duplicates
+remain, and with `Error: Use the --accept-data-loss flag …` even on a clean table, because it
+counts an added unique as a data-loss risk. The second refusal applies nothing at all. The
+first is only PARTLY applied, and that is worth knowing before an upgrade: the indexes are
+built one at a time in declaration order, so duplicates on a later subject let the earlier ones
+through — duplicates on `projectId` alone left `partId`, `ecnId` and `ecrId` constrained and
+stopped there, measured. The surviving constraints are ones that held, so the database is
+consistent, just half-upgraded; re-running the de-duplication and the push finishes it, and
+both are idempotent. The API container's boot push deliberately carries no flag, so it is the
+data-loss refusal an upgrading instance meets, not P2002 — and the de-duplication plus one
+flagged push are run by hand, with the commands in the README's Deployment Notes. A fresh
+database needs neither, and once the constraints exist the boot push is a no-op again.
+
+`tests/collab.test.ts` pins the behaviour from the outside: following twice leaves one row,
+commenting twice leaves one follow, and `GET /watches` lists the object once. The idempotency
+`POST /watches` promises is now in the table as well as in its answer.
 
 ## CM — Substance compliance and the assembly roll-up (`src/routes/compliance.ts`)
 

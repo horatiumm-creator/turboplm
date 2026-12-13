@@ -2279,6 +2279,40 @@ model Watch {
   @@index([ecrId])
   @@index([projectId])
   @@index([requirementId])
+  /// One follow per person per object — which is what both writers already assumed.
+  ///
+  /// `POST /watches` is a bare `create` whose catch swallows a unique violation, and the
+  /// auto-follow in `POST /comments` is a `createMany` with `skipDuplicates`. With nothing to
+  /// conflict with, neither was idempotent: following twice inserted a second row, and every
+  /// comment its author posted inserted another, without limit.
+  ///
+  /// NULLS ARE WHAT MAKES FIVE SEPARATE UNIQUES CORRECT. A follow sets exactly one subject
+  /// column, so a part follow holds (userId, partId) non-null and NULL in the other four.
+  /// Postgres treats NULLs as distinct in a unique index, so each of the five bites only on
+  /// the rows that actually name its subject, and a user's thirty ECN follows never collide
+  /// on (userId, partId). That is also why the de-duplication script partitions per
+  /// constraint with `WHERE <col> IS NOT NULL` rather than grouping by the whole tuple: a
+  /// GROUP BY treats NULLs as EQUAL, which is the opposite rule.
+  ///
+  /// The hosted edition writes these as five PARTIAL unique indexes (`WHERE "partId" IS NOT
+  /// NULL`) in a migration, which indexes only the rows each one governs. Prisma's schema
+  /// language cannot express a partial index, and this edition has no migrations — so a partial
+  /// index here could only ever be created by hand, on whichever instances somebody remembered
+  /// to run the SQL on, and a fresh `prisma db push` install would carry no constraint at all.
+  /// (Measured on Prisma 5.22: a push leaves a hand-written partial index in place while
+  /// dropping a hand-written plain one. So it would survive — but surviving on some
+  /// installations is not a guarantee the two writers can rely on.) Five plain uniques are
+  /// declared where the schema lives, so every install has them; the cost is an index entry per
+  /// row in all five, four of them naming a NULL.
+  ///
+  /// `@@index([userId])` above is redundant now — every unique leads with `userId`, so a lookup
+  /// by follower is served either way. Left in place deliberately: dropping an index is a
+  /// separate decision from adding a constraint, and not one to take in the same upgrade.
+  @@unique([userId, partId])
+  @@unique([userId, ecnId])
+  @@unique([userId, ecrId])
+  @@unique([userId, projectId])
+  @@unique([userId, requirementId])
 }
 
 // ---------------------------------------------------------------------------

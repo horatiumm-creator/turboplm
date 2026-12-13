@@ -16,6 +16,10 @@ ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
+# The one-off maintenance scripts an operator has to be able to run against a deployment,
+# with the service stopped: `docker compose run --rm api node scripts/<name>.js` (which brings
+# the database up on its own if it is down, since `api` depends on it).
+COPY scripts ./scripts
 COPY package.json ./
 EXPOSE 4000
 CMD ["sh", "-c", "npx prisma db push --skip-generate && node dist/seed.js && node dist/index.js"]

@@ -474,9 +474,9 @@ function grantDelegate(aclType: AclType): GrantBearingDelegate {
  * The predicate it then evaluates is `aclFilter`'s, restated here because lib/acl.ts has no
  * set-of-users shape — `visibleIds` answers for a set of ITEMS and one user, which is the
  * other axis. Each clause below names the invariant it implements — and in this build nothing
- * checks that it agrees with `visibleIds`: there is no tests/collab.test.ts here, so the two
- * can drift silently. A test asserting agreement over the whole matrix (unrestricted, direct
- * grant, active group, inactive group, no grant, admin) is what this restatement needs.
+ * checks that it agrees with `visibleIds`: tests/collab.test.ts covers following, not this, so
+ * the two can drift silently. A test asserting agreement over the whole matrix (unrestricted,
+ * direct grant, active group, inactive group, no grant, admin) is what this restatement needs.
  *
  * Roles come from the caller's map rather than from a query: every candidate is either a
  * follower, a mentioned user or a parent author, and all three are read with their role
@@ -872,7 +872,8 @@ router.post(
     let parentAuthorRole: string | null = null;
     if (parentId !== null) {
       // Scoped to this subject: a parent id from another object's thread is not found here,
-      // which is also what the database trigger would refuse one statement later.
+      // and in this build that scoping is the WHOLE guard — the schema is applied with
+      // `prisma db push`, which carries no trigger to refuse the row one statement later.
       const parent = await prisma.comment.findFirst({
         where: { id: parentId, ...subjectRef(kind, subjectId) },
         // The author's ROLE comes back with the row on purpose: it is what decides whether
@@ -964,10 +965,12 @@ router.post(
       // Commenting on something follows it, atomically with the comment: a follow that
       // failed separately would leave the author out of the thread they just started.
       // `createMany` + `skipDuplicates` compiles to ON CONFLICT DO NOTHING, which — unlike
-      // catching P2002 — does not poison the transaction when the row is already there.
-      // NOTE: Watch carries no unique for it to conflict with (rule CL8), so this inserts
-      // another row per comment rather than being a no-op. Harmless to notification
-      // audiences, which de-duplicate in memory; visible in GET /watches.
+      // catching P2002 — does not poison the transaction when the row is already there. The
+      // conflict it relies on is `Watch_userId_<subject>Id_key` (rule CL8); until those five
+      // uniques existed there was nothing to conflict with, and this inserted another row for
+      // every comment its author posted. Note that Prisma emits the clause with NO conflict
+      // target, so it swallows ANY unique violation on this insert — fine while those five are
+      // the only uniques on Watch, and a reason to think twice before adding a sixth.
       await tx.watch.createMany({
         data: [{ userId: user.id, ...subjectRef(kind, subjectId) }],
         skipDuplicates: true,
@@ -1181,8 +1184,10 @@ function watchLabel(row: WatchRow): string {
   if (row.ecr) return `${row.ecr.ecrNumber} ${row.ecr.title}`;
   if (row.project) return `${row.project.code} ${row.project.name}`;
   if (row.requirement) return `${row.requirement.reqNumber} ${row.requirement.title}`;
-  // The CHECK makes this unreachable; the subject row cannot be missing either, because
-  // every subject FK cascades the follow away with it.
+  // Unreachable while `POST /watches` and the auto-follow are the only writers — both set
+  // exactly one subject (rule CL1, which is route-enforced here: this edition applies its
+  // schema with `prisma db push` and carries no CHECK). The subject row cannot be missing
+  // either, because every subject FK cascades the follow away with it.
   return REDACTED.name;
 }
 
@@ -1240,10 +1245,10 @@ router.get(
 //
 // Following twice is 200, not 409. The user's intent — "keep me posted about this" — is
 // satisfied either way, and a client that cannot tell whether it already followed something
-// would have to GET first and would still race. The partial unique index is what makes the
-// row unique; catching its violation is what makes the request honest. Safe as a bare
-// `create` + catch precisely because it is a single statement and not inside a transaction
-// that a P2002 would abort.
+// would have to GET first and would still race. The unique on (`userId`, subject) is what
+// makes the row unique; catching its violation is what makes the request honest. Safe as a
+// bare `create` + catch precisely because it is a single statement and not inside a
+// transaction that a P2002 would abort.
 // ---------------------------------------------------------------------------
 
 function isUniqueViolation(err: unknown): boolean {
