@@ -2825,7 +2825,7 @@ this assembly, as it is built, be claimed compliant.
 | PUT /parts/:id/compliance/:regulation | {status, declaredAt?, expiresAt?, evidenceDocumentId?, notes?} → PartComplianceView. A PUT, so it REPLACES — see below |
 | POST /parts/:id/substances | {substanceId, ppm?, exemptionCode?, notes?} → 201 PartComplianceView; 409 on a repeat |
 | DELETE /part-substances/:id | → 204 |
-| GET /parts/:id/compliance-rollup | → ComplianceRollup (rules CM1–CM3) |
+| GET /parts/:id/compliance-rollup | → ComplianceRollup (rules CM1–CM3, CM6–CM7) |
 
 **`PUT /parts/:id/compliance/:regulation` REPLACES the declaration; it does not merge.** Every
 optional field clears when it is omitted — `declaredAt`, `expiresAt`, `notes` and
@@ -2900,8 +2900,14 @@ endpoint exists to prevent.
 The row stays and the identity goes (X4): `counts.redacted` is a subset of `counts.unknown`,
 reported separately so a shorter `unknownParts` list than the `unknown` count is explained rather
 than looking like a bug, `redactedCount` carries the total, `truncated` is true, and `notes` says
-in words that the roll-up cannot be read as a complete account of the assembly. The depth cap and
-a stored cycle set `truncated` the same way, for the same reason.
+in words that the roll-up cannot be read as a complete account of the assembly. The depth cap
+(15, the same cap every other traversal in this product uses) and a stored cycle set `truncated`
+the same way, for the same reason.
+
+`ComplianceRollup` has no per-part structure, so those counts are the whole of its redaction
+surface: a hidden contributor is counted but never serialized as a node. Anything that starts
+returning one must give it the shape X4b specifies — `id` null, `redacted` set — rather than the
+real part id the walk carries internally while counting it.
 
 An expired declaration is REPORTED, never silently reclassified. `expired[]` carries the part,
 the status and the date, and `status` still says what was declared — flipping somebody else's
@@ -2948,6 +2954,46 @@ re-pointing a substance would move every declaration already made against it, re
 silently. Echoing the current value back is allowed, so a client can PATCH the whole object. One
 `PartSubstance` per (part, substance): a second measurement is an edit of the first, not a second
 presence, and two rows would double the substance in any report that sums them.
+
+### CM6 — Each child is read at the revision its parent was released with
+The walk resolves every child through `resolveDisplayRevision` with the BOM line's pin, so a
+released assembly keeps reporting the structure it was released with. A child revised and
+re-released afterwards does not move the parent's answer, and the pin still wins once the
+revision it names has been made OBSOLETE (rule PN2). A conformity statement that changed because
+somebody released an unrelated revision would be a statement about a product nobody shipped, and
+it would change silently — nothing on the screen names the revision each child was read at.
+
+**The root is the deliberate exception.** `GET /parts/:id/compliance-rollup` is addressed by PART,
+so there is no BOM line in hand and no single pin to honour: a part used in four assemblies is
+pinned four ways. The root resolves with no pin, to the latest revision that is RELEASED and in
+force, else the latest — the rule the BOM tab shows. `revision` reports which one was walked, and
+is null when the part has no revisions, in which case nothing is walked and `notes` says so. This
+is one of the three deliberately unpinned resolutions in the codebase (rule PN2).
+
+Revisions released before pinning existed carry null pins and still drift (rule PN4). There is no
+backfill, so the roll-up of such a release is a statement about today's children rather than that
+release's. Asking about a part directly and asking about it through its released parent can
+therefore return different answers for the same part, and both are right: the first is about the
+part as it stands, the second about the assembly as it was released.
+
+### CM7 — The roll-up adds up declarations, not substances
+`ComplianceRollup` carries no substance figures. `PartSubstance` rows — the substances declared
+present on one part, each with an optional `ppm` — are evidence held against that part and
+reported by `GET /parts/:id/compliance`. They do not reach an assembly's roll-up, and **nothing in
+this codebase compares a declared `ppm` with its substance's `thresholdPpm`.** A part may declare
+lead at 5000 ppm against the 1000 ppm RoHS threshold and the assembly above it still rolls up
+COMPLIANT, because what rolls up is the `PartCompliance` status somebody recorded.
+
+Read that as out of scope rather than as an assertion that the part passes. The code records no
+decision either way, and the comparison it looks like it should be making is one this edition
+cannot make honestly: a RoHS threshold is a mass fraction of a homogeneous material, so evaluating
+it needs a mass per BOM line, and no line carries one — the only density in the schema is
+`Material.density`, for turning a modelled volume into a purchasable mass in the material roll-up.
+The figures that could be computed instead, concentration by part count or by quantity, are not
+the quantity any regulation is written against, and a threshold comparison that looked regulatory
+without being it would be read as one. So the two numbers are printed side by side on the part's
+Compliance tab for a person to compare, and the status that person then records is what CM1 adds
+up.
 
 ## OB — Component obsolescence (`src/routes/obsolescence.ts`)
 

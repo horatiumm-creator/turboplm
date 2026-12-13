@@ -406,6 +406,52 @@ describe("a part's declarations", () => {
   });
 
   /*
+   * A PUT, so it REPLACES: every optional field clears when it is left out. The `?` in the
+   * contract means "may be omitted", not "omit to leave alone" — a client editing one field
+   * must read the rest back and echo them. Asserted because the other reading silently drops
+   * somebody's evidence document and both dates, and no other test would notice.
+   */
+  it('clears every field a second PUT leaves out', async () => {
+    const part = await createPart({ createdById: engineer.id });
+    const document = await prisma.document.create({
+      data: {
+        docNumber: 'CM-EVIDENCE-1',
+        title: 'Supplier declaration',
+        createdById: engineer.id,
+      },
+    });
+    const rohsRow = (view: PartComplianceView) =>
+      view.compliances.find((row) => row.regulation === Regulation.ROHS);
+
+    const before = rohsRow(
+      await declare(part.id, Regulation.ROHS, {
+        status: ComplianceStatus.COMPLIANT,
+        declaredAt: '2021-06-01T00:00:00.000Z',
+        expiresAt: '2031-06-01T00:00:00.000Z',
+        notes: 'Full declaration',
+        evidenceDocumentId: document.id,
+      })
+    );
+    expect(before?.declaredAt).toBe('2021-06-01T00:00:00.000Z');
+    expect(before?.expiresAt).toBe('2031-06-01T00:00:00.000Z');
+    expect(before?.notes).toBe('Full declaration');
+    expect(before?.evidenceDocument?.id).toBe(document.id);
+
+    // Only `status`, as a client treating PUT as a patch would send.
+    const after = rohsRow(
+      await declare(part.id, Regulation.ROHS, { status: ComplianceStatus.EXEMPT })
+    );
+    expect(after?.status).toBe(ComplianceStatus.EXEMPT);
+    expect(after?.declaredAt).toBeNull();
+    expect(after?.expiresAt).toBeNull();
+    expect(after?.notes).toBeNull();
+    expect(after?.evidenceDocument).toBeNull();
+    // Replaced in place, and the document it detached still exists.
+    expect(await prisma.partCompliance.count({ where: { partId: part.id } })).toBe(1);
+    expect(await prisma.document.count({ where: { id: document.id } })).toBe(1);
+  });
+
+  /*
    * Deliberate, and documented: recording a declaration that has already lapsed is recording
    * the truth. Refusing it would push the real state out of the database and into somebody's
    * spreadsheet, which is where it cannot be rolled up.
@@ -656,6 +702,35 @@ describe('the compliance roll-up', () => {
     expect(rohs.counts.unknown).toBe(0);
     // The leaves were still WALKED — they are simply answered for, not skipped.
     expect(body.partsExamined).toBe(4);
+  });
+
+  /*
+   * An undeclared ASSEMBLY never contributes itself — its children answer — which is the same
+   * shape rule T8 gives the cost roll-up, where a part with no unit cost takes the sum of its
+   * children and only a childless one is reported as missing. Both leaves are COMPLIANT here
+   * and both `sub` and `top` are undeclared: were an undeclared assembly a contributor, this
+   * would be UNKNOWN on two counts rather than COMPLIANT.
+   */
+  it('never lets an undeclared assembly contribute itself', async () => {
+    const { top, sub, leafA, leafB } = await threeLevelAssembly();
+    await declare(leafA.id, Regulation.ROHS, { status: ComplianceStatus.COMPLIANT });
+    await declare(leafB.id, Regulation.ROHS, { status: ComplianceStatus.COMPLIANT });
+
+    const body = await rollup(top.id);
+    const rohs = forRegulation(body, Regulation.ROHS);
+
+    // Still walked — not contributing is not the same as not being visited.
+    expect(body.partsExamined).toBe(4);
+    expect(rohs.status).toBe(ComplianceStatus.COMPLIANT);
+    expect(rohs.counts.compliant).toBe(2);
+    expect(rohs.counts.unknown).toBe(0);
+    expect(rohs.unknownParts).toEqual([]);
+    // Neither assembly is named as a contributor under ANY regulation, including the five
+    // nobody has declared, where both leaves are.
+    const named = namedParts(body).map((part) => part.id);
+    expect(named).not.toContain(sub.id);
+    expect(named).not.toContain(top.id);
+    expect(named).toContain(leafA.id);
   });
 
   it('never lets a covering declaration un-say one beneath it', async () => {
@@ -1249,6 +1324,39 @@ describe('item-level access in the roll-up (rule X4)', () => {
     // The insider, whose grant carries WRITE and therefore READ (rule X1), reaches all four.
     expect((await engineer.get(`/api/parts/${restricted.id}/compliance`)).status).toBe(200);
     expect((await engineer.get(`/api/parts/${restricted.id}/compliance-rollup`)).status).toBe(200);
+  });
+
+  /*
+   * Access is resolved before the body and the enums (rule X3), and the ORDER is the whole
+   * protection: a 400 about a malformed status, raised ahead of the access check, already
+   * tells the caller the part exists.
+   */
+  it('answers 404 rather than 400 when the body is malformed and the part restricted', async () => {
+    const outsider = await createAndLogin({ role: Role.ENGINEER });
+    const restricted = await createRestrictedPart({ insider: engineer });
+
+    const badStatus = await outsider.put(`/api/parts/${restricted.id}/compliance/ROHS`, {
+      status: 'PROBABLY_FINE',
+    });
+    expect(badStatus.status, JSON.stringify(badStatus.body)).toBe(404);
+    const badRegulation = await outsider.put(`/api/parts/${restricted.id}/compliance/EU_VIBES`, {
+      status: ComplianceStatus.COMPLIANT,
+    });
+    expect(badRegulation.status, JSON.stringify(badRegulation.body)).toBe(404);
+
+    /*
+     * The same two bodies against a part this caller CAN write are 400s — so the 404s above
+     * are the access check answering first, not the validation being lax.
+     */
+    const open = await createPart({ createdById: outsider.id });
+    const openBadStatus = await outsider.put(`/api/parts/${open.id}/compliance/ROHS`, {
+      status: 'PROBABLY_FINE',
+    });
+    expect(openBadStatus.status, JSON.stringify(openBadStatus.body)).toBe(400);
+    const openBadRegulation = await outsider.put(`/api/parts/${open.id}/compliance/EU_VIBES`, {
+      status: ComplianceStatus.COMPLIANT,
+    });
+    expect(openBadRegulation.status, JSON.stringify(openBadRegulation.body)).toBe(400);
   });
 
   /*
