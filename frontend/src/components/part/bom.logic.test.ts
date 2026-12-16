@@ -1,15 +1,26 @@
 /**
  * The BOM decisions that are arithmetic rather than rendering.
  *
- * Nothing here mounts a component. What these cover is the two pure functions `BomTab`
- * exports, both of which decide something that is nearly invisible from the screen: which
- * line of an indented BOM may be edited, and which lines a renumber has to be handed. Both
- * were got wrong once by one step, and in both cases the wrong answer looked plausible — an
- * Edit button that answers 409, a renumber that collides with a line nobody can see.
+ * Nothing here mounts a component. What these cover are the pure functions `BomTab` exports,
+ * each of which decides something that is nearly invisible from the screen: which line of an
+ * indented BOM may be edited, which lines a renumber has to be handed, and the two quiet
+ * disagreements a line can carry — a designator list that does not match its quantity, and a
+ * unit that is not the one the part is stocked in. The first two were got wrong once by one
+ * step, and in both cases the wrong answer looked plausible — an Edit button that answers 409,
+ * a renumber that collides with a line nobody can see. The last two are warnings, so the way
+ * they fail is by crying wolf: a range like `R1-R4` counted as one designator would fire on
+ * the most common correct input there is, and a warning that is usually wrong is not read.
  */
 import { describe, expect, it } from 'vitest';
 import type { BomTreeNode } from '../../api/types';
-import { renumberOperations, toRows, type TreeRow } from './BomTab';
+import {
+  countRefDesignators,
+  refDesignatorWarning,
+  renumberOperations,
+  toRows,
+  uomWarning,
+  type TreeRow,
+} from './BomTab';
 
 /**
  * Which line of an indented BOM may be edited — the off-by-one-level, pinned.
@@ -161,5 +172,129 @@ describe('renumberOperations', () => {
       { op: 'update', bomLineId: 4, findNumber: 20 },
     ]);
     expect(renumberOperations(whole)).toEqual([]);
+  });
+});
+
+
+describe('countRefDesignators', () => {
+  it('counts a comma-separated list', () => {
+    expect(countRefDesignators('R1, R2, C4')).toBe(3);
+  });
+
+  it('counts a space-separated list', () => {
+    expect(countRefDesignators('R1 R2 C4')).toBe(3);
+  });
+
+  it('survives the separators people actually type', () => {
+    expect(countRefDesignators('R1,,R2;  C4,')).toBe(3);
+    expect(countRefDesignators('   ')).toBe(0);
+    expect(countRefDesignators('')).toBe(0);
+  });
+
+  it('expands a range to the designators it stands for', () => {
+    expect(countRefDesignators('R1-R4')).toBe(4);
+    expect(countRefDesignators('R1-4')).toBe(4);
+    expect(countRefDesignators('R1..R4')).toBe(4);
+    expect(countRefDesignators('R1 - R4')).toBe(4);
+    expect(countRefDesignators('R1–R4')).toBe(4);
+  });
+
+  it('mixes ranges and singletons', () => {
+    expect(countRefDesignators('R1-R4, C7, J2-J3')).toBe(7);
+  });
+
+  /*
+   * The cases where a dash is NOT a range. Each counts as the one designator it is, which is
+   * the conservative direction: a false 1 can make the warning fire on a correct line, but a
+   * false expansion would silence it on a wrong one.
+   */
+  it('does not treat a hyphenated name as a range', () => {
+    expect(countRefDesignators('J1-A')).toBe(1); // connector pin
+    expect(countRefDesignators('TP-1')).toBe(1); // hyphenated designator
+    expect(countRefDesignators('R4-R1')).toBe(1); // backwards
+    expect(countRefDesignators('R2-R2')).toBe(1); // empty
+    expect(countRefDesignators('R1-C4')).toBe(1); // two different series
+  });
+
+  it('ignores case when matching the two ends of a range', () => {
+    expect(countRefDesignators('r1-R4')).toBe(4);
+  });
+});
+
+describe('refDesignatorWarning', () => {
+  it('says nothing when the count matches the quantity', () => {
+    expect(refDesignatorWarning('R1, R2, C4', 3)).toBeNull();
+  });
+
+  /* The load-bearing silence: a range is the most common correct input. */
+  it('says nothing when an expanded range matches the quantity', () => {
+    expect(refDesignatorWarning('R1-R4', 4)).toBeNull();
+    expect(refDesignatorWarning('R1-R4, C7', 5)).toBeNull();
+  });
+
+  it('says nothing when there are no designators at all', () => {
+    expect(refDesignatorWarning(null, 4)).toBeNull();
+    expect(refDesignatorWarning(undefined, 4)).toBeNull();
+    expect(refDesignatorWarning('   ', 4)).toBeNull();
+  });
+
+  /* 0.5 m of wire has no half-designator, so there is no count to disagree with. */
+  it('says nothing when the quantity is not a whole number', () => {
+    expect(refDesignatorWarning('W1', 0.5)).toBeNull();
+    expect(refDesignatorWarning('W1', 2.5)).toBeNull();
+  });
+
+  it('says nothing when the quantity is missing', () => {
+    expect(refDesignatorWarning('R1', undefined)).toBeNull();
+    expect(refDesignatorWarning('R1', null)).toBeNull();
+    expect(refDesignatorWarning('R1', Number.NaN)).toBeNull();
+  });
+
+  it('names the shortfall when places are unaccounted for', () => {
+    const warning = refDesignatorWarning('R1, R2', 3);
+    expect(warning).toContain('2 designators');
+    expect(warning).toContain('quantity of 3');
+    expect(warning).toContain('1 place unaccounted for');
+  });
+
+  it('pluralises the shortfall', () => {
+    expect(refDesignatorWarning('R1', 3)).toContain('2 places unaccounted for');
+    expect(refDesignatorWarning('R1', 3)).toContain('1 designator ');
+  });
+
+  /*
+   * The opposite direction is a different mistake — the quantity was lowered and the list was
+   * not — so it must not borrow the shortfall wording.
+   */
+  it('reports a surplus without claiming anything is unaccounted for', () => {
+    const warning = refDesignatorWarning('R1, R2, R3', 2);
+    expect(warning).toContain('3 designators');
+    expect(warning).toContain('quantity of 2');
+    expect(warning).not.toContain('unaccounted');
+  });
+});
+
+describe('uomWarning', () => {
+  it('says nothing when the units agree', () => {
+    expect(uomWarning('ea', 'ea')).toBeNull();
+  });
+
+  /* `EA` and `ea ` are one unit typed by two people, not a disagreement. */
+  it('ignores case and surrounding space', () => {
+    expect(uomWarning('EA', 'ea')).toBeNull();
+    expect(uomWarning(' ea ', 'EA')).toBeNull();
+  });
+
+  it('names both units when they really differ', () => {
+    const warning = uomWarning('mm', 'm');
+    expect(warning).toContain('mm');
+    expect(warning).toContain('m');
+  });
+
+  it('says nothing when either side is unknown', () => {
+    expect(uomWarning(null, 'ea')).toBeNull();
+    expect(uomWarning('ea', undefined)).toBeNull();
+    expect(uomWarning('', 'ea')).toBeNull();
+    expect(uomWarning('ea', '  ')).toBeNull();
   });
 });

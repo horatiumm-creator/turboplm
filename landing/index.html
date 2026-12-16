@@ -90,12 +90,21 @@
   "logo": "https://turboplm.com/logo.png",
   "featureList": [
     "Multi-level bill of materials with where-used, compare and baselines",
+    "Consolidated bill of materials with build-quantity roll-up",
     "Part revisioning with enforced lifecycle states",
     "ECR to ECN engineering change control with approval workflows",
+    "Release records, planned effective dates and release recall",
+    "Part supersession with replacement pointers",
     "Manufacturing process routings",
     "3D CAD viewing for STEP, IGES and BREP in the browser",
-    "Requirements traceability",
+    "Requirements traceability with ReqIF import and export",
     "Serial and lot traceability",
+    "Substance compliance declarations and roll-up",
+    "Component obsolescence and end-of-life tracking",
+    "Nonconformance and corrective action records",
+    "Supplier RFQ with a scoped supplier portal",
+    "Phase-gate project management",
+    "Electronic signatures",
     "Item-level access control"
   ],
   "offers": [
@@ -325,8 +334,11 @@
           <span class="sub">Documents</span>
           <span class="sub">Requirements</span>
           <span class="sub">Materials</span>
+          <span class="sub">Substances</span>
+          <span class="sub">Risks (FMEA)</span>
           <span class="sub">BOM Compare</span>
           <span class="sub">Baselines</span>
+          <span class="sub">Configurator</span>
           <span class="grp">Changes</span>
           <span class="grp">Manufacturing</span>
           <span class="grp">Sourcing</span>
@@ -375,10 +387,12 @@
       lot traceability, and the analytics over the top. No narration; captions carry it.
     </p>
     <p style="font-size:.88rem;color:var(--muted);margin-top:-4px">
-      Recorded before the most recent additions, so materials planning, the document vault,
-      redline review and item-level access are not in this cut — the
-      <a href="#capabilities">capabilities</a> below cover them, and every one of them is
-      in the free tier.
+      Recorded well before the most recent additions, so take it as the shape of the product
+      rather than an inventory of it &mdash; materials planning, the document vault,
+      redline review, item-level access, the compliance and obsolescence screens, the release
+      tools and the consolidated BOM are among the things it predates — the
+      <a href="#capabilities">capabilities</a> below are the current list, and every one of
+      them is in the free tier.
     </p>
     <div class="video-wrap">
       <video controls preload="metadata" poster="poster.jpg" playsinline>
@@ -407,7 +421,12 @@
         <div class="card">
           <div class="ico">⌗</div>
           <h3>Multi-level eBOM</h3>
-          <p>Find numbers, quantities, units, reference designators, an indented structure tree, cycle prevention and where-used. Children resolve to their latest released revision — and a child that has none is shown at its working revision and flagged unreleased, rather than quietly omitted.</p>
+          <p>Find numbers, quantities, units, reference designators, an indented structure tree, cycle prevention and where-used. Children resolve to their latest released revision <em>that is in force</em> — a release dated for next month is not what today&rsquo;s BOM reads &mdash; and a child that has none at all is shown at its working revision and flagged unreleased, rather than quietly omitted. Once the parent is released its lines are frozen to the exact child revisions it went out with, so revising a child next year does not rewrite what you shipped.</p>
+        </div>
+        <div class="card">
+          <div class="ico">⌸</div>
+          <h3>The consolidated view</h3>
+          <p>One row per distinct part instead of an indented tree: what the whole product takes, how many places the part appears in, the shallowest level it sits at and the assemblies it sits under &mdash; the question a buyer or a contract manufacturer actually asks, and the one a tree cannot answer. Type the build quantity you are quoting and the totals come back multiplied on the server, so the screen and the spreadsheet you export from it cannot disagree about what was rounded where. A quantity that could not be worked out is <strong>labelled as such</strong>, never shown as a zero somebody orders against.</p>
         </div>
         <div class="card">
           <div class="ico">⇄</div>
@@ -422,7 +441,12 @@
         <div class="card">
           <div class="ico">≡</div>
           <h3>Requirements traceability</h3>
-          <p>Typed requirements with decomposition, linked to the parts that satisfy them and the documents that verify them, plus a coverage matrix.</p>
+          <p>Typed requirements with decomposition, linked to the parts that satisfy them and the documents that verify them, plus a coverage matrix. They move in and out as ReqIF, the format the requirements tool you already own speaks, so nobody retypes them.</p>
+        </div>
+        <div class="card">
+          <div class="ico">▤</div>
+          <h3>Your own fields on a part</h3>
+          <p>The fields your business already classifies parts by &mdash; a voltage, a finish, a torque, a tick box &mdash; defined once by an administrator for the category they belong to, then filled in on the part with the type checked as somebody types it rather than left as free text to be mistyped. A fastener and a circuit board stop having to share one set of columns.</p>
         </div>
       </div>
     </div>
@@ -494,6 +518,11 @@
           <h3>Quality: NCR &amp; CAPA</h3>
           <p>Nonconformances with severity, quantity and disposition that escalate straight into a change, and CAPAs whose Verify step refuses to advance without a root cause and a corrective action, and whose Close step refuses while any linked nonconformance is still open.</p>
         </div>
+        <div class="card">
+          <div class="ico">⚗</div>
+          <h3>What could go wrong, scored</h3>
+          <p>Failure modes scored for how bad it is, how often it happens and how likely you are to catch it, with mitigations that carry a fresh score afterwards. The three numbers stay visible beside the total, because two risks can multiply to the same figure and only one of them hurts somebody &mdash; and a mitigation may reduce how often a failure happens or how well you catch it, <em>never</em> how bad it is, since no amount of inspection makes a consequence smaller. A risk nobody re-scored says so instead of reading as unchanged.</p>
+        </div>
       </div>
     </div>
 
@@ -508,7 +537,7 @@
         <div class="card">
           <div class="ico">✓</div>
           <h3>Electronic signatures</h3>
-          <p>Signature requirements per role or named signer, password re-entry at the moment of signing, and a printable record carrying printed name, meaning and timestamp. The authentication method is recorded on every signature, so the strength of each one stays auditable. Change what a signer attested to — the affected items, their revisions, their dispositions — and the signature voids itself.</p>
+          <p>Signature requirements per role or named signer, re-authentication at the moment of signing, and a printable record carrying printed name, meaning and timestamp. There are two ways to re-authenticate: a password, or &mdash; for an account that has none because it only ever signs in with Google &mdash; retyping its own address, which is frankly the weaker of the two and is recorded as such. The method used is stored on every signature, so the strength of each one stays auditable. Change what a signer attested to — the affected items, their revisions, their dispositions — and the signature voids itself.</p>
         </div>
         <div class="card">
           <div class="ico">⊘</div>
@@ -547,9 +576,19 @@
           <p>Invite a supplier to quote and they get their own scoped login. They see the lines and their own prices — never a competitor's price, never who won, never an RFQ they weren't invited to.</p>
         </div>
         <div class="card">
+          <div class="ico">◉</div>
+          <h3>Who is approved to supply what</h3>
+          <p>Whether a supplier is approved, for which scope, on whose say-so and until when, with the certificate attached as the evidence behind it. Expiry is worked out against today every time somebody looks, so an approval that has lapsed shows as lapsed without anything having had to run overnight &mdash; and the status on the record stays what a person actually decided, rather than being rewritten at midnight by a clock. One register across every supplier sits beside the per-supplier view.</p>
+        </div>
+        <div class="card">
           <div class="ico">↧</div>
           <h3>Vendor catalog import</h3>
           <p>Drop in a distributor's CSV export — Digi-Key, Mouser, Farnell/Newark and RS Components are recognised from their column headers alone — map the columns once, and see every row classified as new, an update or a problem <em>before</em> anything is written. A careless import is how a part master fills with duplicates.</p>
+        </div>
+        <div class="card">
+          <div class="ico">◇</div>
+          <h3>The same thing, bought twice</h3>
+          <p>A shortlist of the parts that are probably one item &mdash; the same manufacturer number, that number at a different manufacturer, the same name, or the same category with every shared attribute equal. Each candidate is ranked by its strongest single signal rather than by adding weak ones together, so two faint hints never out-rank a real match. It only ever proposes: <strong>there is no merge button anywhere in the product</strong>, because merging two parts that turn out not to be the same thing is not something you can take back.</p>
         </div>
       </div>
     </div>
@@ -579,14 +618,39 @@
           <p>Every reason a revision cannot be released, answered at once instead of one refusal at a time — access, state, change-order ownership, outstanding signatures and unreleased children — plus a one-press release of a whole assembly bottom-up. It never submits for review and never signs for you.</p>
         </div>
         <div class="card">
+          <div class="ico">◈</div>
+          <h3>Who released it, and when it bites</h3>
+          <p>A released revision records the person who pressed release, not just the moment &mdash; kept apart from the author and the approver, because a revision signed off by one person and released by another is normal. Release it now and have it take effect on a date you choose, so the floor keeps building the previous revision until the cut-in day arrives. The date can be moved or cleared afterwards, because plans slip, and the part always says which of the two facts it is reporting.</p>
+        </div>
+        <div class="card">
+          <div class="ico">⟳</div>
+          <h3>Recall a release that should not have happened</h3>
+          <p>Put a mistaken release back to In Work, with a reason that is required rather than optional. This is for the release that was wrong, not for a part whose life really ended &mdash; that is still Obsolete &mdash; and five things will refuse it, reported together instead of one at a time: an assembly already frozen to it, a unit built to it, a baseline that captured it, the approved change order that produced it, and a newer release of the same part.</p>
+        </div>
+        <div class="card">
+          <div class="ico">✎</div>
+          <h3>The release record</h3>
+          <p>What a revision <em>was</em> on the day it went out: the structure as it was frozen, who released it, when it took effect, the signatures with what each one attested to, and the drawings that went with it &mdash; on screen and as a spreadsheet, ready to send to a customer or an auditor. It reads what was recorded and never works it out again, so revising a child next year cannot change what the record says you released.</p>
+        </div>
+        <div class="card">
+          <div class="ico">⌾</div>
+          <h3>Retired, and what to buy instead</h3>
+          <p>Point a retired part at the one that replaces it, with a note, so &ldquo;do not use this&rdquo; also answers &ldquo;buy this instead&rdquo; &mdash; anyone who opens the old number is told at the top of the page. Replacements that happened in sequence are kept as they happened rather than quietly rewritten to the newest end, and a circle is refused when somebody tries to create one.</p>
+        </div>
+        <div class="card">
           <div class="ico">⇆</div>
           <h3>BOM rework at scale</h3>
           <p>Renumber a BOM or swap a part for its replacement across every assembly that uses it, previewed before anything is written. Released structures are left alone and listed with the reason, because a released BOM is the record of what was released.</p>
         </div>
         <div class="card">
+          <div class="ico">⌗</div>
+          <h3>Edit the structure where you are reading it</h3>
+          <p>Click a quantity, a find number, a unit or a reference designator in the tree and change it there &mdash; no form, no page to leave &mdash; and add a component under a sub-assembly without opening it, warned that the change lands everywhere that assembly is used. A line you are not allowed to change names the revision to revise instead of simply refusing, and a save that fails keeps what you typed, because a clashing find number is something to correct rather than retype from memory. Two quiet disagreements are flagged as you go: a designator list that does not match the quantity, and a line called out in a unit the part is not stocked in.</p>
+        </div>
+        <div class="card">
           <div class="ico">◎</div>
           <h3>Comments, mentions and follows</h3>
-          <p>Discussion attached to the part, change or project it is about, with @mentions, follow/unfollow and a per-item activity timeline. Somebody who loses access to an item stops hearing about it.</p>
+          <p>Discussion attached to the part, change or project it is about, with @mentions, follow/unfollow and a per-item activity timeline. Posting follows the thing you posted on, and a read-only account can both comment and follow &mdash; the people most likely to have the remark worth reading are often the ones who cannot edit anything. Somebody who loses access to an item stops hearing about it.</p>
         </div>
       </div>
     </div>
@@ -667,10 +731,12 @@
 
      "Explain a change" says the assemblies that USE the part, not the assemblies "pinned to
      the revision being replaced". The stronger sentence was in the first draft of this
-     section and it was wrong: a BOM line here names a part, not a child revision, so the
-     database holds no such pin and the brief deliberately refuses to report one (CONTRACTS
-     rule CB2). Selling a precision the product declines to claim is the one failure this
-     whole section is arguing the product does not commit.
+     section and it is still the wrong one to print, though the reason has changed: a BOM
+     line CAN now name a child revision (`BomLine.childRevisionId`, written when the parent
+     is released), but the brief still asks the broad question about the PART and reports
+     that, so claiming pin-level precision would describe a narrower answer than the one the
+     reader is shown (CONTRACTS rule CB2). Selling a precision the product declines to claim
+     is the one failure this whole section is arguing the product does not commit.
      =========================================================================== -->
 <section id="ai">
   <div class="wrap">
@@ -997,8 +1063,10 @@
           documents and CAD, requirements, quality, sourcing, substance compliance, component
           obsolescence, waivers, the release tools, the collaboration features and the AI
           assist on your own key. The hosted service adds what only a hosted service needs:
-          accounts for several organisations and billing. One thing is still being brought
-          across — the spreadsheet BOM import.
+          accounts for several organisations and billing. Three things are still being brought
+          across, and they are named in the README rather than left to be discovered: the
+          spreadsheet BOM import, converting a line's unit before a roll-up adds it, and
+          periodic review of controlled documents.
         </p>
         <!-- Now genuinely open source (AGPL-3.0), so the word is used deliberately and is
              accurate. It was FSL-1.1-MIT until 1 Aug 2026, which is source-available and NOT
@@ -1153,10 +1221,10 @@
       </div>
     </div>
     <div class="foot-bot">
-      <!-- The operating company is named here, not only on the legal pages. A buyer's
-           finance team matches the name on a Stripe statement to the site they bought
-           from, and a merchant name appearing nowhere on turboplm.com is what turns that
-           into a chargeback enquiry. -->
+      <!-- The product name alone, deliberately. An earlier draft carried an operating
+           company here so a finance team could match a card statement to the site; that is
+           no longer wanted anywhere on the page, so the argument is recorded and dropped
+           rather than silently reversed by the next person who reads it. -->
       <span>© 2026 TurboPLM</span>
       <span>Open source under the GNU AGPL v3.</span>
     </div>

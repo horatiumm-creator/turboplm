@@ -3528,6 +3528,37 @@ caused it. Contradictory operations on one line are refused rather than resolved
 removing then updating, or updating twice, means the caller does not agree with themselves, and
 picking a winner would hide that.
 
+## BW — BOM line warnings (`frontend/src/components/part/BomTab.tsx`)
+
+Two quiet disagreements a BOM line can carry, and the words for them. Both are **advisory** — a
+tooltip in the table and a `warningOnly` rule in the form, never a refused save. Both have
+legitimate forms, and a warning that fires on correct input trains the reader to dismiss the one
+that matters. The hosted edition carries the same two as its rules W1 and W2; here they are BW1
+and BW2, because `W1`-`W8` are already the workflow rules in this document.
+
+### BW1 — Reference designators against quantity
+- `countRefDesignators` expands ranges (`R1-R4`, `R1..R4`, `R1 - R4`, en dash, `R1-4`) to the
+  designators they stand for, because EDA tools print them and a count of 1 for `R1-R4` would
+  fire the warning on the commonest correct input there is.
+- A dash that is not a range counts as one designator: `J1-A` (a connector pin), `TP-1`, a
+  backwards or empty range, two different series (`R1-C4`).
+- Silent on a blank list (most mechanical lines have none) and on a fractional quantity
+  (0.5 m of wire has no half-designator).
+- A shortfall names the places unaccounted for; a surplus does not borrow that wording, because
+  it is a different mistake — the quantity was lowered and the list was not.
+
+### BW2 — Line UoM against the part's own
+- Compared case- and space-insensitively (`EA` and `ea ` are one unit typed by two people).
+- Shown in the table as well as the form: a released BOM is read-only, and the whole point of
+  the warning is that the disagreement is already saved.
+- It says the two units disagree and stops there. **This edition does not convert between
+  them** — `lib/uom.ts` is hosted-only, so the cost roll-up, the consolidated BOM and the
+  material-requirements sheet all add the numbers as the lines state them. The warning is
+  therefore the whole of what this build does about a unit mismatch, which is why it is worth
+  having.
+- Covered by `frontend/src/components/part/bom.logic.test.ts` (26 cases across both rules and
+  the renumber arithmetic).
+
 ## RC — Releasing an assembly in dependency order (`src/routes/releaseCascade.ts`)
 
 Rule 2 refuses a release while any BOM child part lacks a released revision, so an assembly can

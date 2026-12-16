@@ -31,6 +31,7 @@ import {
   EcrStatusTag,
   formatDate,
 } from '../components/meta';
+import WatchToggle from '../components/WatchToggle';
 
 interface HeaderFormValues {
   title: string;
@@ -323,11 +324,16 @@ export default function EcrDetail() {
             </Space>
             <Typography.Text type="secondary">Engineering change request</Typography.Text>
           </Space>
-          {isOpen && !isViewer && (
-            <Button icon={<EditOutlined />} onClick={openHeaderEdit}>
-              Edit
-            </Button>
-          )}
+          <Space wrap>
+            {/* Outside the gate beside it on purpose: a viewer may follow what they cannot
+                edit, which is the case following exists for. */}
+            <WatchToggle subject="ecr" id={ecr.id} />
+            {isOpen && !isViewer && (
+              <Button icon={<EditOutlined />} onClick={openHeaderEdit}>
+                Edit
+              </Button>
+            )}
+          </Space>
         </div>
         <Descriptions size="middle" column={{ xs: 1, sm: 2, lg: 3 }} style={{ marginTop: 16 }}>
           <Descriptions.Item label="Created by">{ecr.createdBy.name}</Descriptions.Item>

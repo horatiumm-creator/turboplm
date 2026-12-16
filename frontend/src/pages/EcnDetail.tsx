@@ -73,6 +73,7 @@ import {
   WORKFLOW_RULE_META,
   WorkflowStatusTag,
 } from '../components/meta';
+import WatchToggle from '../components/WatchToggle';
 
 interface HeaderFormValues {
   title: string;
@@ -767,6 +768,9 @@ export default function EcnDetail() {
             </Typography.Text>
           </Space>
           <Space>
+            {/* Before the actions, and outside every role gate: following is inbox state, not
+                an edit, so a viewer gets it too (see the rbac exemption for /watches). */}
+            <WatchToggle subject="ecn" id={ecn.id} />
             <Link to={`/ecns/${ecn.id}/report`}>
               <Button icon={<PrinterOutlined />}>Print notice</Button>
             </Link>

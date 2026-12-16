@@ -12,6 +12,46 @@ export function requireWriteRole(req: Request, _res: Response, next: NextFunctio
     next();
     return;
   }
+  /*
+   * Following an object is the same kind of thing as marking a notification read: it writes a
+   * row about the CALLER's own inbox and nothing about the part, change or project it names.
+   *
+   * A VIEWER is exactly the person who needs it. They cannot edit a part, so following one is
+   * the only way they have of keeping up with it — and without this they were shown a Follow
+   * button that answered 403, which is the product's own rule against offering a control that
+   * cannot work. `WatchToggle` is rendered with no role gate, so the button was always there.
+   *
+   * `!req.apiKeyAuth` for the same reason as the exemptions below: a read-scoped machine
+   * credential must stay strictly read-only, and it acts as its creating user, so it must not
+   * be able to fill that person's inbox with follows they did not ask for. DELETE /watches
+   * takes the same path and is covered by the same test.
+   */
+  if (req.path === '/watches' && !req.apiKeyAuth) {
+    next();
+    return;
+  }
+  /*
+   * A VIEWER MAY COMMENT, which is the whole reason the collaboration feature exists.
+   *
+   * A VIEWER is read-only on the PRODUCT RECORD: they cannot change a part, a BOM, a revision
+   * or a gate, and none of that changes here. A comment is discussion ABOUT the record — it
+   * carries its author, it lands in the audit trail, and nothing in the lifecycle reads it. The
+   * people most likely to have the comment worth reading are exactly the ones held at VIEWER:
+   * quality, procurement, a customer-facing engineer invited to look. A collaboration tool that
+   * mutes them is not collaboration, and the alternative on the screen was worse — the composer
+   * was rendered and the submit answered 403.
+   *
+   * It does NOT widen anything else. The route's own checks still hold: only the author may
+   * edit, only the author or an ADMIN may delete, and a VIEWER cannot be an ADMIN. Subject
+   * access is still required, so a VIEWER can only comment where they could already read.
+   *
+   * The pattern covers `/comments` and `/comments/:id` and nothing else — `/comments/:id/react`
+   * or any later sub-path would have to be considered on its own terms rather than inherited.
+   */
+  if (/^\/comments(\/\d+)?$/.test(req.path) && !req.apiKeyAuth) {
+    next();
+    return;
+  }
   // Marking your own notifications read is self-scoped inbox state, not a PLM
   // mutation — viewers receive notifications (e.g. as reviewers) and must be
   // able to clear them. Machine credentials are excluded: a "read" API key must

@@ -192,6 +192,96 @@ const BOM_DEFAULT_WIDTHS: Record<string, number> = {
   actions: 150,
 };
 
+/*
+ * Two quiet disagreements a BOM can carry, and the words for them.
+ *
+ * Both are WARNINGS and never errors, because both have legitimate forms. A line may carry
+ * fewer designators than its quantity because the board is partly populated; a line may call
+ * out a different unit from the part's own because the part is stocked in metres and used in
+ * millimetres. Refusing the save would be wrong. Saying nothing is what is wrong today: these
+ * are exactly the two mistakes that survive review, reach the floor, and are found by a
+ * stuffer holding three resistors and a list of two places to put them.
+ */
+
+/**
+ * Designators in a list, counting a range as the parts it stands for.
+ *
+ * Ranges are expanded because EDA tools print them: a list reading `R1-R4` means four
+ * resistors, and a count that returned 1 for it would fire the warning on the most common
+ * correct input there is. A warning that cries wolf is not read, so the cost of skipping the
+ * range case is the whole feature.
+ *
+ * Dash forms are normalised BEFORE splitting so `R1 - R4` is one token rather than three.
+ * Anything whose tail is not a number — `J1-A`, a connector pin; `TP-1`, a hyphenated name —
+ * fails the range pattern and counts as the single designator it is.
+ */
+export function countRefDesignators(raw: string): number {
+  const RANGE = /^([A-Za-z]+)(\d+)(?:-|\.\.|–)([A-Za-z]+)?(\d+)$/;
+  let total = 0;
+  for (const token of raw.replace(/\s*(-|\.\.|–)\s*/g, '$1').split(/[,;\s]+/)) {
+    const trimmed = token.trim();
+    if (!trimmed) continue;
+    const match = RANGE.exec(trimmed);
+    if (match) {
+      const [, prefix, startText, endPrefix, endText] = match;
+      const start = Number(startText);
+      const end = Number(endText);
+      // A range only counts as one when both ends name the same series and it runs forwards.
+      if ((!endPrefix || endPrefix.toUpperCase() === prefix.toUpperCase()) && end > start) {
+        total += end - start + 1;
+        continue;
+      }
+    }
+    total += 1;
+  }
+  return total;
+}
+
+/**
+ * The designator count against the quantity, or null when there is nothing to say.
+ *
+ * Silent on a blank list — most mechanical lines have no designators at all, and nagging for
+ * them on every bracket and screw would train the reader to ignore the one line where it
+ * matters. Silent on a fractional quantity too: 0.5 m of wire has no half-designator, so
+ * there is no count to compare it against.
+ */
+export function refDesignatorWarning(
+  raw: string | null | undefined,
+  quantity: number | null | undefined
+): string | null {
+  const text = raw?.trim();
+  if (!text) return null;
+  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || !Number.isInteger(quantity)) {
+    return null;
+  }
+  const found = countRefDesignators(text);
+  if (found === quantity) return null;
+  const places = found === 1 ? '1 designator' : `${found} designators`;
+  return found > quantity
+    ? `${places} listed for a quantity of ${quantity}.`
+    : `${places} listed for a quantity of ${quantity} — ${quantity - found} place${
+        quantity - found === 1 ? '' : 's'
+      } unaccounted for.`;
+}
+
+/**
+ * The line's unit against the part's own, or null when they agree.
+ *
+ * Compared case- and space-insensitively, since `EA` and `ea ` are the same unit typed by two
+ * people. A real difference is worth saying out loud because every quantity roll-up adds these
+ * numbers as if the units matched.
+ */
+export function uomWarning(
+  lineUom: string | null | undefined,
+  partUom: string | null | undefined
+): string | null {
+  const line = lineUom?.trim();
+  const part = partUom?.trim();
+  if (!line || !part) return null;
+  if (line.toLowerCase() === part.toLowerCase()) return null;
+  return `This line is in ${line}; the part is stocked in ${part}.`;
+}
+
 /** The two fields renumbering cares about, so the arithmetic can be tested without a DTO. */
 export interface RenumberableLine {
   id: number;
@@ -913,18 +1003,33 @@ export default function BomTab({
     {
       title: 'UoM',
       key: 'uom',
-      render: (_, row) => (
-        <EditableBomCell
-          value={row.node.line.uom}
-          kind="text"
-          label="unit of measure"
-          placeholder={row.node.part.uom}
-          editable={row.lineEditable}
-          onSave={(next) => saveCell(row, { uom: next as string }, 'unit')}
-        >
-          {row.node.line.uom}
-        </EditableBomCell>
-      ),
+      /*
+        Flagged in the TABLE as well as in the form, because the reader who most needs to know
+        cannot open the form: a released BOM is read-only, and the whole point of the warning
+        is that the disagreement is already saved.
+      */
+      render: (_, row) => {
+        const warning = uomWarning(row.node.line.uom, row.node.part.uom);
+        return (
+          <EditableBomCell
+            value={row.node.line.uom}
+            kind="text"
+            label="unit of measure"
+            placeholder={row.node.part.uom}
+            editable={row.lineEditable}
+            onSave={(next) => saveCell(row, { uom: next as string }, 'unit')}
+          >
+            <Space size={4}>
+              {row.node.line.uom}
+              {warning && (
+                <Tooltip title={warning}>
+                  <WarningOutlined style={{ color: '#faad14' }} />
+                </Tooltip>
+              )}
+            </Space>
+          </EditableBomCell>
+        );
+      },
     },
     {
       title: 'Effectivity',
@@ -936,23 +1041,36 @@ export default function BomTab({
       title: 'RefDes',
       key: 'refDesignators',
       ellipsis: true,
-      render: (_, row) => (
-        <EditableBomCell
-          value={row.node.line.refDesignators}
-          kind="text"
-          label="reference designators"
-          // The one editable field here that HAS an empty state: clearing the cell means
-          // "this line has no designators", which is both legal and common.
-          allowEmpty
-          placeholder="R1, R2, C4"
-          editable={row.lineEditable}
-          onSave={(next) =>
-            saveCell(row, { refDesignators: next as string | null }, 'reference designators')
-          }
-        >
-          {row.node.line.refDesignators ?? '—'}
-        </EditableBomCell>
-      ),
+      render: (_, row) => {
+        const warning = refDesignatorWarning(
+          row.node.line.refDesignators,
+          row.node.line.quantity
+        );
+        return (
+          <EditableBomCell
+            value={row.node.line.refDesignators}
+            kind="text"
+            label="reference designators"
+            // The one editable field here that HAS an empty state: clearing the cell means
+            // "this line has no designators", which is both legal and common.
+            allowEmpty
+            placeholder="R1, R2 — or R1-R4"
+            editable={row.lineEditable}
+            onSave={(next) =>
+              saveCell(row, { refDesignators: next as string | null }, 'reference designators')
+            }
+          >
+            <Space size={4}>
+              {row.node.line.refDesignators ?? '—'}
+              {warning && (
+                <Tooltip title={warning}>
+                  <WarningOutlined style={{ color: '#faad14' }} />
+                </Tooltip>
+              )}
+            </Space>
+          </EditableBomCell>
+        );
+      },
     },
     {
       title: 'Notes',
@@ -1346,7 +1464,28 @@ export default function BomTab({
             >
               <InputNumber min={0.001} style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item name="uom" label="UoM" style={{ flex: 1 }}>
+            <Form.Item
+              name="uom"
+              label="UoM"
+              style={{ flex: 1 }}
+              dependencies={['childPartId']}
+              /*
+                warningOnly, so validateFields() still RESOLVES and the line saves. A blocking
+                rule here would be wrong: calling a part out in a different unit from the one it
+                is stocked in is a real thing engineers do on purpose.
+              */
+              rules={[
+                {
+                  warningOnly: true,
+                  validator: (_, value) => {
+                    const partId = form.getFieldValue('childPartId') as number | undefined;
+                    const part = partOptions.find((candidate) => candidate.id === partId);
+                    const warning = uomWarning(value as string | undefined, part?.uom);
+                    return warning ? Promise.reject(new Error(warning)) : Promise.resolve();
+                  },
+                },
+              ]}
+            >
               <Input placeholder="ea" />
             </Form.Item>
             <Form.Item name="findNumber" label="Find #" style={{ flex: 1 }}>
@@ -1362,8 +1501,24 @@ export default function BomTab({
           <Form.Item name="effective" label="Effective">
             <DatePicker.RangePicker allowEmpty={[true, true]} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="refDesignators" label="Reference designators">
-            <Input placeholder="e.g. R1, R2, C4" />
+          <Form.Item
+            name="refDesignators"
+            label="Reference designators"
+            dependencies={['quantity']}
+            rules={[
+              {
+                warningOnly: true,
+                validator: (_, value) => {
+                  const warning = refDesignatorWarning(
+                    value as string | undefined,
+                    form.getFieldValue('quantity') as number | undefined
+                  );
+                  return warning ? Promise.reject(new Error(warning)) : Promise.resolve();
+                },
+              },
+            ]}
+          >
+            <Input placeholder="e.g. R1, R2, C4 — or R1-R4" />
           </Form.Item>
           <Form.Item name="notes" label="Notes">
             <Input.TextArea rows={2} />

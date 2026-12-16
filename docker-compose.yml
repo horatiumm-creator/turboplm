@@ -50,6 +50,18 @@ services:
       JSON_BODY_LIMIT: ${JSON_BODY_LIMIT:-25mb}
       WEBHOOK_BLOCK_PRIVATE_HOSTS: ${WEBHOOK_BLOCK_PRIVATE_HOSTS:-false}
       CAD_SERVICE_URL: ${CAD_SERVICE_URL:-http://cad:4100}
+      # AI assist. All of this is optional and the three AI panels simply stay off without it.
+      # AI_KEY_ENCRYPTION_KEY is what lets a user store THEIR OWN provider key — under 32
+      # characters counts as unset, and rotating it without listing the old value in
+      # AI_KEY_ENCRYPTION_KEY_PREVIOUS (comma-separated) makes every stored key unreadable.
+      # ANTHROPIC_API_KEY is the deployment's own fallback key, used only when the caller has
+      # not brought one; the two MODEL variables override the built-in default model per
+      # provider.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      AI_KEY_ENCRYPTION_KEY: ${AI_KEY_ENCRYPTION_KEY:-}
+      AI_KEY_ENCRYPTION_KEY_PREVIOUS: ${AI_KEY_ENCRYPTION_KEY_PREVIOUS:-}
       # Public deployments: no self-registration, no demo data/logins.
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}

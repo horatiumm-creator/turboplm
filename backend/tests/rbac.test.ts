@@ -8,7 +8,8 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Role } from '@prisma/client';
-import { Client, createAndLogin, createUser } from './helpers/api';
+import app from '../src/index';
+import { Client, createAndLogin, createUser, request } from './helpers/api';
 import { prisma } from './helpers/db';
 import { addBomLine, createPart, createProcessPlan, addOperation } from './helpers/factories';
 
@@ -157,6 +158,92 @@ describe('VIEWER is read-only', () => {
     });
     expect(res.status).toBe(200);
     expect(res.body.included).toBeDefined();
+  });
+
+  /*
+   * A VIEWER MAY COMMENT. The sweep above is the rule; these four are the exemptions, and
+   * they are the whole reason the collaboration feature is worth having — the people most
+   * likely to have the comment worth reading are the ones held read-only.
+   */
+  it('still lets a viewer comment on something they can read', async () => {
+    const part = await createPart({ createdById: engineer.id, partNumber: 'RBAC-TALK' });
+
+    const res = await viewer.post('/api/comments', {
+      subject: 'part',
+      id: part.id,
+      body: 'The datum on sheet 2 is the one we argued about.',
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body.author.id).toBe(viewer.id);
+  });
+
+  it('still lets a viewer edit and delete their own comment', async () => {
+    // `/comments/:id` is inside the exemption on purpose: a role that may write a comment and
+    // may not correct a typo in it would be a worse rule than either yes or no.
+    const part = await createPart({ createdById: engineer.id, partNumber: 'RBAC-TALK2' });
+    const created = await viewer.post('/api/comments', {
+      subject: 'part',
+      id: part.id,
+      body: 'Frist draft',
+    });
+    expect(created.status).toBe(201);
+    const id = created.body.id as number;
+
+    const edited = await viewer.patch(`/api/comments/${id}`, { body: 'First draft' });
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+
+    const removed = await viewer.delete(`/api/comments/${id}`);
+    expect(removed.status).toBe(204);
+  });
+
+  it('still lets a viewer follow and unfollow an object', async () => {
+    // Following writes a row about the caller's own inbox, not about the part — and a viewer
+    // who cannot edit a part has no other way of keeping up with it. The Follow button is
+    // rendered for them with no role gate, so the alternative was a control that always 403s.
+    const part = await createPart({ createdById: engineer.id, partNumber: 'RBAC-FOLLOW' });
+
+    const followed = await viewer.post('/api/watches', { subject: 'part', id: part.id });
+    expect(followed.status, JSON.stringify(followed.body)).toBe(200);
+    expect(followed.body.watching).toBe(true);
+    expect(await prisma.watch.count({ where: { userId: viewer.id, partId: part.id } })).toBe(1);
+
+    const unfollowed = await viewer
+      .delete('/api/watches')
+      .send({ subject: 'part', id: part.id });
+    expect(unfollowed.status).toBe(204);
+    expect(await prisma.watch.count({ where: { userId: viewer.id, partId: part.id } })).toBe(0);
+  });
+
+  /*
+   * The security half of both exemptions. A read-scoped machine credential is mapped to role
+   * VIEWER acting as its creating user, so without `!req.apiKeyAuth` a key issued for reading
+   * could post under that person's name and fill their inbox with follows. The key here is
+   * minted by the ADMIN, which is the strongest case: the role it acts as is the only thing
+   * holding it back, and the exemptions must not hand it a way through.
+   */
+  it('refuses a read-scoped API key the comment and follow exemptions', async () => {
+    const part = await createPart({ createdById: engineer.id, partNumber: 'RBAC-KEY' });
+    const minted = await admin.post('/api/api-keys', { name: 'read-only robot', scopes: 'read' });
+    expect(minted.status, JSON.stringify(minted.body)).toBe(201);
+    const key = minted.body.key as string;
+
+    const commented = await request(app)
+      .post('/api/comments')
+      .set('x-api-key', key)
+      .send({ subject: 'part', id: part.id, body: 'Posted by a robot' });
+    expect(commented.status).toBe(403);
+    expect(commented.body.error).toBe('Viewers have read-only access');
+
+    const followed = await request(app)
+      .post('/api/watches')
+      .set('x-api-key', key)
+      .send({ subject: 'part', id: part.id });
+    expect(followed.status).toBe(403);
+
+    // Nothing was written under the admin's name by either call.
+    expect(await prisma.comment.count({ where: { partId: part.id } })).toBe(0);
+    expect(await prisma.watch.count({ where: { partId: part.id } })).toBe(0);
   });
 });
 

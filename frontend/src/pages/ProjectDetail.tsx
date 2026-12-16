@@ -52,6 +52,7 @@ import {
   PROJECT_STATUS_OPTIONS,
   ProjectStatusTag,
 } from '../components/meta';
+import WatchToggle from '../components/WatchToggle';
 
 interface ProjectFormValues {
   name: string;
@@ -472,11 +473,14 @@ export default function ProjectDetail() {
               {formatDate(project.createdAt)}
             </Typography.Paragraph>
           </div>
-          {canEdit && (
-            <Button icon={<EditOutlined />} onClick={openEdit}>
-              Edit
-            </Button>
-          )}
+          <Space wrap>
+            <WatchToggle subject="project" id={project.id} />
+            {canEdit && (
+              <Button icon={<EditOutlined />} onClick={openEdit}>
+                Edit
+              </Button>
+            )}
+          </Space>
         </div>
 
         <Descriptions column={{ xs: 1, sm: 2, lg: 3 }} style={{ marginTop: 16 }} size="small">

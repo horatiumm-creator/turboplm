@@ -12,11 +12,14 @@ conveyance system 38 parts deep, with a configurable bill of materials, a releas
 change order, and a shared bearing rail you can trace upwards through every assembly
 that uses it.
 
-![A released part in TurboPLM: its bill of materials, with find numbers, quantities and
-each child resolved to its released revision](media/screenshots/part-bom.png)
+![The bill of materials of a drone assembly in TurboPLM: find numbers, quantities, units,
+effectivity and reference designators, with each child resolved to the revision in force
+](media/screenshots/part-bom.png)
 
 <sub>Captured from the seeded stack this repository ships — `docker compose up -d --build`
-and you have the same thing.</sub>
+and you have the same thing. This is `DRN-1000` rev B, which is *In Work*: the tree reads
+read-only because the capture signs in as the demo's read-only account, and the same screen
+is editable in place for anyone who can change the revision.</sub>
 
 **Three ways to run it**
 
@@ -41,7 +44,9 @@ and you have the same thing.</sub>
 Everything under **Features** below is in this repository and runs when you `docker compose
 up` — including substance compliance, component obsolescence, waivers, the risk register,
 supplier qualification, duplicate part detection, the release tools, BOM rework and the
-collaboration features. Nothing in that list is a teaser.
+collaboration features. Nothing in that list is a teaser, with one exception stated where it
+belongs: a markup comment can be pinned to a point or a box on a drawing, but not yet to a
+location on a 3D model.
 
 What is not here:
 
@@ -49,8 +54,7 @@ What is not here:
 |---|---|
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
 | Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
-| Unit conversion in roll-ups | The hosted build converts a line's unit to the part's stock unit before adding it, and reports a blank rather than a total where it cannot. Not yet ported, so the consolidated BOM and the material-requirements sheet here add quantities as the lines state them. Nothing is wrong unless a line's unit differs from the part's stock unit. |
-| Ref-designator and unit mismatch warnings | The hosted build flags a line whose designator count disagrees with its quantity, or whose unit differs from the part's stock unit. An ordinary feature with no hosted dependency; it will come across like the screens below did. |
+| Unit conversion in roll-ups | The hosted build converts a line's unit to the part's stock unit before adding it, and reports a blank rather than a total where it cannot. Not yet ported, so the consolidated BOM, the cost roll-up and the material-requirements sheet here add quantities as the lines state them. Nothing is wrong unless a line's unit differs from the part's stock unit — and when one does, the BOM now says so on the line (rule BW2), which is the warning this edition has instead of the conversion. |
 | Periodic review of controlled documents | Built on the hosted service first and not yet ported. It is an ordinary feature with no hosted dependency — nothing about it needs several organisations or a bill — so it will come across the way the compliance, obsolescence, waiver and risk screens did. |
 
 If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
@@ -147,6 +151,14 @@ signal that moves it.
   used. A component that does not exist yet can be created from the line form itself. A row
   whose owning revision is not In Work shows which revision to revise instead of refusing
   silently.
+- **Two warnings on a BOM line** — a designator list that disagrees with the line's quantity,
+  and a line called out in a unit the part is not stocked in. Both are advisory, a tooltip on
+  the row and a non-blocking note in the form, because both have legitimate forms: a partly
+  populated board carries fewer designators than places, and a part stocked in metres is
+  genuinely used in millimetres. Ranges are expanded (`R1-R4` is four, `J1-A` is one), and
+  nothing is said about a blank list or a fractional quantity, because a warning that fires on
+  correct input is one nobody reads. Shown on the row as well as in the form, since the reader
+  who most needs it is looking at a released BOM they cannot open for editing.
 - **Renumber in tens** — restate a level's find numbers as 10, 20, 30 in one transaction.
   It reads the whole revision rather than the rows on screen, because an "as of" filter
   hides lines that still hold find numbers, and renumbering a visible subset onto them
@@ -177,6 +189,14 @@ signal that moves it.
   the part read as having no revision at all. The date can be moved or cleared afterwards while
   the revision is released, because a plan slips; a date in the past is accepted and simply
   means "in force now". BOM lines already frozen at release keep what they were frozen to.
+
+![A motor mount at revision B, Released, with an orange tag reading "Released, in force from
+2027-01-30" beside the lifecycle, and a row of the overview table spelling out that until that
+date the previous revision is the one to build](media/screenshots/part-release-header.png)
+
+*A revision released and waiting. The tag is deliberately louder than the date beside it:
+"Released" and "what the floor builds today" are two different facts here, and a reader who
+takes away only one of them should take away the second.*
 - **Recall a release** — put a mistaken release back to In Work, with a reason that is
   required. This is for the release that should not have happened, not for a part whose life
   really ended: that is still Obsolete. Five things refuse a recall, and they are reported
@@ -194,12 +214,28 @@ signal that moves it.
   counted, because an empty table otherwise reads as "nothing was in it" when it may mean
   "nothing was recorded". Refused for a revision that is not released, including after a
   recall.
+
+![The release record for DRN-1000 rev A: released date, released by, authored by, change order,
+effective date, the as-released bill of materials naming each child's revision as released, and
+sections for signatures and linked documents](media/screenshots/release-record.png)
+
+*The record of the demo drone's first release, as it prints. "Revision as released" is read
+from the frozen pins, not worked out again — the sentence above the table says so on the page,
+because a column of revision letters is exactly the kind of thing a reader assumes is live.*
 - **Supersession** — a retired part can point at the part that replaces it, with a note, so
   "do not use this" also answers "buy this instead". It is a property of the part rather than
   of a revision, can be set while retiring the part or corrected afterwards, and chains
   (A → B → C) are kept rather than rewritten to the newest end. Cycles are refused, including
   one already sitting in the data. Following a chain to its end is the reader's job — nothing
   walks it for you, and a replacement you have no access to keeps its row and loses its name.
+
+![A retired GPS module with a warning banner at the top of the page reading "This part number
+is superseded. Use ELE-3006 — GPS Module M10 instead", followed by the note explaining the
+end-of-life](media/screenshots/part-superseded.png)
+
+*At the top of the part, not in a tab. Somebody who opens an old part number has usually
+arrived from a drawing or an order line, and the one thing they need is on screen before they
+have decided which tab to click.*
 - **Materials** — a material master (class, form, density, unit cost) attached to parts
   with a net quantity and a scrap factor, so a modelled volume becomes a purchasable mass.
 - **Material requirements** — gross demand rolled up across a revision's BOM
@@ -220,7 +256,10 @@ cannot answer.</sub>
   centers and setup/run times, each consuming materials.
 - **mBOM from the eBOM** — seed a process plan's consumption straight from the engineering
   BOM, then reconcile the two: every part is reported as matched, quantity-mismatched,
-  designed but never consumed, or consumed but never designed.
+  designed but never consumed, consumed but never designed, or consumable-only. The last is
+  deliberately not a defect — a consumable the plan uses and the eBOM was never meant to
+  carry is reported so the reader can see it was considered, not so they can fix it. Defects
+  are listed first, because what needs fixing is the point of the view.
 
 - **Waivers** — bounded permission, granted in advance by somebody other than the
   requester, to ship something that does not match its released design. Bounded is enforced:
@@ -269,6 +308,15 @@ cannot answer.</sub>
   returns it to Draft.
 - **Change impact** — per-ECN where-used rollup showing which assemblies a change ripples
   into.
+- **Change brief** — the fuller answer to "what does this change reach?", on every change
+  order and computed rather than written: the finished products the affected parts roll up
+  into, the already-released assemblies committed to the exact revision in play, what has
+  been built and what of it has shipped, the requirements the parts trace to, and any open
+  nonconformance against them. It walks item-level access the way every other read does — a
+  product the reader may not open is counted and redacted rather than dropped, because a
+  brief that quietly shortened itself would be worse than one that says "and three you
+  cannot see". It needs no AI key: the model below is handed these figures and asked to put
+  them in a sentence, and with no key the figures are still all there.
 - **AI assistance (optional)** — three things a model can do over this instance's own data:
   explain in prose what a change reaches, turn a one-sentence description into a draft change
   order you then edit, and propose reviewers from who has recorded work on the affected parts.
@@ -302,10 +350,12 @@ cannot answer.</sub>
   after seven days (after which anyone may take them), and an admin can break a lock with
   a recorded reason. This is a web vault: you download the file and upload its
   replacement — there is no desktop client, CAD add-in or workspace sync.
-- **Design review markup** — pin a comment to a point or a box on a drawing image, or to a
-  3D location on a converted model, thread the discussion under it, resolve it, or
-  escalate it straight into a change request. PDFs take version-level notes rather than
-  positional pins. Markups stay anchored to the version they were raised on and
+- **Design review markup** — pin a comment to a point or a box on a drawing image, thread
+  the discussion under it, resolve it, or escalate it straight into a change request. PDFs
+  take version-level notes rather than positional pins. A pin on a **3D** location is the one
+  thing here that is not finished: the kind exists and the API accepts it, so the seeded
+  examples render and the thread lists them, but the viewer does not yet hand the panel a
+  picked point, and the panel says so where you would place one rather than pretending. Markups stay anchored to the version they were raised on and
   deliberately do not carry forward to the next upload.
 - **CAD viewer** — in-browser 3D preview: **STEP / IGES / BREP** via OpenCascade
   WebAssembly, plus STL, glTF/GLB, OBJ and 3MF via three.js (orbit, zoom, pan, fit,
@@ -364,6 +414,11 @@ cannot answer.</sub>
 - **Requirements traceability** — `REQ-10001` items with typed statements, priority,
   lifecycle and parent/child decomposition, linked to satisfying parts and verifying
   documents, plus a traceability matrix with coverage totals.
+- **ReqIF exchange** — requirements import and export as ReqIF, the format DOORS, Polarion
+  and the other requirements tools already speak, so a team that keeps its requirements
+  somewhere else can bring them in and send them back rather than retyping them. A round
+  trip keeps the identifiers, the hierarchy and the typed attributes; what it does not carry
+  is anything the other tool models and this one does not.
 - **Phase-gate projects** — projects with an ordered gate set (Concept → Design →
   Validation → Pilot → Production by default) and deliverables optionally bound to
   parts, documents, requirements or ECNs. A gate refuses to pass while an earlier gate is
@@ -372,9 +427,13 @@ cannot answer.</sub>
 - **Comments, @mentions and follows** — threads one level deep on parts, changes, projects
   and requirements; mentions resolved at write time and stored, so renaming somebody later
   does not rewrite history; follow/unfollow with auto-follow on posting. A follower who
-  loses access stops being notified and can still unfollow. Viewers may comment — the
-  people most likely to have the comment worth reading are often the ones held read-only.
-  Notifications are in-app only.
+  loses access stops being notified and can still unfollow. Viewers may comment and may
+  follow — the people most likely to have the comment worth reading are often the ones held
+  read-only, and somebody who cannot edit a part has no other way of keeping up with it. The
+  Follow button sits beside the title on all five subjects; posting follows the thing you
+  posted on whether or not you pressed it. Notifications are in-app by default, and
+  configuring SMTP (below) sends every type by email, @mentions included — the mail
+  dispatcher reads the notification table and does not filter by type.
 - **Per-item activity timeline** — revisions, changes, comments, gate passes and audit rows
   drawn into one feed per item, paged, with audit detail withheld from everybody but an
   administrator. An incomplete answer says so rather than reading as "nothing happened".
@@ -392,7 +451,10 @@ cannot answer.</sub>
   falsified. Grants are opt-in per item; an item with no grants is governed by role alone,
   and admins always pass.
 - **Electronic signatures** — Part 11-style signing: an admin defines who must sign — a
-  named person or a role — before an ECN can be approved or a part revision released.
+  named person or a role — before an ECN can be approved or a part revision released. A
+  document can be signed as well, on the same panel and with the same re-authentication, with
+  one difference worth knowing before you rely on it: a document signature is *recorded* but
+  gates nothing, because a document has no transition to refuse.
   Signing re-authenticates the signer — password re-entry, or, for an account that has no
   password because it only ever signs in with Google, retyping its own address — and the
   method used is recorded on the signature, so the strength of each one stays auditable.
@@ -426,10 +488,14 @@ cannot answer.</sub>
 - **Integration** — API keys with read/write scopes, and HMAC-signed webhooks with a fixed
   event list, a test-fire button and delivery history. Admin-only.
 - **Analytics** — a fixed KPI dashboard for change cycle time, BOM health, requirement
-  coverage and top cost drivers, filtered by the same item-level access rules as the rest
-  of the app. Not a report builder.
-- **Exports** — multi-level BOM to CSV from any revision, material requirements to CSV,
-  and the ERP-shaped item/BOM extracts above.
+  coverage, top cost drivers and throughput (parts created against parts released, by month),
+  filtered by the same item-level access rules as the rest of the app. Not a report builder.
+- **Exports** — what leaves the system as a file, in full: the multi-level BOM and the
+  consolidated BOM to CSV from any revision, material requirements to CSV, the release record
+  to CSV, requirements as ReqIF, the ERP-shaped item/BOM extracts above, and a revision's
+  product structure as **STEP (AP242)** — the assembly tree, quantities and part
+  identification, which is what a supplier's own CAD system reads. The STEP file carries
+  structure and identification only; there is no geometry in it, and the button says so.
 
 ---
 
@@ -442,8 +508,17 @@ Postgres and the CAD toolchain all live in containers.
 git clone https://github.com/horatiumm-creator/turboplm.git
 cd turboplm
 cp .env.example .env          # sensible local defaults; edit only if you want email/OAuth
+docker network create edge    # once per host; see below
 docker compose up -d --build
 ```
+
+That third line is not optional and is easy to miss. `docker-compose.yml` attaches the web
+and landing containers to a network named `edge`, declared **external**, so that a reverse
+proxy already running on the host can reach them without this stack owning the TLS. Compose
+refuses to start *anything* when an external network is absent — the error is `network edge
+declared as external, but could not be found`, and it names the network rather than the
+missing command. Creating it is harmless if you have no proxy: it is then an empty network
+with two containers on it.
 
 Open **http://localhost:3010** and sign in with one of the seeded development accounts:
 
@@ -463,9 +538,12 @@ Open **http://localhost:3010** and sign in with one of the seeded development ac
 > ```
 
 The database seeds itself on first start with a demo product: a **TurboDrone X1**
-quadcopter (27 parts, four BOM levels, released and in-work revisions, two process
+quadcopter (28 parts, four BOM levels, released and in-work revisions, two process
 plans) plus a **TurboDrone X1 Pro** variant that shares subassemblies — so BOM compare,
-where-used and change management have real data to work on immediately.
+where-used and change management have real data to work on immediately. The release
+features have data too: the assemblies record who released them, the top assembly's lines
+are frozen to the child revisions it went out with, one motor mount is released with a
+cut-in date six weeks out, and a retired GPS module points at the part that replaced it.
 
 > **Tip:** Register your own account from the login page if you'd rather start clean.
 > New self-registered users get the **Viewer** (read-only) role by default — change that
@@ -505,6 +583,12 @@ docker compose down -v       # stop and delete all data
 │  volume: turboplm-pgdata│      │  STEP/IGES/BREP → glTF      │
 └─────────────────────────┘      └─────────────────────────────┘
                                   shared volume: turboplm-uploads
+
+     landing — nginx (the marketing site at landing/; built by the same
+     `docker compose up`, and not needed to run the application)
+
+     web and landing also join the external `edge` network, so a reverse
+     proxy on the host can terminate TLS in front of them. See Quick Start.
 ```
 
 `CONTRACTS.md` is the pinned specification — every API endpoint, DTO shape and business
@@ -523,7 +607,11 @@ You need **Node 20+** and a **Postgres 16** instance.
 ```bash
 cd backend
 npm install
-export DATABASE_URL="postgresql://turboplm:turboplm@localhost:5442/turboplm"
+# Port 5442 is the Postgres this repo's own stack publishes, so this works against
+# `docker compose up -d db`. The password is whatever POSTGRES_PASSWORD says in your
+# .env — compose makes it mandatory and .env.example ships `change-me-in-production`,
+# so there is no `turboplm:turboplm` account anywhere unless you created one.
+export DATABASE_URL="postgresql://turboplm:$POSTGRES_PASSWORD@localhost:5442/turboplm"
 npx prisma generate
 npx prisma db push        # create/update the schema
 npx tsc                   # compile to dist/
@@ -547,12 +635,32 @@ npm install
 UPLOAD_DIR=../backend/uploads npm start   # :4100
 ```
 
-**Type-checking** — both packages are strict TypeScript:
+**Type-checking** — both packages are strict TypeScript. Use the package script rather
+than a bare `tsc`: the backend's runs twice, and the second pass is the one that covers
+`backend/tests/`, which `tsconfig.json` alone leaves out. A bare `npx tsc --noEmit` will
+happily pass while the test suite no longer compiles.
 
 ```bash
-cd backend  && npx tsc --noEmit
-cd frontend && npx tsc --noEmit
+cd backend  && npm run typecheck     # tsc --noEmit && tsc --noEmit -p tsconfig.test.json
+cd frontend && npm run typecheck
 ```
+
+**Tests** — the backend suite runs against a real Postgres rather than a mock, so it
+needs a database of its own. The name **must end in `_test`**; both the setup script and
+the vitest config refuse anything else, which is what stops a stray `DATABASE_URL` from
+truncating your development data between tests.
+
+```bash
+cd backend
+npm run test:db:setup     # creates turboplm_test and pushes the schema into it
+npm test                  # 32 suites, every table truncated between tests
+
+cd ../frontend
+npm test                  # the pure-logic suites: BOM arithmetic, warnings, auth redirect
+```
+
+`.github/workflows/ci.yml` runs exactly that on every push: a throwaway Postgres service,
+`npm run typecheck`, then `npm test`, for both packages.
 
 ---
 
@@ -574,20 +682,26 @@ to long, random values before exposing the stack beyond localhost.
 | `SMTP_USER` / `SMTP_PASS` | *(empty)* | Mailbox credentials. M365 needs *Authenticated SMTP* enabled; with MFA use an app password. |
 | `SMTP_FROM` | *(empty)* | From address on outgoing mail. |
 | `ANTHROPIC_API_KEY` | *(empty)* | Optional deployment-wide fallback key for the AI features, used for anyone who has not set their own. Leave empty and the AI features stay hidden from everyone who has not. |
-| `AI_KEY_ENCRYPTION_KEY` | *(empty; 32+ random characters)* | Required before a user can store their own provider key — it encrypts those keys at rest. Without it, `PUT /api/ai/key` answers 409 rather than keeping somebody's paid credential under something weaker. |
+| `AI_KEY_ENCRYPTION_KEY` | *(empty; 32+ random characters)* | Required before a user can store their own provider key — it encrypts those keys at rest. Without it, `PUT /api/ai/key` answers 409 rather than keeping somebody's paid credential under something weaker. Anything shorter than 32 characters counts as unset. |
+| `AI_KEY_ENCRYPTION_KEY_PREVIOUS` | *(empty)* | Comma-separated former values of the key above, kept while rotating. **Rotate without this and every stored user key becomes unreadable** — each ciphertext names the key that sealed it, and a row re-seals itself under the current key the next time it is written. |
+| `ANTHROPIC_MODEL` / `OPENAI_MODEL` | *(empty)* | Override the default model per provider. Empty tracks the built-in defaults, which is what you want unless a model is retired under you. |
 | `WEBHOOK_BLOCK_PRIVATE_HOSTS` | `false` | Set `true` on internet-facing deployments to refuse private/loopback webhook targets. Link-local and cloud-metadata hosts are always refused. |
 | `JSON_BODY_LIMIT` | `25mb` | Max JSON body — bulk ERP CSV imports travel in the request body. |
 | `CAD_SERVICE_URL` | `http://cad:4100` | Where the API reaches the CAD conversion service. |
 | `DATABASE_URL` | set by Compose | Postgres connection string. |
 | `UPLOAD_DIR` | `/app/uploads` | Where document files and CAD derivatives are stored. |
+| `ALLOW_REGISTRATION` | `true` | Self-registration from the login page. Set `false` for anything internet-facing and create accounts as an admin. |
+| `SEED_DEMO_DATA` | `true` | Plant the demo product and the three seeded logins on start. **Set `false` before exposing an instance** — those passwords are published in this file. |
+| `REGISTRATION_ROLE` | `VIEWER` | Role granted to self-signups. `VIEWER` is the default because it is the safe one, not the useful one: for a team you probably want `ENGINEER`, or registration off entirely. |
 
 ---
 
 ## Database Management
 
 ```bash
-# Apply schema changes after editing backend/prisma/schema.prisma
-cd backend && DATABASE_URL="postgresql://turboplm:turboplm@localhost:5442/turboplm" \
+# Apply schema changes after editing backend/prisma/schema.prisma.
+# $POSTGRES_PASSWORD is the one from your .env — see Local Development above.
+cd backend && DATABASE_URL="postgresql://turboplm:$POSTGRES_PASSWORD@localhost:5442/turboplm" \
   npx prisma db push
 
 # Browse the data
@@ -667,14 +781,17 @@ database in `turboplm-pgdata`.
 
 ```
 turboplm/
-├── docker-compose.yml        # db · api · cad · web
+├── docker-compose.yml        # db · api · cad · web · landing
 ├── CONTRACTS.md              # pinned API / DTO / business-rule spec
+├── .github/workflows/ci.yml  # typecheck + both test suites, on every push
 ├── backend/
-│   ├── prisma/schema.prisma  # ~40 models: parts, BOM, ECN, quality, projects, RFQ…
+│   ├── prisma/schema.prisma  # 87 models: parts, BOM, ECN, quality, projects, RFQ…
+│   ├── scripts/              # one-off maintenance an operator runs (see Deployment Notes)
+│   ├── tests/                # 32 vitest suites against a real Postgres
 │   └── src/
 │       ├── index.ts          # app wiring, middleware chain
-│       ├── lib/              # prisma, errors, notify, mailer, webhooks, plm helpers
-│       ├── middleware/       # auth, api keys, RBAC, audit, uploads
+│       ├── lib/              # prisma, errors, notify, mailer, webhooks, csv, plm helpers
+│       ├── middleware/       # auth, api keys, RBAC, audit, uploads, portal sessions
 │       ├── routes/           # one router per domain (parts, bom, ecns, quality, …)
 │       └── seed.ts           # idempotent demo data
 ├── frontend/
@@ -683,7 +800,13 @@ turboplm/
 │       ├── api/              # types.ts (DTOs) + client.ts (typed fetch layer)
 │       ├── auth/             # session context, route guards
 │       ├── components/       # layout, shared meta/tags, cad/, part/ tabs
-│       └── pages/            # one page per route
+│       ├── hooks/            # per-user table column state
+│       ├── pages/            # one page per route
+│       ├── theme/            # light/dark
+│       └── types/            # ambient declarations
+├── landing/                  # the marketing site, served by its own container
+├── media/                    # the screenshots this README embeds, and how to retake them
+├── deploy/                   # host-side deployment files
 └── cad/
     └── src/                  # OpenCascade WASM service + glTF encoder
 ```
@@ -692,13 +815,18 @@ turboplm/
 
 ## Contributing
 
-Issues and pull requests are welcome. Two conventions keep the codebase coherent:
+Issues and pull requests are welcome. Three conventions keep the codebase coherent:
 
 1. **`CONTRACTS.md` first.** It is the single source of truth for endpoints, DTO shapes
    and business rules. Update it in the same change that alters behavior.
 2. **DTOs are pinned.** `frontend/src/api/types.ts` defines the wire format; backend
    mappers must match it exactly (field names, nullability, ISO date strings). Both
-   packages must pass `npx tsc --noEmit`.
+   packages must pass `npm run typecheck` — the script, not a bare `tsc`, because the
+   backend's second pass is the one that covers `backend/tests/`.
+3. **A behaviour change comes with a test.** The backend suite runs against a real
+   Postgres (`npm run test:db:setup && npm test`, see Local Development) and CI runs both
+   suites on every push, so a pull request that changes what the server answers and adds
+   nothing to `backend/tests/` will be asked for one.
 
 ---
 

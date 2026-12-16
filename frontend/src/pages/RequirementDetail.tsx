@@ -44,6 +44,7 @@ import {
   ReqTypeTag,
   formatDate,
 } from '../components/meta';
+import WatchToggle from '../components/WatchToggle';
 
 interface EditFormValues {
   title: string;
@@ -455,6 +456,10 @@ export default function RequirementDetail() {
               <EcnPriorityTag priority={req.priority} />
             </Space>
             <Typography.Text type="secondary">Requirement</Typography.Text>
+          </Space>
+          <Space wrap>
+            {/* A viewer sees this and nothing else in this row, which is the point. */}
+            <WatchToggle subject="requirement" id={req.id} />
           </Space>
           {!isViewer && (
             <Space wrap>

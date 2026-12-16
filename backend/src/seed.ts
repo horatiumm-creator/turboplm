@@ -372,6 +372,165 @@ async function createInWorkRevisionB(opts: {
   if (opts.bom) await addBom(revision.id, opts.bom);
 }
 
+/**
+ * A revision released NOW but in force LATER — the phase-in case (rule RM2).
+ *
+ * The date is computed from the clock rather than written down, because a seed with a literal
+ * date in it demonstrates the feature for a few months and then demonstrates the opposite: a
+ * cut-in date in the past means "in force now", so a stale literal would quietly turn the one
+ * revision that is supposed to be waiting into the one the BOM resolves to.
+ */
+async function createPhasedInRevisionB(opts: {
+  pn: string;
+  changeNote: string;
+  releasedBy: User;
+  ageDays: number;
+  inForceInDays: number;
+}): Promise<void> {
+  await prisma.partRevision.create({
+    data: {
+      partId: partOf(opts.pn).id,
+      revision: 'B',
+      lifecycle: 'RELEASED',
+      changeNote: opts.changeNote,
+      createdById: opts.releasedBy.id,
+      createdAt: daysAgo(opts.ageDays),
+      releasedAt: daysAgo(Math.max(opts.ageDays - 1, 0)),
+      releasedById: opts.releasedBy.id,
+      effectiveFrom: new Date(NOW + opts.inForceInDays * DAY_MS),
+    },
+  });
+}
+
+/**
+ * The three facts about releasing that the demo data never carried, so that a fresh install
+ * shows what the release features actually do instead of their empty states.
+ *
+ * Runs inside `seed()` and therefore only on an empty database: every statement here amends
+ * rows this function's own caller has just written, so there is no case where it could touch
+ * somebody's real parts. That is also why it is not one of the additive modules in `main()` —
+ * those exist to reach databases that were seeded before they were written, and a release
+ * history applied to real revisions would be a fabrication rather than a demo.
+ */
+async function seedReleaseHistory(users: { demo: User; admin: User }): Promise<void> {
+  /*
+   * The top assembly's own lines, frozen to the child revisions it went out with (rule PN3).
+   * Without this the release record's "Revision as released" column is the "released before
+   * anything was frozen" notice on every line — correct for a revision released before pinning
+   * existed, and useless as the only example of the screen.
+   *
+   * Deliberately only this one assembly. Every other released parent keeps unfrozen lines, so
+   * both states are in the demo: that notice is a documented behaviour and a reader who meets
+   * it on a real revision should have seen it here first.
+   */
+  const topLines = await prisma.bomLine.findMany({
+    where: { parentRevisionId: partOf('DRN-1000').revAId },
+    select: { id: true, childPartId: true },
+  });
+  for (const line of topLines) {
+    const childReleased = await prisma.partRevision.findFirst({
+      where: { partId: line.childPartId, lifecycle: 'RELEASED' },
+      orderBy: { id: 'desc' },
+      select: { id: true },
+    });
+    if (childReleased) {
+      await prisma.bomLine.update({
+        where: { id: line.id },
+        data: { childRevisionId: childReleased.id },
+      });
+    }
+  }
+
+  /*
+   * A cut-in date the shop floor has not reached yet. The arms were already the subject of the
+   * top assembly's rev B change note ("switch to weight-reduced arms"), so the motor mount is
+   * used instead — a finish change is the most ordinary reason of all to release now and start
+   * building later, which is what makes it the right thing to demonstrate.
+   */
+  await createPhasedInRevisionB({
+    pn: 'MEC-2004',
+    changeNote: 'Anodising changed from clear to black. Cut in once clear-finish stock is used up.',
+    releasedBy: users.demo,
+    ageDays: 3,
+    inForceInDays: 45,
+  });
+
+  /*
+   * A retired part that answers "what do I buy instead?" (rule RM3).
+   *
+   * Deliberately a part NO BOM references. Obsoleting something a released assembly still
+   * calls out is a real situation and this edition has no guard against it, but it is not the
+   * situation to put in a demo: it would leave the seeded product permanently showing a
+   * retired component, and a reader could not tell the demonstration from a mistake. A
+   * predecessor that has already been designed out is the clean case, and it is also the
+   * commonest one — the part is gone from the product and only the part number survives, in
+   * somebody's old order history.
+   */
+  const replacement = partOf('ELE-3006');
+  // Not registered in `seededParts`: nothing refers to it by part number, and registering it
+  // would mean inventing a revision id for a map whose whole job is to hand out real ones.
+  await prisma.part.create({
+    data: {
+      partNumber: 'ELE-3000',
+      name: 'GPS Module M8',
+      description: 'Superseded by the M10. Kept for the order history that still names it.',
+      category: 'ELECTRICAL',
+      uom: 'ea',
+      createdById: users.demo.id,
+      createdAt: daysAgo(60),
+      supersededByPartId: replacement.id,
+      supersessionNote:
+        'End-of-life announced by the manufacturer. The M10 is a drop-in replacement on the ' +
+        'same footprint and is already in the released avionics assembly.',
+      revisions: {
+        create: {
+          revision: 'A',
+          lifecycle: 'OBSOLETE',
+          createdById: users.demo.id,
+          createdAt: daysAgo(60),
+          releasedAt: daysAgo(58),
+          releasedById: users.admin.id,
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Who released what (rule RM1).
+ *
+ * Every revision the seed releases is written straight through Prisma with `releasedAt` and
+ * no releaser, which is exactly the shape of a revision that predates the column — a real and
+ * documented state, but the wrong one for ALL of them to be in, because then the release
+ * record and the part page read "Releaser not recorded" everywhere and the feature looks
+ * broken rather than new.
+ *
+ * Runs last, after every module that releases anything, so the X1 Pro and the modules that
+ * follow it are not left as the only products without a releaser — a split the demo would
+ * present as meaningful when it is only an artefact of the order these functions run in.
+ *
+ * The admin released the assemblies and the engineer the leaves, which is both plausible and
+ * the point: the releaser is not the author, and the two are allowed to differ.
+ */
+async function seedReleasers(): Promise<void> {
+  if (!freshSeed) return;
+  const demo = await findUser('demo@turboplm.local');
+  const admin = await findUser('admin@turboplm.local');
+  if (!demo || !admin) return;
+
+  const released = await prisma.partRevision.findMany({
+    where: { releasedAt: { not: null }, releasedById: null },
+    select: { id: true, part: { select: { category: true } } },
+  });
+  for (const revision of released) {
+    await prisma.partRevision.update({
+      where: { id: revision.id },
+      data: { releasedById: revision.part.category === 'ASSEMBLY' ? admin.id : demo.id },
+    });
+  }
+  console.log(`Seed: recorded a releaser on ${released.length} released revisions`);
+}
+
 async function addProcessPlan(
   partRevisionId: number,
   name: string,
@@ -412,11 +571,19 @@ async function addProcessPlan(
 // Seed
 // ---------------------------------------------------------------------------
 
+/**
+ * Set only when `seed()` found an empty database and created the demo product in this very
+ * process. Modules that amend rows the seed itself wrote test this before touching anything:
+ * on a database that already held parts, the same statements would be editing real history.
+ */
+let freshSeed = false;
+
 async function seed(): Promise<void> {
   if ((await prisma.part.count()) > 0) {
     console.log('Seed: data already present, skipping');
     return;
   }
+  freshSeed = true;
 
   const demo = await ensureUser('demo@turboplm.local', 'Demo Engineer', 'demo1234', 'ENGINEER');
   const admin = await ensureUser('admin@turboplm.local', 'Ada Admin', 'admin1234', 'ADMIN');
@@ -467,9 +634,13 @@ async function seed(): Promise<void> {
     TOP_ASSEMBLY_OPS
   );
 
+  await seedReleaseHistory(users);
+
   const bomLineCount = BOMS.reduce((sum, b) => sum + b.lines.length, 0) + TOP_ASSEMBLY_BOM.length + 1;
+  // +1 part: the retired predecessor seedReleaseHistory adds, which is in PART_SPECS' count of
+  // nothing because it is created there rather than declared here.
   console.log(
-    `Seed: created 2 users, ${PART_SPECS.length} parts, ${bomLineCount} BOM lines and 2 process plans`
+    `Seed: created 2 users, ${PART_SPECS.length + 1} parts, ${bomLineCount} BOM lines and 2 process plans`
   );
 }
 
@@ -2323,6 +2494,8 @@ async function main(): Promise<void> {
     const ownsBuildUnits = await seedBuildUnits();
     if (ownsBuildUnits) await seedServiceHistory();
     else console.log('Seed: build units are not seed-owned — skipping service history');
+    // Last, so that nothing released after it is left without a releaser.
+    await seedReleasers();
   } catch (err) {
     console.error('Seed failed:', err);
     process.exitCode = 1;
