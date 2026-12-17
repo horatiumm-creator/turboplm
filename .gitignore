@@ -15,3 +15,8 @@ backend/src/seed-excelsense.ts
 
 # Local launch config for the Claude Code preview pane — machine-local, not part of the app.
 .claude/
+
+# Capture intermediates for the marketing site. site-shots.mjs writes 2x PNGs here and the
+# WebP conversions beside landing/index.html are what is actually served — committing both
+# would carry the same images twice, at five times the bytes, for no reader's benefit.
+media/screenshots/site/

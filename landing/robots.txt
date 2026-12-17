@@ -1,7 +1,12 @@
 # https://turboplm.com
 #
-# The apex is canonical here: og:url declares it, every self-link on the page uses
-# it, and www now redirects to it.
+# The apex is canonical here: og:url declares it and every self-link on the page uses it.
+#
+# It is NOT enforced by a redirect. Both www.turboplm.com and turboplm.com answer 200 with
+# the same page today — Cloudflare Pages serves every custom domain attached to the project
+# and nothing in this directory can change that. Making the apex canonical in fact needs a
+# Redirect Rule on the zone. Until that exists, treat "www redirects" as a thing somebody
+# believed rather than a thing that happens.
 User-agent: *
 Allow: /
 

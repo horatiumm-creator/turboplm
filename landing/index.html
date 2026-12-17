@@ -1,7 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Google tag (gtag.js). Below the charset and viewport deliberately: it is async and
+     blocks nothing, but it opens the first connection of the page, and the two metas
+     above it decide how the document is parsed and laid out. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-17893534679"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -12,6 +16,10 @@
 </script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Default indexing, stated explicitly for one reason: max-image-preview:large is what
+     lets a search result or a Discover card show a full-width thumbnail instead of a
+     postage stamp. Worth nothing on a page with no images; worth something now. -->
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
 <!-- This was "TurboPLM" alone, on the reasoning that "a tab is a label, not a pitch" and
      that `description` and `og:title` "are what search results and link previews actually
      render". Half of that is right and the important half is not.
@@ -37,8 +45,8 @@
      category rather than a feature list. Both prices are on the page: self-hosting is free
      with no limits, and the hosted Pro tier is 10 USD per seat per month. The unit is part
      of the price and is never dropped to make the number look smaller. -->
-<meta name="description" content="Open-source PLM for hardware teams: multi-level BOM, revisions, ECR/ECN change control, 3D CAD in the browser. Self-host free under AGPL, or $10/seat/month hosted." />
-<meta property="og:title" content="TurboPLM — Self-hosted Product Lifecycle Management" />
+<meta name="description" content="Open-source PLM for hardware teams: multi-level BOM, revisions, ECR/ECN change control, 3D CAD in the browser. Self-host free, or $10/seat/month hosted." />
+<meta property="og:title" content="TurboPLM — Product Lifecycle Management for Hardware Teams" />
 <meta property="og:description" content="Product structure, BOM, revisioning, change control and as-built traceability — on your own hardware." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://turboplm.com/" />
@@ -63,6 +71,10 @@
 <meta name="twitter:title" content="TurboPLM — Self-hosted Product Lifecycle Management" />
 <meta name="twitter:description" content="Product structure, BOM, revisioning, change control and as-built traceability — on your own hardware." />
 <meta name="twitter:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:image:alt" content="The TurboPLM bill of materials: an indented multi-level structure with revisions and lifecycle states" />
+<meta property="og:locale" content="en_GB" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
 
 <!-- Every value below is taken from copy already on this page: the AGPL-3.0 licence,
      "Free for one person and up to 100 parts, with no card", and "10 USD per seat, per
@@ -104,8 +116,25 @@
     "Nonconformance and corrective action records",
     "Supplier RFQ with a scoped supplier portal",
     "Phase-gate project management",
-    "Electronic signatures",
-    "Item-level access control"
+        "Electronic signatures",
+    "Item-level access control",
+    "Versioned documents with check-out and check-in",
+    "Redline markup on 3D models and images, escalating into a change request",
+    "CAD BOM extracted from STEP and reconciled against engineering and manufacturing",
+    "Per-category custom attributes on parts, type-checked on entry",
+    "Date effectivity, substitute parts and option-driven variants with a configurator",
+    "FMEA risk scoring with severity, occurrence and detection kept separate",
+    "Material declarations and gross material explosion by build quantity",
+    "Multi-level cost roll-up naming the parts whose cost is unknown",
+    "As-maintained service genealogy against a serial number",
+    "Waivers bounded by quantity or date",
+    "Release readiness checks reporting every blocker at once",
+    "Duplicate part detection, proposal only",
+    "Distributor catalog import with a pre-write classification of every row",
+    "Supplier qualification register with scope, authority and expiry",
+    "BOM mass rework and in-place structure editing",
+    "Comments, @mentions, follows and a per-item activity timeline",
+    "AI change-impact briefs, change-order drafting and reviewer suggestion on a key you supply"
   ],
   "offers": [
     {
@@ -134,10 +163,12 @@
       }
     }
   ],
-  "publisher": {
+    "publisher": {
     "@type": "Organization",
     "name": "TurboPLM",
-    "url": "https://turboplm.com/"
+    "url": "https://turboplm.com/",
+    "logo": "https://turboplm.com/logo.png",
+    "sameAs": ["https://github.com/horatiumm-creator/turboplm"]
   }
 }
 </script>
@@ -236,6 +267,16 @@
   /* video */
   .video-wrap{margin-top:32px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#000;box-shadow:0 18px 44px rgba(9,20,38,.14)}
   .video-wrap video{display:block;width:100%;height:auto;aspect-ratio:16/10}
+  /* Product stills. The width/height ATTRIBUTES on each <img> are the file's own pixel size;
+     width:100%;height:auto then scales it while the browser reserves the box from the ratio
+     those attributes imply. Drop either one and everything below the image jumps when the
+     bytes land, which on this page means the reader loses their place mid-sentence. */
+  figure.shot{margin:32px 0 0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--bg);box-shadow:0 18px 44px rgba(9,20,38,.14)}
+  figure.shot img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
+  figure.shot figcaption{padding:12px 16px;font-size:.88rem;color:var(--muted);line-height:1.5}
+  /* The printed records are documents, not screens: a page of A4 at full column width is a
+     wall. Capped and centred so it reads as a sheet of paper on the page. */
+  figure.shot-doc{max-width:680px;margin-left:auto;margin-right:auto}
 
   /* grids */
   .grid{display:grid;gap:18px;margin-top:34px}
@@ -265,9 +306,17 @@
   .foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}
   @media(max-width:760px){.foot-grid{grid-template-columns:1fr;gap:28px}}
   .foot-bot{border-top:1px solid rgba(255,255,255,.1);margin-top:34px;padding-top:20px;font-size:.85rem;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  /* The skip link had no rule at all, so it rendered as a stray visible link above the logo
+     for every reader. Off-screen until focused, which is the only state it is for: a keyboard
+     user tabbing in, who would otherwise walk ten nav links before reaching the page. Moved
+     with `top`, not display:none or visibility:hidden — either of those takes it out of the
+     tab order entirely and there is then nothing to focus. */
+  .skip{position:absolute;left:12px;top:-60px;z-index:100;padding:10px 16px;background:var(--accent);color:#fff;border-radius:8px;font-weight:600;text-decoration:none;transition:top .15s}
+  .skip:focus{top:12px}
 </style>
 </head>
 <body>
+<a class="skip" href="#top">Skip to content</a>
 
 <header>
   <div class="wrap nav">
@@ -289,6 +338,7 @@
 </header>
 
 <a id="top"></a>
+<main>
 
 <section class="hero">
   <div class="wrap">
@@ -319,7 +369,7 @@
       Free for one person and up to 100 parts, with no card. Or run it on your own
       hardware — <a href="#selfhosted">the whole thing is open source</a>.
     </p>
-    <div class="mock" aria-label="Illustration of the TurboPLM bill-of-materials view">
+        <div class="mock" role="img" aria-label="Illustration of the TurboPLM bill-of-materials view: a drone assembly at revision B with seven indented rows, six released and one in work">
       <div class="mock-bar">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span>
         <span class="mock-url">turboplm.com/parts/1</span>
@@ -335,14 +385,16 @@
           <span class="sub">Requirements</span>
           <span class="sub">Materials</span>
           <span class="sub">Substances</span>
-          <span class="sub">Risks (FMEA)</span>
+                    <span class="sub">Risks (FMEA)</span>
+          <span class="sub">Document Reviews</span>
           <span class="sub">BOM Compare</span>
           <span class="sub">Baselines</span>
           <span class="sub">Configurator</span>
           <span class="grp">Changes</span>
           <span class="grp">Manufacturing</span>
           <span class="grp">Sourcing</span>
-          <span>Projects</span>
+                    <span>Projects</span>
+          <span>Portfolio</span>
           <span class="grp">Insights</span>
         </div>
         <div class="mock-main">
@@ -388,9 +440,11 @@
     </p>
     <p style="font-size:.88rem;color:var(--muted);margin-top:-4px">
       Recorded well before the most recent additions, so take it as the shape of the product
-      rather than an inventory of it &mdash; materials planning, the document vault,
-      redline review, item-level access, the compliance and obsolescence screens, the release
-      tools and the consolidated BOM are among the things it predates — the
+      rather than an inventory of it &mdash; materials planning, the document vault, redline
+      review, item-level access, the compliance, obsolescence and document-review screens, the
+      risk register, supplier qualification, the duplicate shortlist, custom attributes, the
+      release tools, the consolidated BOM and in-place BOM editing are among the things it
+      predates — the
       <a href="#capabilities">capabilities</a> below are the current list, and every one of
       them is in the free tier.
     </p>
@@ -407,75 +461,91 @@
 <section class="alt" id="capabilities">
   <div class="wrap">
     <div class="eyebrow">Capabilities</div>
-    <h2>Everything a product record needs</h2>
+    <h2>What a product record has to hold</h2>
     <p class="lede">Not a document dump with a parts list bolted on — a real product data model with the rules enforced on the server.</p>
 
     <div class="cap-group">
       <h3>Product structure</h3>
       <div class="grid g3">
         <div class="card">
-          <div class="ico">◫</div>
+          <div class="ico" aria-hidden="true">◫</div>
           <h3>Parts &amp; revisions</h3>
           <p>Lettered revisions with a lifecycle state machine — In Work, In Review, Released, Obsolete. Released revisions are immutable, enforced server-side, not by convention.</p>
         </div>
         <div class="card">
-          <div class="ico">⌗</div>
+          <div class="ico" aria-hidden="true">⌗</div>
           <h3>Multi-level eBOM</h3>
-          <p>Find numbers, quantities, units, reference designators, an indented structure tree, cycle prevention and where-used. Children resolve to their latest released revision <em>that is in force</em> — a release dated for next month is not what today&rsquo;s BOM reads &mdash; and a child that has none at all is shown at its working revision and flagged unreleased, rather than quietly omitted. Once the parent is released its lines are frozen to the exact child revisions it went out with, so revising a child next year does not rewrite what you shipped.</p>
+          <p>Find numbers, quantities, units, reference designators, an indented structure tree, cycle prevention and where-used. Children resolve to their latest released revision <em>that is in force</em> — a release dated for next month is not what today&rsquo;s BOM reads, unless it is the only release that child has ever had, in which case it is shown and marked not yet in force rather than reported as nothing at all &mdash; and a child with no release at all is shown at its working revision and flagged unreleased, rather than quietly omitted. Once the parent is released its lines are frozen to the exact child revisions it went out with, so revising a child next year does not rewrite what you shipped.</p>
         </div>
         <div class="card">
-          <div class="ico">⌸</div>
+          <div class="ico" aria-hidden="true">⌸</div>
           <h3>The consolidated view</h3>
-          <p>One row per distinct part instead of an indented tree: what the whole product takes, how many places the part appears in, the shallowest level it sits at and the assemblies it sits under &mdash; the question a buyer or a contract manufacturer actually asks, and the one a tree cannot answer. Type the build quantity you are quoting and the totals come back multiplied on the server, so the screen and the spreadsheet you export from it cannot disagree about what was rounded where. A quantity that could not be worked out is <strong>labelled as such</strong>, never shown as a zero somebody orders against.</p>
+          <p>One row per distinct part instead of an indented tree: what the whole product takes, how many places the part appears in, the shallowest level it sits at and the assemblies it sits under &mdash; the question a buyer or a contract manufacturer actually asks, and the one a tree cannot answer. Type the build quantity you are quoting and the totals come back multiplied on the server, so the screen and the spreadsheet you export from it cannot disagree about what was rounded where. A quantity that could not be worked out is <strong>labelled as such</strong>, never shown as a zero somebody orders against. That last part is the unit conversion, and it is <strong>on the hosted plans today</strong>: the self-hosted build adds quantities as the lines state them and warns on the offending line instead.</p>
         </div>
         <div class="card">
-          <div class="ico">⇄</div>
+          <div class="ico" aria-hidden="true">⇄</div>
           <h3>BOM compare &amp; baselines</h3>
           <p>Diff any two revisions — or two entirely different products — as one aligned tree. Freeze a structure as a named baseline and compare baselines to each other.</p>
         </div>
         <div class="card">
-          <div class="ico">◇</div>
+          <div class="ico" aria-hidden="true">◇</div>
           <h3>Effectivity, alternates, variants</h3>
           <p>Date-effective BOM lines with an “as of” view, substitute parts per line, and option-driven variants resolved by a configurator.</p>
         </div>
         <div class="card">
-          <div class="ico">≡</div>
+          <div class="ico" aria-hidden="true">≡</div>
           <h3>Requirements traceability</h3>
           <p>Typed requirements with decomposition, linked to the parts that satisfy them and the documents that verify them, plus a coverage matrix. They move in and out as ReqIF, the format the requirements tool you already own speaks, so nobody retypes them.</p>
         </div>
         <div class="card">
-          <div class="ico">▤</div>
+          <div class="ico" aria-hidden="true">▤</div>
           <h3>Your own fields on a part</h3>
           <p>The fields your business already classifies parts by &mdash; a voltage, a finish, a torque, a tick box &mdash; defined once by an administrator for the category they belong to, then filled in on the part with the type checked as somebody types it rather than left as free text to be mistyped. A fastener and a circuit board stop having to share one set of columns.</p>
         </div>
       </div>
+      <!-- A real capture of the hosted build, not a mock-up: the hero's table is drawn in HTML
+           because it is above the fold and has to paint instantly, but a reader deciding
+           whether to trust a BOM tool wants to see the actual columns. The build quantity is
+           typed in, so the arithmetic is theirs to check. -->
+      <figure class="shot">
+        <img src="consolidated-bom.webp" width="2144" height="1310" loading="lazy" decoding="async"
+             alt="The consolidated bill of materials for a modular conveyance system: one row per distinct part with its category, stock unit, quantity per assembly, total quantity for the build, how many places it occurs in, the shallowest level it sits at, and the assemblies it is used under. A build quantity of 50 is typed into the field above the table and the totals are multiplied accordingly." />
+        <figcaption>One row per distinct part, for a build of 50. &ldquo;Used under&rdquo; is the
+        column a tree cannot give you: the motor coil module appears in two different track
+        sections, and the buyer needs the one number, not two.</figcaption>
+      </figure>
     </div>
 
     <div class="cap-group">
       <h3>Documents &amp; CAD</h3>
       <div class="grid g3">
         <div class="card">
-          <div class="ico">◈</div>
+          <div class="ico" aria-hidden="true">◈</div>
           <h3>Versioned documents</h3>
           <p>Every upload is a new version, never an overwrite, linked to the parts, revisions and changes it belongs to. The whole history stays downloadable.</p>
         </div>
         <div class="card">
-          <div class="ico">⊙</div>
+          <div class="ico" aria-hidden="true">⟲</div>
+          <h3>When a controlled document was last re-read</h3>
+          <p>Give a document a review cycle in months and its due date is worked out from the last review on every read &mdash; move the cycle or record a review early and the date moves with it, because a stored due date is wrong the moment either happens and wrong invisibly. The register counts what is overdue and what falls due soon, and keeps <strong>the documents nobody has set a cycle for in their own bucket</strong>, oldest first: an overdue count of four that quietly excluded those is the number that gets somebody through an audit and then fails one. A review records a person's conclusion &mdash; no change needed, revision raised, withdrawn &mdash; and there is deliberately no &ldquo;passed&rdquo;. <strong>On the hosted plans today</strong> &mdash; it has not landed in the self-hosted build yet.</p>
+        </div>
+        <div class="card">
+          <div class="ico" aria-hidden="true">⊙</div>
           <h3>The vault: check out, check in</h3>
           <p>Take the lock before you edit and nobody else can upload over you. Locks show who holds them and expire on their own, so a colleague on holiday never blocks the drawing.</p>
         </div>
         <div class="card">
-          <div class="ico">◉</div>
+          <div class="ico" aria-hidden="true">◉</div>
           <h3>3D CAD in the browser</h3>
           <p>STEP, IGES and BREP tessellated server-side by an OpenCascade kernel, plus STL, glTF, OBJ and 3MF — orbit and inspect an assembly with no plugin and no desktop licence.</p>
         </div>
         <div class="card">
-          <div class="ico">✎</div>
+          <div class="ico" aria-hidden="true">✎</div>
           <h3>Redline markup &amp; review</h3>
           <p>Pin a comment to a point on a 3D model or an image and thread the discussion there; PDFs and other formats take document-level notes. When a redline turns out to be a real change, escalate it into a change request that carries the whole thread with it.</p>
         </div>
         <div class="card">
-          <div class="ico">◫</div>
+          <div class="ico" aria-hidden="true">◫</div>
           <h3>cBOM from CAD</h3>
           <p>Read the assembly structure straight out of a STEP file, match products to parts, and reconcile all three views: what was modelled, what engineering released, and what manufacturing consumes.</p>
         </div>
@@ -483,7 +553,7 @@
              BOM they already have is in a spreadsheet. Worth saying plainly that it comes
              across, and that nothing is written until they have seen what it will do. -->
         <div class="card">
-          <div class="ico">⇪</div>
+          <div class="ico" aria-hidden="true">⇪</div>
           <h3>Import the BOM you already have</h3>
           <p>Upload the CSV your CAD system or your current spreadsheet produces — indented levels or parent/child, several levels at once. It reads the structure, shows you exactly what it will build, and refuses the whole import rather than half-applying a file with a bad row in it. <strong>On the hosted plans today</strong> — it has not landed in the self-hosted build yet.</p>
         </div>
@@ -494,32 +564,32 @@
       <h3>Manufacturing &amp; the floor</h3>
       <div class="grid g3">
         <div class="card">
-          <div class="ico">⚙</div>
+          <div class="ico" aria-hidden="true">⚙</div>
           <h3>Process plans (mBOM)</h3>
           <p>Per-revision routings: sequenced operations with work centers and setup/run times, each consuming materials — the mBOM alongside the engineering one, reconciled against it.</p>
         </div>
         <div class="card">
-          <div class="ico">⬡</div>
+          <div class="ico" aria-hidden="true">⬡</div>
           <h3>Materials &amp; what to buy</h3>
           <p>Declare the stock a machined part draws — alloy, form, net quantity, scrap factor. Explode a build of any quantity into gross material totals and estimated cost, with the parts that declare <em>no</em> material listed just as loudly, because those are the holes you would otherwise order against.</p>
         </div>
         <div class="card">
-          <div class="ico">⌗</div>
+          <div class="ico" aria-hidden="true">⌗</div>
           <h3>Serial &amp; lot traceability</h3>
           <p>Record what was actually built, not just what was designed. Ask which shipped serial numbers contain a suspect lot and get the list, with the chain of consumptions that put it there — plus an as-built versus as-designed report showing every substitution and unplanned draw.</p>
         </div>
         <div class="card">
-          <div class="ico">⚒</div>
+          <div class="ico" aria-hidden="true">⚒</div>
           <h3>Service &amp; as-maintained</h3>
           <p>A unit in the field is not the unit you shipped. Book a repair against a serial number, record the part that came out and the one that went in, and the genealogy updates — so the as-maintained structure stays true years after release.</p>
         </div>
         <div class="card">
-          <div class="ico">⌸</div>
+          <div class="ico" aria-hidden="true">⌸</div>
           <h3>Quality: NCR &amp; CAPA</h3>
           <p>Nonconformances with severity, quantity and disposition that escalate straight into a change, and CAPAs whose Verify step refuses to advance without a root cause and a corrective action, and whose Close step refuses while any linked nonconformance is still open.</p>
         </div>
         <div class="card">
-          <div class="ico">⚗</div>
+          <div class="ico" aria-hidden="true">⚗</div>
           <h3>What could go wrong, scored</h3>
           <p>Failure modes scored for how bad it is, how often it happens and how likely you are to catch it, with mitigations that carry a fresh score afterwards. The three numbers stay visible beside the total, because two risks can multiply to the same figure and only one of them hurts somebody &mdash; and a mitigation may reduce how often a failure happens or how well you catch it, <em>never</em> how bad it is, since no amount of inspection makes a consequence smaller. A risk nobody re-scored says so instead of reading as unchanged.</p>
         </div>
@@ -530,27 +600,27 @@
       <h3>Change, approval &amp; access</h3>
       <div class="grid g3">
         <div class="card">
-          <div class="ico">⟳</div>
+          <div class="ico" aria-hidden="true">⟳</div>
           <h3>Engineering change control</h3>
           <p>Requests triaged into change notices, affected items with from → to revisions and stock dispositions, effectivity by date or by serial number, and a printable notice for the floor. <a href="#change">The rules it enforces →</a></p>
         </div>
         <div class="card">
-          <div class="ico">✓</div>
+          <div class="ico" aria-hidden="true">✓</div>
           <h3>Electronic signatures</h3>
           <p>Signature requirements per role or named signer, re-authentication at the moment of signing, and a printable record carrying printed name, meaning and timestamp. There are two ways to re-authenticate: a password, or &mdash; for an account that has none because it only ever signs in with Google &mdash; retyping its own address, which is frankly the weaker of the two and is recorded as such. The method used is stored on every signature, so the strength of each one stays auditable. Change what a signer attested to — the affected items, their revisions, their dispositions — and the signature voids itself.</p>
         </div>
         <div class="card">
-          <div class="ico">⊘</div>
+          <div class="ico" aria-hidden="true">⊘</div>
           <h3>Item-level access control</h3>
           <p>Restrict an individual part, document, change, project or build unit to named people and groups. A restricted item answers exactly like one that does not exist — absent from lists, absent from search, and a plain 404 on a direct hit, because a “forbidden” reply already tells an outsider it is there.</p>
         </div>
         <div class="card">
-          <div class="ico">◐</div>
+          <div class="ico" aria-hidden="true">◐</div>
           <h3>Redaction that keeps the maths honest</h3>
           <p>A restricted child on a BOM you <em>can</em> read stays as a Restricted row with its quantity intact — never silently dropped. Roll-ups say so when a total could not be completed, so no one mistakes a censored number for a small one.</p>
         </div>
         <div class="card">
-          <div class="ico">▤</div>
+          <div class="ico" aria-hidden="true">▤</div>
           <h3>Projects &amp; phase gates</h3>
           <p>Projects with an ordered gate set and deliverables bound to parts, documents, requirements or changes. A gate refuses to pass while an earlier gate is open or a required deliverable is outstanding.</p>
         </div>
@@ -561,34 +631,34 @@
       <h3>Sourcing &amp; cost</h3>
       <div class="grid g3">
         <div class="card">
-          <div class="ico">$</div>
+          <div class="ico" aria-hidden="true">$</div>
           <h3>Cost roll-up</h3>
-          <p>Unit costs rolled through the multi-level BOM, with the parts whose cost is unknown named rather than quietly counted as zero.</p>
+          <p>Unit costs rolled through the multi-level BOM, with the parts whose cost is unknown named rather than quietly counted as zero. A line called out in a unit the part is not stocked in is converted before it is priced &mdash; a part stocked at 5 per metre and called out as 500 mm costs 2.50, not 2,500 &mdash; and where the two units cannot be reconciled the part joins that same named list rather than carrying a wrong number upwards. The conversion is <strong>on the hosted plans today</strong>; the self-hosted build prices the quantity as the line states it.</p>
         </div>
         <div class="card">
-          <div class="ico">⌾</div>
+          <div class="ico" aria-hidden="true">⌾</div>
           <h3>AML &amp; supplier RFQ</h3>
           <p>Approved manufacturer lists per part, then RFQs with quote comparison, lead time, MOQ, automatic lowest-price flagging and award tracking.</p>
         </div>
         <div class="card">
-          <div class="ico">⇄</div>
+          <div class="ico" aria-hidden="true">⇄</div>
           <h3>Supplier portal</h3>
           <p>Invite a supplier to quote and they get their own scoped login. They see the lines and their own prices — never a competitor's price, never who won, never an RFQ they weren't invited to.</p>
         </div>
         <div class="card">
-          <div class="ico">◉</div>
+          <div class="ico" aria-hidden="true">◉</div>
           <h3>Who is approved to supply what</h3>
           <p>Whether a supplier is approved, for which scope, on whose say-so and until when, with the certificate attached as the evidence behind it. Expiry is worked out against today every time somebody looks, so an approval that has lapsed shows as lapsed without anything having had to run overnight &mdash; and the status on the record stays what a person actually decided, rather than being rewritten at midnight by a clock. One register across every supplier sits beside the per-supplier view.</p>
         </div>
         <div class="card">
-          <div class="ico">↧</div>
+          <div class="ico" aria-hidden="true">↧</div>
           <h3>Vendor catalog import</h3>
           <p>Drop in a distributor's CSV export — Digi-Key, Mouser, Farnell/Newark and RS Components are recognised from their column headers alone — map the columns once, and see every row classified as new, an update or a problem <em>before</em> anything is written. A careless import is how a part master fills with duplicates.</p>
         </div>
         <div class="card">
-          <div class="ico">◇</div>
+          <div class="ico" aria-hidden="true">◇</div>
           <h3>The same thing, bought twice</h3>
-          <p>A shortlist of the parts that are probably one item &mdash; the same manufacturer number, that number at a different manufacturer, the same name, or the same category with every shared attribute equal. Each candidate is ranked by its strongest single signal rather than by adding weak ones together, so two faint hints never out-rank a real match. It only ever proposes: <strong>there is no merge button anywhere in the product</strong>, because merging two parts that turn out not to be the same thing is not something you can take back.</p>
+          <p>A shortlist of the parts that are probably one item &mdash; the same manufacturer number, that number at a different manufacturer, the same name, or the same category with every shared attribute equal. Each candidate is ranked by its strongest single signal rather than by adding weak ones together, so two faint hints never out-rank a real match. It only ever proposes: <strong>there is no merge button anywhere in the product</strong>, because merging two parts that turn out not to be the same thing is not something you can take back. It reads manufacturer part numbers, part names and attribute values and nothing else, and says so on every answer: an empty list is not evidence that the part master is clean.</p>
         </div>
       </div>
     </div>
@@ -598,57 +668,57 @@
       <p class="cap-note">The newest additions, and all of them are in the repository — these shipped to <a href="https://saas.turboplm.com/register">the hosted service</a> and the open-source download together.</p>
       <div class="grid g3">
         <div class="card">
-          <div class="ico">⚗</div>
+          <div class="ico" aria-hidden="true">⚗</div>
           <h3>Substance compliance</h3>
-          <p>Declarations per part against RoHS, REACH SVHC, PFAS, Prop 65, conflict minerals and TSCA, and a roll-up across the assembly. One rule decides the answer: compliant only if every contributor is compliant or exempt, so a single undeclared part makes the whole assembly <em>unknown</em> — not nearly compliant. Most tools round that up to green; this one will not.</p>
+          <p>Declarations per part against RoHS, REACH SVHC, PFAS, Prop 65, conflict minerals and TSCA, and a roll-up across the assembly. One rule decides the answer: compliant only if every contributor is compliant or exempt, so a single undeclared part makes the whole assembly <em>unknown</em> — not nearly compliant. Most tools round that up to green; this one will not. Two further limits, stated rather than discovered: the declaration on the part you are asking about never covers its own children, so recording a conformity claim on a top assembly and then opening the roll-up to check it cannot confirm itself; and the substance list that ships is a starting point, not a reproduction of a regulation &mdash; RoHS Annex II is ten entries fixed in law and complete, the REACH candidate list runs to some 250 entries revised twice a year and is labelled as partial on screen.</p>
         </div>
         <div class="card">
-          <div class="ico">⏻</div>
+          <div class="ico" aria-hidden="true">⏻</div>
           <h3>Component obsolescence</h3>
           <p>File the PCN, EOL and NRND notices as they arrive and the dates carry onto the part, forwards only — a late bulletin cannot un-announce an end-of-life, and where two notices disagree the earliest last-time-buy binds. The risk report states what is known and deliberately computes no recommended buy quantity: that depends on demand nobody has committed to.</p>
         </div>
         <div class="card">
-          <div class="ico">⊘</div>
+          <div class="ico" aria-hidden="true">⊘</div>
           <h3>Waivers</h3>
           <p>Bounded permission, granted in advance by somebody other than the requester, to ship something that does not match its drawing. A quantity, a date or both — one with neither is not a waiver. The remaining allowance is counted from the units actually recorded against it, so it cannot drift.</p>
         </div>
         <div class="card">
-          <div class="ico">✓</div>
+          <div class="ico" aria-hidden="true">✓</div>
           <h3>Release readiness</h3>
           <p>Every reason a revision cannot be released, answered at once instead of one refusal at a time — access, state, change-order ownership, outstanding signatures and unreleased children — plus a one-press release of a whole assembly bottom-up. It never submits for review and never signs for you.</p>
         </div>
         <div class="card">
-          <div class="ico">◈</div>
+          <div class="ico" aria-hidden="true">◈</div>
           <h3>Who released it, and when it bites</h3>
           <p>A released revision records the person who pressed release, not just the moment &mdash; kept apart from the author and the approver, because a revision signed off by one person and released by another is normal. Release it now and have it take effect on a date you choose, so the floor keeps building the previous revision until the cut-in day arrives. The date can be moved or cleared afterwards, because plans slip, and the part always says which of the two facts it is reporting.</p>
         </div>
         <div class="card">
-          <div class="ico">⟳</div>
+          <div class="ico" aria-hidden="true">⟳</div>
           <h3>Recall a release that should not have happened</h3>
           <p>Put a mistaken release back to In Work, with a reason that is required rather than optional. This is for the release that was wrong, not for a part whose life really ended &mdash; that is still Obsolete &mdash; and five things will refuse it, reported together instead of one at a time: an assembly already frozen to it, a unit built to it, a baseline that captured it, the approved change order that produced it, and a newer release of the same part.</p>
         </div>
         <div class="card">
-          <div class="ico">✎</div>
+          <div class="ico" aria-hidden="true">✎</div>
           <h3>The release record</h3>
           <p>What a revision <em>was</em> on the day it went out: the structure as it was frozen, who released it, when it took effect, the signatures with what each one attested to, and the drawings that went with it &mdash; on screen and as a spreadsheet, ready to send to a customer or an auditor. It reads what was recorded and never works it out again, so revising a child next year cannot change what the record says you released.</p>
         </div>
         <div class="card">
-          <div class="ico">⌾</div>
+          <div class="ico" aria-hidden="true">⌾</div>
           <h3>Retired, and what to buy instead</h3>
           <p>Point a retired part at the one that replaces it, with a note, so &ldquo;do not use this&rdquo; also answers &ldquo;buy this instead&rdquo; &mdash; anyone who opens the old number is told at the top of the page. Replacements that happened in sequence are kept as they happened rather than quietly rewritten to the newest end, and a circle is refused when somebody tries to create one.</p>
         </div>
         <div class="card">
-          <div class="ico">⇆</div>
+          <div class="ico" aria-hidden="true">⇆</div>
           <h3>BOM rework at scale</h3>
           <p>Renumber a BOM or swap a part for its replacement across every assembly that uses it, previewed before anything is written. Released structures are left alone and listed with the reason, because a released BOM is the record of what was released.</p>
         </div>
         <div class="card">
-          <div class="ico">⌗</div>
+          <div class="ico" aria-hidden="true">⌗</div>
           <h3>Edit the structure where you are reading it</h3>
           <p>Click a quantity, a find number, a unit or a reference designator in the tree and change it there &mdash; no form, no page to leave &mdash; and add a component under a sub-assembly without opening it, warned that the change lands everywhere that assembly is used. A line you are not allowed to change names the revision to revise instead of simply refusing, and a save that fails keeps what you typed, because a clashing find number is something to correct rather than retype from memory. Two quiet disagreements are flagged as you go: a designator list that does not match the quantity, and a line called out in a unit the part is not stocked in.</p>
         </div>
         <div class="card">
-          <div class="ico">◎</div>
+          <div class="ico" aria-hidden="true">◎</div>
           <h3>Comments, mentions and follows</h3>
           <p>Discussion attached to the part, change or project it is about, with @mentions, follow/unfollow and a per-item activity timeline. Posting follows the thing you posted on, and a read-only account can both comment and follow &mdash; the people most likely to have the remark worth reading are often the ones who cannot edit anything. Somebody who loses access to an item stops hearing about it.</p>
         </div>
@@ -706,6 +776,19 @@
         </ul>
       </div>
     </div>
+    <!-- The only artefact in the product that LEAVES the product. Everything above is about
+         what the system holds; this is what a contract manufacturer is sent and what a quality
+         manager files, which for this audience is a purchase question in its own right.
+         Deliberately this and not the release record, which is the other printable: that one
+         prints "Released by: name · email", and an address on an image that is going to be
+         shared and re-shared is a liability for no gain. This prints names only. -->
+    <figure class="shot shot-doc">
+      <img src="change-notice.webp" width="2000" height="2075" loading="lazy" decoding="async"
+           alt="A printable engineering change notice: number, title, status, priority and effectivity date; who created, approved and released it; the reason for the change and its description; a table of affected items giving each part, its from and to revisions, the change description and its disposition of rework or use-as-is; and an approvals table naming each reviewer, their decision, their comment and when they decided." />
+      <figcaption>The change notice as it prints. Every disposition is on it, and so is every
+      reviewer&rsquo;s comment &mdash; including the one asking for the service manual to be
+      revised before this ships, which is the kind of thing that gets lost in email.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -764,7 +847,7 @@
           <li>Encrypted before it is stored, and never displayed again beyond its last four characters</li>
           <li>An administrator can revoke a key — a departed colleague's, for instance — but nothing in the product reads one back out</li>
           <li>Saving a key tells you what the provider said about it, and stores it either way: a provider that was rate-limiting or slow to answer is not a bad key</li>
-          <li>The one limit we impose is a flat hourly ceiling on AI requests per person, so a loop cannot run up your bill — not a quota you can buy more of</li>
+          <li>The one limit we impose is twenty AI requests an hour, per person and per feature, so a loop cannot run up your bill — not a quota you can buy more of</li>
           <li>Running it on your own hardware, you can set one Anthropic key for the whole deployment instead — and a person's own key is still used ahead of it</li>
           <li>With no key configured the AI controls do not appear at all. Nothing else in TurboPLM depends on them</li>
         </ul>
@@ -775,7 +858,7 @@
           <li>The model is only ever handed data already read from your database and asked to put it into prose. It is never asked for an engineering fact, a quantity or a cost — nor for what is “typically” true of a change like this one</li>
           <li>Part numbers it names are checked against real parts. Anything it invented is kept out of the draft and listed to you, because a model reaching outside the list is something to know before trusting the rest of it</li>
           <li>Suggested reviewers are resolved back to real people, so a confidently invented colleague never becomes a suggestion</li>
-          <li>Every answer carries the name of the model that wrote it and is marked advisory</li>
+          <li>Every answer carries the name of the model that wrote it, is marked advisory, and names the provider account that paid for it</li>
           <li>A brief too large to send whole is cut, and the answer says so rather than reading as though it saw everything</li>
         </ul>
       </div>
@@ -935,8 +1018,8 @@
       <div>
         <h3 style="margin-bottom:6px">Open your own workspace</h3>
         <p style="color:var(--muted);font-size:.93rem;margin:0 0 16px;max-width:52ch">
-          Sign up with an email and password. It is yours and nobody else's — private,
-          writable, and the same software the paid plan runs.
+                    Sign up with an email and password, or with Google or Microsoft. It is yours and
+          nobody else's — private, writable, and the same software the paid plan runs.
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <a class="btn btn-primary" href="https://saas.turboplm.com/register">Start free</a>
@@ -1010,7 +1093,8 @@
           <li>Unlimited parts</li>
           <li>The same software as Free, with those two limits removed</li>
           <li>Monthly by card through Stripe. Cancel any time.</li>
-          <li>Admins, engineers and viewers all occupy a seat</li>
+                    <li>Admins, engineers and viewers all occupy a seat. A supplier you invite to quote does not &mdash; a portal login is a separate identity, not a member</li>
+          <li>Add someone mid-month and the part-period difference is invoiced then; remove them and it is credited against the next bill</li>
         </ul>
         <!-- Pro's call to action goes to REGISTER, not to a checkout. Pro is not sold from
              this page: you open a workspace and upgrade from inside it, which is also the
@@ -1018,7 +1102,7 @@
              until the organisation exists. A "Buy Pro" button here would send people to a
              payment page that cannot take their money yet. -->
         <div style="margin-top:20px">
-          <a class="btn btn-primary" href="https://saas.turboplm.com/register">Join Now</a>
+                    <a class="btn btn-primary" href="https://saas.turboplm.com/register">Open a workspace</a>
         </div>
       </div>
     </div>
@@ -1044,7 +1128,7 @@
     <div class="grid g4">
       <div class="card"><h3>No tenant, no metering</h3><p>Run it on a laptop, a NAS or a VM. No seat counts, no usage telemetry, no per-user tax on inviting a colleague.</p></div>
       <div class="card"><h3>Plain Postgres</h3><p>Your data sits in a database you can query, dump and back up yourself — no proprietary store, no export fee.</p></div>
-      <div class="card"><h3>Open integration</h3><p>Scoped API keys, signed webhooks, ERP-shaped item and BOM export, CSV import that shows you what will change before it writes.</p></div>
+            <div class="card"><h3>Open integration</h3><p>Scoped API keys, signed webhooks, ERP-shaped item and BOM export, and a vendor-catalog CSV import that classifies every row as new, an update or a problem before anything is written. The hosted service has the same four.</p></div>
       <div class="card"><h3>Readable source</h3><p>TypeScript end to end, a documented contract between the API and the client, and a schema you can extend.</p></div>
     </div>
     <div class="callout-box" style="margin-top:30px">
@@ -1062,10 +1146,13 @@
           What you get is the product record in full — parts, revisions, BOMs, change control,
           documents and CAD, requirements, quality, sourcing, substance compliance, component
           obsolescence, waivers, the release tools, the collaboration features and the AI
-          assist on your own key. The hosted service adds what only a hosted service needs:
-          accounts for several organisations and billing. Three things are still being brought
+          assist on your own key. The hosted service adds what only a hosted service needs: accounts for several
+          organisations, billing, and the one-press worked example a new workspace loads into
+          itself &mdash; self-hosting, a sample product comes up with the stack instead. Three things are still being brought
           across, and they are named in the README rather than left to be discovered: the
-          spreadsheet BOM import, converting a line's unit before a roll-up adds it, and
+          spreadsheet BOM import, converting a line's unit before a roll-up adds it &mdash; so the
+          consolidated BOM, the cost roll-up and the material sheet there add quantities as the
+          lines state them, and flag the mismatched line instead of converting it &mdash; and
           periodic review of controlled documents.
         </p>
         <!-- Now genuinely open source (AGPL-3.0), so the word is used deliberately and is
@@ -1103,19 +1190,19 @@
       anything begins.
     </p>
     <div class="grid g4">
-      <div class="card"><div class="ico">↥</div><h3>BOM &amp; data migration</h3>
+      <div class="card"><div class="ico" aria-hidden="true">↥</div><h3>BOM &amp; data migration</h3>
         <div style="font-weight:700;font-size:1.15rem;margin:2px 0 2px">from $2,500</div>
         <div style="color:var(--muted);font-size:.82rem;margin-bottom:10px">about two weeks</div>
         <p>Your existing part master and bills of material — spreadsheets, an old PLM, or exports from CAD — loaded, structured and reconciled, with the numbering and revision scheme agreed first. Into your own installation or the hosted version, whichever you have chosen.</p></div>
-      <div class="card"><div class="ico">◍</div><h3>ERP &amp; CAD integration</h3>
+      <div class="card"><div class="ico" aria-hidden="true">◍</div><h3>ERP &amp; CAD integration</h3>
         <div style="font-weight:700;font-size:1.15rem;margin:2px 0 2px">from $6,000</div>
         <div style="color:var(--muted);font-size:.82rem;margin-bottom:10px">scoped per system</div>
         <p>Wiring TurboPLM to the systems around it: item and BOM sync, CAD exports, and the handoff to purchasing and production.</p></div>
-      <div class="card"><div class="ico">⚒</div><h3>Install it on your infrastructure</h3>
+      <div class="card"><div class="ico" aria-hidden="true">⚒</div><h3>Install it on your infrastructure</h3>
         <div style="font-weight:700;font-size:1.15rem;margin:2px 0 2px">from $4,000</div>
         <div style="color:var(--muted);font-size:.82rem;margin-bottom:10px">one engagement</div>
         <p>The open-source build, running on your servers, your cloud or your NAS — hardened with backups, TLS, accounts and access groups, then handed over with a runbook so you operate it without us. No licence, no seat count, no ongoing fee unless you want one.</p></div>
-      <div class="card"><div class="ico">◎</div><h3>PLM advisory</h3>
+      <div class="card"><div class="ico" aria-hidden="true">◎</div><h3>PLM advisory</h3>
         <div style="font-weight:700;font-size:1.15rem;margin:2px 0 2px">from $1,200 / day</div>
         <div style="color:var(--muted);font-size:.82rem;margin-bottom:10px">usually two to three days</div>
         <p>Part numbering, revision strategy, release gates and change process — the decisions that are cheap to make once and expensive to revisit after three thousand parts carry them.</p></div>
@@ -1184,6 +1271,8 @@
     </div>
   </div>
 </section>
+
+</main>
 
 <footer>
   <div class="wrap">

@@ -1,0 +1,17 @@
+# Cloudflare Pages defaults static assets to max-age=14400, must-revalidate, so a returning
+# reader revalidates every screenshot after four hours. These filenames are not content-hashed,
+# which is why this is 30 days and deliberately NOT `immutable`: a reshoot has to be able to
+# replace one, and immutable would pin a wrong screenshot in people's browsers for a year.
+/*.webp
+  Cache-Control: public, max-age=2592000
+
+/tour.mp4
+  Cache-Control: public, max-age=2592000
+
+/poster.jpg
+  Cache-Control: public, max-age=2592000
+
+# Shorter, because link-preview scrapers cache it aggressively themselves and it is the file
+# most likely to be replaced when the product's look changes.
+/og.png
+  Cache-Control: public, max-age=86400
