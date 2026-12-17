@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8" />
+<!--
+  The source for landing/og.png — the image Slack, iMessage, LinkedIn and X show when someone
+  shares turboplm.com. Rendered to PNG by og-card.mjs at exactly 1200x630.
+
+  It is HTML rather than a drawing because the card has to stay in step with the page: the same
+  colours, the same font stack, the same table it mocks up in the hero. Redrawing it by hand is
+  how the last one came to say something the page had stopped saying.
+
+  Two constraints shape the layout:
+
+  1. The headline must NOT repeat og:title. Every platform renders the title as text directly
+     beside this image, so a card that says the same words again wastes the only space on the
+     preview that can show what the product IS. This one carries the page's own h1 and then
+     shows a bill of materials.
+  2. It gets scaled to roughly 500px wide in a Slack message. Type is therefore large and the
+     table is short — five rows that read as product structure at a glance, not a screenshot
+     to be studied.
+-->
+<style>
+  :root{
+    --bg-deep:#0b1524; --text:#ffffff; --muted:#8fa3bd; --line:#1e2d44;
+    --accent:#4d94f0; --accent-deep:#1e6fd9; --ok:#4ade80; --warn:#fbbf24;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1200px;height:630px}
+  body{
+    font-family:var(--font); background:var(--bg-deep); color:var(--text);
+    display:grid; grid-template-columns:1fr 452px; gap:40px;
+    padding:56px 56px 52px 72px; position:relative; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* The accent rule down the left edge, carried over from the card this replaces — it is the
+     one piece of the old image that was doing brand work rather than making a claim. */
+  body::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--accent)}
+  .left{display:flex;flex-direction:column;height:100%}
+  .brand{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:700;letter-spacing:-.4px}
+  .mark{width:52px;height:52px;border-radius:13px;background:var(--accent);
+        display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff}
+  h1{margin-top:auto;font-size:60px;line-height:1.08;font-weight:700;letter-spacing:-1.6px;max-width:15ch}
+  .sub{margin-top:22px;font-size:23px;line-height:1.45;color:var(--muted);max-width:30ch}
+  .domain{margin-top:auto;padding-top:28px;font-size:21px;font-weight:600;color:var(--accent)}
+
+  /* The bill of materials, mirroring the hero mock on the page itself — same parts, same
+     revisions, same one In Work child. Revision B deliberately: it is the only state in which
+     an unreleased child can sit under this parent, because the release gate refuses a parent
+     whose child has no released revision. A card showing that row as Released would contradict
+     the rule the page sells. */
+  .panel{align-self:center;background:#0f1d30;border:1px solid var(--line);border-radius:16px;
+         overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .panel-h{padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+  .pn-title{font-size:17px;font-weight:700;letter-spacing:-.2px}
+  .pn-sub{margin-top:6px;font-size:13.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;padding:11px 10px;font-size:11px;letter-spacing:.9px;text-transform:uppercase;
+     color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}
+  td{padding:12px 10px;border-bottom:1px solid rgba(30,45,68,.55);white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  th:first-child,td:first-child{padding-left:22px}
+  th:last-child,td:last-child{padding-right:22px}
+  .pn{color:var(--accent);font-weight:600}
+  .nm{color:#c9d6e6}
+  .num{text-align:right;color:#c9d6e6;font-variant-numeric:tabular-nums}
+  /* td.ind1, not .ind1: `td:first-child` above is (0,1,1) and would otherwise win the
+     padding-left outright, flattening the tree into a list and quietly costing the card the
+     one thing it is here to show. */
+  td.ind1{padding-left:48px}
+  td.ind2{padding-left:74px}
+  .chip{display:inline-block;padding:2.5px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .rel{background:rgba(74,222,128,.14);color:var(--ok)}
+  .wip{background:rgba(251,191,36,.15);color:var(--warn)}
+</style>
+<div class="left">
+  <div class="brand"><span class="mark">T</span> TurboPLM</div>
+  <h1>Your product structure, under your control</h1>
+  <p class="sub">Parts and revisions, multi-level BOM, change control and as-built traceability.</p>
+  <div class="domain">turboplm.com</div>
+</div>
+
+<div class="panel">
+  <div class="panel-h">
+    <div class="pn-title">DRN-1000 — TurboDrone X1</div>
+    <div class="pn-sub">Revision B · bill of materials</div>
+  </div>
+  <table>
+    <thead><tr><th>Part</th><th class="num">Qty</th><th>Rev</th><th>State</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pn">ASM-1100</span> <span class="nm">Frame Assembly</span></td><td class="num">1</td><td>A</td><td><span class="chip rel">Released</span></td></tr>
+      <tr><td class="ind1"><span class="pn">MEC-2001</span> <span class="nm">Carbon Arm</span></td><td class="num">4</td><td>A</td><td><span class="chip rel">Released</span></td></tr>
+      <tr><td><span class="pn">ASM-1120</span> <span class="nm">Power Module</span></td><td class="num">1</td><td>A</td><td><span class="chip rel">Released</span></td></tr>
+      <tr><td class="ind1"><span class="pn">ASM-1121</span> <span class="nm">Battery Pack</span></td><td class="num">1</td><td>B</td><td><span class="chip rel">Released</span></td></tr>
+      <tr><td><span class="pn">ELE-3007</span> <span class="nm">LED Light Set</span></td><td class="num">1</td><td>A</td><td><span class="chip wip">In Work</span></td></tr>
+    </tbody>
+  </table>
+</div>

@@ -133,3 +133,22 @@ which reads like a broken install rather than a version skew.
 
 **Look at every image before committing it.** A capture that caught a spinner, a clipped
 column or somebody's email address is worse than leaving the old one in place.
+
+## The link-preview card (`landing/og.png`)
+
+`node media/record/og-card.mjs` renders `og-card.html` to `landing/og.png` at exactly
+1200x630. No server and no database — it is a static file rendered straight from disk.
+
+Two things that are easy to get wrong:
+
+- **Capture at `deviceScaleFactor: 1`.** `og:image:width` declares 1200, so the file must
+  actually be 1200 wide. A 2x capture is a 2400px file declaring 1200, which some scrapers
+  reject and others letterbox.
+- **The card must not repeat `og:title`.** Every platform renders the title as text next to
+  the image, so a card that says the same words again spends the only space on the preview
+  that could show what the product is.
+
+The card this replaced was drawn by hand with nothing recording how, so when the page's
+positioning moved on, the image went on making the old claim — and the two alt texts
+describing it drifted apart, one of them describing a bill of materials the image did not
+contain. Regenerating it is now one command.
