@@ -2,8 +2,6 @@ import { Typography } from 'antd';
 import { useAuth } from '../auth/AuthContext';
 import QualificationRegister from '../components/supplier/QualificationRegister';
 
-const { Text, Paragraph } = Typography;
-
 /**
  * The supplier-qualification register, across every supplier.
  *
@@ -34,27 +32,13 @@ export default function Qualifications() {
         Supplier qualifications
       </Typography.Title>
 
-      <Paragraph type="secondary" style={{ maxWidth: 940 }}>
-        A <Text strong>qualification</Text> records that somebody approved a supplier to supply —
-        for a stated scope, against a named piece of evidence, from a given day, and often until
-        a given day. The decision and the date are two different facts, and this register keeps
-        them apart: <Text strong>Decided</Text> is what a person chose and is the only thing
-        stored, while <Text strong>Is now</Text> is that same decision read against today&rsquo;s
-        date. A qualification whose certificate has lapsed reads as Expired without anything
-        having been rewritten and without anybody having run anything — there is no nightly job
-        in this product, and no status here depends on one.
-      </Paragraph>
-
-      <Paragraph type="secondary" style={{ maxWidth: 940 }}>
-        An expired qualification is <Text strong>reported</Text>, never quietly downgraded to
-        Suspended: suspending a supplier is a decision with an author, a lapsed certificate is
-        nobody&rsquo;s decision at all, and writing one over the other would invent a fact rather
-        than merely hide one. And a qualification with <Text strong>no expiry recorded</Text> is
-        not one that expires a long time from now: there is no date on it to compare against, so
-        a &ldquo;lapsing within N days&rdquo; filter can never return it and nobody is ever
-        reminded about it. Those rows are counted beside the matching ones below.
-      </Paragraph>
-
+      {/*
+        Both paragraphs that stood here — what a qualification is, Decided versus Is now, why an
+        expiry is reported rather than written, and what "no expiry recorded" means — are in the
+        `supplier-qualification` help article, which the header's help button offers on this
+        route. They were 1,160 characters of explanation served to everybody on every visit,
+        including the people who read this register daily.
+      */}
       <QualificationRegister canEdit={canEdit} />
     </div>
   );

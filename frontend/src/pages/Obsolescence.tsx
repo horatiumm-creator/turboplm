@@ -742,11 +742,11 @@ function RiskTab({ canEdit }: { canEdit: boolean }) {
         <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>
           At risk
         </Typography.Title>
-        <Paragraph type="secondary" style={{ marginBottom: 8 }}>
-          MPNs the manufacturer has stopped standing behind — not recommended, end-of-life
-          announced, or obsolete. Expand a row for the products it reaches and the notices that
-          said so.
-        </Paragraph>
+        {/*
+          What this register holds.
+          It is in the `component-obsolescence` help article, which the header's help button offers on this
+          route — read once by whoever wants it, rather than served to everybody on every visit.
+        */}
         {/* The stated sort precedence, so a reader can see which input placed a row where. */}
         <Paragraph style={{ marginBottom: 12 }}>
           <Text type="secondary">Sorted by: </Text>
@@ -803,13 +803,11 @@ function RiskTab({ canEdit }: { canEdit: boolean }) {
         <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>
           Unknown lifecycle
         </Typography.Title>
-        <Paragraph type="secondary" style={{ marginBottom: 12 }}>
-          UNKNOWN means nobody has asked the manufacturer — a different state from "we asked and
-          they still ship it", and the action it implies is to go and ask. These rows are
-          deliberately lighter than the at-risk rows: they carry the MPN and whether a notice is
-          on file, and nothing else, because UNKNOWN is the default and in a populated tenant this
-          is most of the approved manufacturer list.
-        </Paragraph>
+        {/*
+          What UNKNOWN means, and why it is not the same as "still active".
+          It is in the `component-obsolescence` help article, which the header's help button offers on this
+          route — read once by whoever wants it, rather than served to everybody on every visit.
+        */}
         <Table<UnknownLifecycleRow>
           size="small"
           rowKey={(r) => r.manufacturerPart.id}

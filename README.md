@@ -55,6 +55,7 @@ What is not here:
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
 | Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
 | Unit conversion in roll-ups | The hosted build converts a line's unit to the part's stock unit before adding it, and reports a blank rather than a total where it cannot. Not yet ported, so the consolidated BOM, the cost roll-up and the material-requirements sheet here add quantities as the lines state them. Nothing is wrong unless a line's unit differs from the part's stock unit — and when one does, the BOM now says so on the line (rule BW2), which is the warning this edition has instead of the conversion. |
+| Project action items and schedule health | The `ActionItem` model and phase dependencies are in the schema, but nothing reads them: no endpoint, no screen. Project phases and deliverables work; the per-phase readiness roll-up on top of them does not. |
 | Periodic review of controlled documents | Built on the hosted service first and not yet ported. It is an ordinary feature with no hosted dependency — nothing about it needs several organisations or a bill — so it will come across the way the compliance, obsolescence, waiver and risk screens did. |
 
 If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
@@ -485,6 +486,12 @@ cannot answer.</sub>
 - **Global search** — header omnibox across parts, documents, ECNs, ECRs, requirements
   and manufacturers. It matches record metadata — numbers, titles, statuses — not the
   contents of uploaded files.
+- **Help centre** — 39 articles, searchable, served from the app itself with no network
+  call. The header's `?` reads the route you are on and offers the article for that screen,
+  which is why the registers explain the mechanism once in an article rather than in a
+  paragraph above every table. Five of the hosted service's articles are absent here
+  because the features they describe are — the four in the table above, plus project action
+  items and schedule health.
 - **Integration** — API keys with read/write scopes, and HMAC-signed webhooks with a fixed
   event list, a test-fire button and delivery history. Admin-only.
 - **Analytics** — a fixed KPI dashboard for change cycle time, BOM health, requirement

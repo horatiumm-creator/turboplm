@@ -21,7 +21,7 @@ import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import type { AccessGroupDetail, AccessGroupSummary, UserSummary } from '../api/types';
 
-const { Text, Paragraph } = Typography;
+const { Text } = Typography;
 
 /**
  * Access groups (rule X6). A group grants nothing by itself — only a grant on an item does —
@@ -203,11 +203,11 @@ export default function AccessGroupsAdmin() {
           </Button>
         }
       >
-        <Paragraph type="secondary">
-          A group grants nothing by itself. Grant it access on a part, document, ECN, project or
-          build unit from that item&apos;s Access panel — the <em>first</em> grant on an item
-          restricts the item to its list. Deactivating a group suspends every grant it holds.
-        </Paragraph>
+        {/*
+          That a group grants nothing until it is granted on an item.
+          It is in the `access-groups-and-item-access` help article, which the header's help button offers on this
+          route — read once by whoever wants it, rather than served on every visit.
+        */}
         <Table
           size="small"
           rowKey="id"

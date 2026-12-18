@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import HelpCentre from './help/HelpCentre';
 import { RequireAuth, useAuth } from './auth/AuthContext';
 import AppLayout from './components/AppLayout';
 import Login from './pages/Login';
@@ -109,6 +110,10 @@ export default function App() {
       >
         <Route path="/" element={<Dashboard />} />
         <Route path="/my-work" element={<MyWork />} />
+        {/* Inside AppLayout, not outside it: help is read alongside the screen it explains,
+            and losing the navigation rail to open an article would mean losing your place. */}
+        <Route path="/help" element={<HelpCentre />} />
+        <Route path="/help/:slug" element={<HelpCentre />} />
         <Route path="/parts" element={<PartsList />} />
         {/* Ahead of /parts/:id for the same reason the server mounts it ahead of partsRouter. */}
         <Route path="/parts/duplicates" element={<DuplicateParts />} />

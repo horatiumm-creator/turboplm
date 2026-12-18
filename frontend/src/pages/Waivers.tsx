@@ -687,16 +687,6 @@ export default function Waivers() {
         Waivers
       </Typography.Title>
 
-      <Paragraph type="secondary" style={{ maxWidth: 940 }}>
-        A <Text strong>waiver</Text> is bounded permission — a quantity, a date, or both — granted{' '}
-        <Text strong>in advance</Text> by a named person other than the requester, to ship
-        something that does not match its released design. It is not a{' '}
-        <Text strong>deviation report</Text>: a deviation on a build unit is an after-the-fact
-        observation that the as-built structure differs from the design it was meant to be built
-        to, and it carries no approval and no authority. Only the waiver permits anything, and the
-        two must never be read for each other.
-      </Paragraph>
-
       <div
         style={{
           display: 'flex',
@@ -728,48 +718,31 @@ export default function Waivers() {
         )}
       </div>
 
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        message="How to read this register"
-        description={
-          <ul style={{ margin: 0, paddingInlineStart: 20 }}>
-            <li>
-              The count below the table is <Text code>total</Text> — every waiver matching the
-              filter, not the rows on this page. A short page is not a short register, so an
-              empty-looking page is never &ldquo;no outstanding exceptions&rdquo;.
-            </li>
-            <li>
-              A waiver against a part you may not read is <Text strong>redacted in place</Text>,
-              shown as <Tag style={{ marginInlineEnd: 0 }}>Restricted</Tag> and still counted in{' '}
-              <Text code>total</Text> — never dropped.
-              {redactedOnPage > 0 && (
-                <>
-                  {' '}
-                  <Text strong>
-                    {redactedOnPage} of the {rows.length} rows on this page{' '}
-                    {redactedOnPage === 1 ? 'is' : 'are'} redacted.
-                  </Text>
-                </>
-              )}
-            </li>
-            <li>
-              Status shows <Text code>effectiveStatus</Text> — what the waiver is now. An approved
-              waiver whose date has passed or whose allowance is spent reports{' '}
-              <Text strong>Expired</Text>, and nothing updates the stored column on a schedule.
-              Where the two differ the stored value is shown beside it as
-              &ldquo;recorded&rdquo;.
-            </li>
-            <li>
-              The status filter translates expiry into the query but{' '}
-              <Text strong>deliberately not the quantity</Text>, so filtering by Approved can
-              still return a fully consumed waiver. Remaining and the note under its status answer
-              that per row.
-            </li>
-          </ul>
-        }
-      />
+      {/*
+        The four things this panel used to explain are in the `waivers` help article, under
+        "Reading the register", and the header's help button offers that article on this route.
+        What stays here is the one line that article CANNOT carry: a count of what is hidden
+        from this reader, on this page, right now.
+
+        It stays because it is not an explanation, it is a fact about the result in front of
+        them — and it is the fact that stops a short page being read as "no outstanding
+        exceptions". It appears only when there is something to say.
+      */}
+      {redactedOnPage > 0 && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={
+            <>
+              {redactedOnPage} of the {rows.length} rows on this page{' '}
+              {redactedOnPage === 1 ? 'is' : 'are'} redacted — shown as{' '}
+              <Tag style={{ marginInlineEnd: 0 }}>Restricted</Tag> because you have no access to
+              the part. They are still counted in the total below.
+            </>
+          }
+        />
+      )}
 
       <Table<WaiverSummary>
         size="middle"

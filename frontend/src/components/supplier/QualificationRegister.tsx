@@ -8,7 +8,6 @@ import {
   Space,
   Statistic,
   Table,
-  Tag,
   Tooltip,
   Typography,
 } from 'antd';
@@ -358,15 +357,24 @@ export default function QualificationRegister({
         }}
       >
         <Space wrap>
-          <Select
-            style={{ width: 210 }}
-            options={STATUS_FILTER_OPTIONS}
-            value={status}
-            onChange={(v) => {
-              setStatus(v);
-              setPage(1);
-            }}
-          />
+          {/*
+            On the control rather than under it. This is a real trap — Qualified returns rows
+            that read Expired — but it is a fact about this one filter, and a reader who has
+            understood it once does not need it printed under the toolbar for the rest of their
+            working life. Same treatment as the count below, which has carried its caveat in a
+            tooltip all along.
+          */}
+          <Tooltip title="Matches the recorded decision, not what a row is now. Filtering by Qualified still returns rows that read as Expired, because expiry is computed from the date on every read and is not a status anybody wrote.">
+            <Select
+              style={{ width: 210 }}
+              options={STATUS_FILTER_OPTIONS}
+              value={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+            />
+          </Tooltip>
           <Select
             style={{ width: 230 }}
             options={EXPIRING_OPTIONS}
@@ -386,13 +394,6 @@ export default function QualificationRegister({
           </Button>
         )}
       </div>
-
-      {/* The status filter is over the STORED decision, which is the only thing stored. */}
-      <Text type="secondary">
-        The status filter matches the <Text strong>recorded decision</Text>, not what the row is
-        now — filtering by Qualified still returns rows that read as Expired, because expiry is
-        computed from the date on every read and is not a status anybody wrote.
-      </Text>
 
       {/* ---- the counts, together and at the same size ----------------------- */}
       <Space size={32} wrap>
@@ -485,44 +486,15 @@ export default function QualificationRegister({
         />
       ))}
 
-      <Alert
-        type="info"
-        showIcon
-        message="How to read this register"
-        description={
-          <ul style={{ margin: 0, paddingInlineStart: 20 }}>
-            <li>
-              Every row shows both statuses. <Text strong>Is now</Text> is{' '}
-              <Text code>effectiveStatus</Text> — a Qualified row whose certificate has lapsed
-              reads <Tag color="magenta" style={{ marginInlineEnd: 0 }}>Expired</Tag>.{' '}
-              <Text strong>Decided</Text> is the stored status, so you can still see that
-              somebody approved this supplier and that the certificate has since run out.
-            </li>
-            <li>
-              {COMPUTED_ON_READ} There is also no <Text strong>Expired</Text> to choose in any
-              form here: it is not a value the column can hold. Ending a qualification is{' '}
-              <Text strong>Suspended</Text> or <Text strong>Withdrawn</Text> — somebody&rsquo;s
-              decision, with an author.
-            </li>
-            <li>
-              A row with no expiry recorded says so in words. It is not shown as a dash, not as
-              a large number of days, and it is never ordered against a dated row — an
-              open-ended qualification is not a long one.
-            </li>
-            <li>
-              Days are counted from today and go <Text strong>negative</Text> once the date is
-              behind us, which this screen reads out as &ldquo;42 days overdue&rdquo;.
-            </li>
-            <li>
-              Evidence you may not read stays on its row as{' '}
-              <Tag style={{ marginInlineEnd: 0 }}>Restricted</Tag> rather than being dropped: a
-              qualification whose evidence was omitted would read as one with no evidence at
-              all.
-            </li>
-          </ul>
-        }
-      />
+      {/*
+        The five bullets that stood here are in the `supplier-qualification` help article,
+        which the header's help button offers on this route. The two it did not already carry —
+        the Decided and Is now column names, and the fact that the filter matches Decided — were
+        written into it before this came out, so nothing was dropped on the way.
 
+        The alerts above are deliberately NOT the same thing: each appears only when it has
+        something to report about the rows actually returned.
+      */}
       {/* Rule: "could not load" and "nothing recorded" must not look alike. */}
       {loadError !== null ? (
         <Alert
@@ -580,13 +552,16 @@ export default function QualificationRegister({
           />
           {data !== null && (
             <Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              {/*
+                The ordering itself is live — it changes with the horizon filter and it is what
+                the server actually applied, so it is worth stating. WHY it is this way and not
+                the other is in the help article; it was three lines of reasoning under a table
+                that most readers scroll straight past.
+              */}
               Ordered by <Text code>{data.ordering.join(', ')}</Text> —{' '}
               {horizonActive
-                ? 'soonest expiry first, so the rows already lapsed come first: the order ' +
-                  'somebody chasing certificates works in.'
-                : 'newest decision first, which makes no claim about expiry. The unfiltered ' +
-                  'register contains the open-ended rows, and ordering them by a date they do ' +
-                  'not have would put them in a position the data does not support.'}
+                ? 'soonest expiry first, so the already-lapsed rows come first.'
+                : 'newest decision first, which makes no claim about expiry.'}
             </Paragraph>
           )}
         </>

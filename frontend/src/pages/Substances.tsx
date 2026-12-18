@@ -269,13 +269,11 @@ export default function Substances() {
       <Typography.Title level={3} style={{ marginTop: 0 }}>
         Substances
       </Typography.Title>
-      <Paragraph type="secondary">
-        The shared reference list that substance declarations point at. It exists so that two
-        people recording &ldquo;lead&rdquo; on two parts record the same substance, with the same
-        CAS number, under the same regulation — declarations that disagree on the entry they name
-        cannot be compared. Declare a substance against a part on{' '}
-        <Text code>Part → Compliance</Text>.
-      </Paragraph>
+      {/*
+        Why a shared substance list exists and what points at it.
+        It is in the `substance-compliance` help article, which the header's help button offers on this
+        route — read once by whoever wants it, rather than served to everybody on every visit.
+      */}
 
       {seedResult && (
         <Alert

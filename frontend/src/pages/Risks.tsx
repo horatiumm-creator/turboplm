@@ -1317,14 +1317,11 @@ export default function Risks() {
         Risk register
       </Typography.Title>
 
-      <Paragraph type="secondary" style={{ maxWidth: 940 }}>
-        One failure mode per row: what goes wrong, what it does, why, and the three judgements an
-        FMEA scores it with. <Text strong>RPN is not the answer here.</Text> It is severity x
-        occurrence x detection, multiplied on read and stored nowhere, and it is a lossy summary
-        of all three — <Text code>10x2x2</Text> and <Text code>2x10x2</Text> are both 40, and one
-        of them is a safety consequence. All four numbers are shown, in the same weight, and the
-        colour is on severity.
-      </Paragraph>
+      {/*
+        What an FMEA row holds, and why RPN is a lossy summary.
+        It is in the `risk-register-and-fmea` help article, which the header's help button offers on this
+        route — read once by whoever wants it, rather than served on every visit.
+      */}
 
       <div
         style={{

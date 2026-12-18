@@ -501,15 +501,12 @@ export default function DuplicateParts() {
         </Button>
       </Space>
 
-      <Paragraph type="secondary" style={{ maxWidth: 980, marginBottom: 0 }}>
-        Parts that are <Text strong>probably the same physical thing</Text>, grouped by the
-        signals that say so. Nothing on this page is stored: there is no candidate table, no
-        score column and no job that fills one, so this is the part master as it is at the
-        moment you asked. It <Text strong>proposes</Text> — it does not merge, and there is no
-        merge action anywhere in this product. What it offers instead is the supported route:
-        open a part, or replace it where it is used and carry the retirement through the change
-        process.
-      </Paragraph>
+      {/*
+        That this page proposes rather than merges, and that nothing on it is stored.
+        It is in the `finding-duplicate-parts` help article — which says it at more length,
+        under "There is no merge button, and there will not be one" — and the header's help
+        button offers that article on this route.
+      */}
 
       {/*
         `notes` at the TOP, every entry, each as its own alert and never behind a "show more"

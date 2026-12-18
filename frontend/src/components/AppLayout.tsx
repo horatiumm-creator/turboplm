@@ -36,6 +36,7 @@ import type { NotificationItem, SearchHit, SearchResults } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { formatDate } from './meta';
 import { ThemeToggle } from './ThemeToggle';
+import HelpButton from '../help/HelpButton';
 import { SponsorButton } from './SponsorButton';
 
 const { Sider, Header, Content } = Layout;
@@ -53,13 +54,16 @@ const NAV_PARENT: Record<string, string> = {
   '/baselines': 'grp-product',
   '/configure': 'grp-product',
   '/risks': 'grp-product',
+  '/substances': 'grp-product',
   '/ecrs': 'grp-changes',
   '/ecns': 'grp-changes',
   '/build-units': 'grp-mfg',
   '/traceability': 'grp-mfg',
   '/service': 'grp-mfg',
   '/quality': 'grp-mfg',
+  '/waivers': 'grp-mfg',
   '/suppliers': 'grp-sourcing',
+  '/obsolescence': 'grp-sourcing',
   '/qualifications': 'grp-sourcing',
   '/rfqs': 'grp-sourcing',
   '/catalog-imports': 'grp-sourcing',
@@ -141,6 +145,11 @@ export default function AppLayout() {
       '/projects',
       '/rfqs',
       '/suppliers',
+      '/qualifications',
+      '/obsolescence',
+      '/substances',
+      '/waivers',
+      '/risks',
       '/activity',
       '/erp',
       '/configure',
@@ -492,6 +501,10 @@ export default function AppLayout() {
             </AutoComplete>
             <SponsorButton />
             <ThemeToggle />
+            {/* Help sits in the header rather than in the nav rail because it is contextual:
+                it reads the current route and offers the article for the screen the user is
+                already on, which only works if it is reachable from every screen. */}
+            <HelpButton />
             <Dropdown
               trigger={['click']}
               open={notifOpen}
