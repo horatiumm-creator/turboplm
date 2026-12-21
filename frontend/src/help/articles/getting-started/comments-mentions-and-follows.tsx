@@ -337,11 +337,12 @@ export const article: HelpArticle = {
         because an administrator can read those items directly anyway.
       </P>
       <Note>
-        The workspace-wide audit trail is <Path>Insights &rsaquo; Activity</Path>, not something
-        under <Path>Admin</Path>, and it is open to every role. The difference between the two is
-        scope, not who may look: every entry here is pinned to one item you are already allowed to
-        read, and &ldquo;who changed this part&rdquo; is the whole question a per-item history
-        exists to answer.
+        The other audit view is <Path>Insights &rsaquo; Activity</Path>, not something under{' '}
+        <Path>Admin</Path>, and it is open to every role &mdash; but it shows an{' '}
+        <Role>ADMIN</Role> the whole workspace and everyone else only their own actions. This
+        history is the opposite trade: every entry is pinned to one item you are already allowed
+        to read, so it shows you what colleagues did, which is the whole question a per-item
+        history exists to answer. The two differ in both scope and who may look.
       </Note>
 
       <SeeAlso

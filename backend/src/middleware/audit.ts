@@ -44,7 +44,12 @@ function isSensitiveName(key: string): boolean {
 const MAX_SANITIZE_DEPTH = 6;
 
 /** Path prefix → audit entity type. Longest match wins. */
-const ENTITY_PATTERNS: [RegExp, string][] = [
+/*
+ * Exported so `audit-acl.test.ts` can assert the ACL filter's type list against the real
+ * thing rather than a hand-written copy, in the spirit of rule X7: a list written twice
+ * drifts, a list read at runtime cannot.
+ */
+export const ENTITY_PATTERNS: [RegExp, string][] = [
   [/^\/parts\/(\d+)\/revisions/, 'PART'],
   [/^\/parts\/(\d+)\/manufacturer-parts/, 'PART'],
   [/^\/parts\/(\d+)\/attributes/, 'PART'],

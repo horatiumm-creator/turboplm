@@ -353,6 +353,33 @@ describe('rule X7 — no GET route leaks a restricted item', () => {
 
   it('keeps restricted items out of search, filtered lists and exports', async () => {
     const world = await buildRestrictedWorld();
+    /*
+     * The activity trail needs a row planted before it can be probed, and that is the whole
+     * point of planting it.
+     *
+     * `GET /audit` is discovered and driven by the X7 sweep above, and passed over VACUOUSLY
+     * for as long as it existed: `buildRestrictedWorld` creates every fixture straight through
+     * Prisma, so no HTTP request is ever audited and the table holds no row naming a marker.
+     * An empty feed answers 200, which is also how reachability is measured, so the route
+     * scored as covered while proving nothing — and the trail was in fact answering with every
+     * row regardless of item access.
+     *
+     * Written as the OUTSIDER's own row on purpose. Scoping a non-ADMIN to their own rows
+     * would hide anyone else's, so an outsider-authored row is the one shape that reaches the
+     * entity filter and tests it rather than the scoping in front of it. Both defences have to
+     * hold for this probe to pass.
+     */
+    await prisma.auditLog.create({
+      data: {
+        userId: world.outsider.id,
+        method: 'PATCH',
+        path: `/parts/${world.partId}`,
+        entityType: 'PART',
+        entityId: world.partId,
+        summary: `PATCH /parts/${world.partId}`,
+        details: { name: 'XSECRETPARTNAME991' },
+      },
+    });
     const probes = [
       '/api/search?q=XSECRET',
       '/api/parts?search=XSECRET',
@@ -367,6 +394,7 @@ describe('rule X7 — no GET route leaks a restricted item', () => {
       '/api/erp/items.json',
       `/api/revisions/${world.visibleRevisionId}/bom/export.csv`,
       `/api/revisions/${world.visibleRevisionId}/material-requirements/export.csv`,
+      '/api/audit?pageSize=100',
     ];
     for (const path of probes) {
       const res = await world.outsider.get(path);

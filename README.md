@@ -468,10 +468,13 @@ cannot answer.</sub>
   nothing is gated. These are Part 11-*informed* mechanics, not a validated or certified
   installation.
 - **Audit trail** — successful mutations through the internal API logged with actor, path
-  and sanitized payload, on a filterable Activity page. Two caveats worth knowing: the
-  supplier-portal and auth routers mount ahead of the audit middleware, so supplier quote
-  writes are not captured; and the audit row is written after the response, best-effort, so
-  a failed insert loses the entry rather than failing the request.
+  and sanitized payload, on a filterable Activity page. Three caveats worth knowing: an
+  administrator sees the whole trail and everyone else sees only their own rows, because an
+  entry records the request that made the change and a workspace-wide feed would describe
+  items whose access is restricted (CONTRACTS X5a); the supplier-portal and auth routers
+  mount ahead of the audit middleware, so supplier quote writes are not captured; and the
+  audit row is written after the response, best-effort, so a failed insert loses the entry
+  rather than failing the request.
 
 ### Platform
 - **Auth** — app-managed registration and login (bcrypt + JWT in an httpOnly cookie), plus

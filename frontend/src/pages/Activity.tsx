@@ -5,6 +5,8 @@ import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import type { AuditEntry } from '../api/types';
 import { formatDate } from '../components/meta';
+import { Hint } from '../components/Hint';
+import { useAuth } from '../auth/AuthContext';
 
 const ENTITY_TYPES = [
   'PART',
@@ -31,6 +33,7 @@ const METHOD_COLORS: Record<string, string> = {
 
 export default function Activity() {
   const { message } = AntdApp.useApp();
+  const { user } = useAuth();
 
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [total, setTotal] = useState(0);
@@ -118,6 +121,35 @@ export default function Activity() {
     <div>
       <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 16 }}>
         Activity log
+        {/*
+          SAID, because the alternative is a reasonable person concluding the log is broken
+          when their colleagues' changes are missing.
+
+          The scope is not a permission tier so much as a consequence of what the trail
+          records: each entry keeps the request that made the change, so a workspace-wide feed
+          described restricted parts and documents to people who cannot open them — including
+          ones they are not meant to know exist (`backend/src/routes/audit.ts`). The fact is in
+          the heading and cannot be missed; the reason is behind the icon, because a page must
+          not re-explain itself on every visit.
+        */}
+        {user && user.role !== 'ADMIN' && (
+          <Typography.Text
+            type="secondary"
+            style={{ fontSize: 14, fontWeight: 'normal', marginLeft: 8 }}
+          >
+            {/*
+              The separator is a character, not a margin. A margin is invisible to a screen
+              reader, which reads the heading and this straight into each other as one word.
+            */}
+            &mdash; your own changes
+            <Hint align="middle" title="Your own changes">
+              An administrator sees the whole workspace&rsquo;s log. Everyone else sees their
+              own, because an entry records the request that made the change and would otherwise
+              describe items whose access is restricted. To see what colleagues changed to a
+              part, open the part: its own history tab shows every change to it.
+            </Hint>
+          </Typography.Text>
+        )}
       </Typography.Title>
 
       <Space style={{ marginBottom: 16 }} wrap>

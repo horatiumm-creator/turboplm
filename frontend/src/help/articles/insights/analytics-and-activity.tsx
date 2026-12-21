@@ -24,7 +24,10 @@ import { Field, H2, H3, Link, Note, P, Path, Role, SeeAlso, Term, UL, Warn } fro
  *   frontend/src/pages/Activity.tsx     — column names, the two filters, the entity-type
  *                                         list, paging, the expandable detail row
  *   frontend/src/components/AppLayout.tsx — the "Insights" group and its two entries
- *   CONTRACTS.md I5, T8, X3, X4         — the rules these two screens are built to
+ *   backend/src/routes/audit.ts         — who sees which rows: a non-ADMIN is narrowed to
+ *                                         their own, and the per-type hidden-id filter
+ *   CONTRACTS.md I5, T8, X3, X4, X5a    — the rules these two screens are built to; X5a is
+ *                                         the one that decides what Activity shows you
  */
 export const article: HelpArticle = {
   slug: 'analytics-and-activity',
@@ -58,13 +61,23 @@ export const article: HelpArticle = {
         changes anything, and both are open to every role, <Role>VIEWER</Role> included.
       </P>
       <P>
-        What they show does not depend on your role. Activity is the whole workspace&rsquo;s
-        trail for everyone, <Role>VIEWER</Role> included: every signed-in user sees every entry
-        and can expand any of them to the values that were sent with the change. Values stored
-        under a sensitive field name &mdash; a password, a token, a secret &mdash; are kept as
-        "[redacted]"; nothing else is held back. Entries about parts and documents whose access
-        has been restricted are listed like any other, so the log is not scoped the way the items
-        themselves are.
+        What they SHOW depends on your role, most visibly on Activity. An <Role>ADMIN</Role> sees
+        the whole workspace&rsquo;s trail; everyone else sees their own actions. (Analytics is
+        role-dependent too, but less starkly &mdash; every figure is counted over the items you
+        may read, which is why your numbers can differ from a colleague&rsquo;s. See
+        &ldquo;Why your figures may differ from a colleague&rsquo;s&rdquo; below.) That is not a
+        permission tier so much as a consequence of what the trail records: each entry keeps the
+        request that made the change, so a workspace-wide feed would have described parts and
+        documents whose access was deliberately restricted &mdash; including ones you are not
+        meant to know exist. Your own entries cannot tell you anything you did not already know,
+        which is why they stay. If you need to know who else changed something, ask an
+        administrator, or open the part itself &mdash; a part carries its own history tab, which
+        shows every change to it whoever made them.
+      </P>
+      <P>
+        Either way you can expand an entry to the values that were sent with the change. Values
+        stored under a sensitive field name &mdash; a password, a token, a secret &mdash; are
+        kept as "[redacted]"; nothing else is held back.
       </P>
       <P>
         They answer different questions. Analytics is about the programme: how long changes take,
@@ -266,7 +279,8 @@ export const article: HelpArticle = {
       <P>
         <Link to="/activity">Activity</Link> is the audit trail, headed "Activity log". It is
         written automatically — nobody types an entry, and nobody can edit or delete one. Every
-        successful change made through the application lands here as one row, newest first.
+        successful change made through the application is RECORDED as one row, newest first;
+        which of those rows you are shown is the role question above.
       </P>
 
       <H3>What a row tells you</H3>

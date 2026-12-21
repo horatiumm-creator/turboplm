@@ -828,6 +828,16 @@ export const getCostRollup = (revisionId: number) =>
 // ---- Users / audit ----
 export const updateUserRole = (id: number, role: Role) =>
   request<UserSummary>(`/users/${id}`, { method: 'PATCH', json: { role } });
+/**
+ * The paged activity trail.
+ *
+ * `userId` IS IGNORED FOR A NON-ADMIN, who only ever gets their own rows — the server
+ * overrides it (`backend/src/routes/audit.ts`, CONTRACTS X5a), because each entry keeps the
+ * request that made the change and a workspace-wide feed therefore described restricted items
+ * to people who cannot open them. Worth knowing here rather than in review: a "filter by
+ * colleague" control built on this parameter would appear to work and quietly return the
+ * caller's own rows.
+ */
 export const listAudit = (
   params: {
     entityType?: string;

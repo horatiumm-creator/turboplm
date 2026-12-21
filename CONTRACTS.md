@@ -1801,7 +1801,8 @@ theirs?**
   risk register, the waiver register, the compliance roll-up and the duplicate-candidate list:
   a row dropped from any of them reads as "there is no exception here", which is the one
   conclusion a reader must never draw from an access grant they do not hold.
-- **NO → omit, and do not count.** Global search and the filtered list endpoints. Here the
+- **NO → omit, and do not count.** Global search, the filtered list endpoints and the activity
+  trail (X5a). Here the
   list IS the answer rather than a traversal through an object the caller holds: nothing is
   misstated by an item's absence, and a `{ redacted: true }` row would publish how many
   restricted items exist — which is exactly the fact restricting them was meant to protect. A
@@ -1812,7 +1813,7 @@ The test for a new endpoint: if a reader could draw a WRONG CONCLUSION from the 
 redact it. If the only thing absence hides is existence, omit it.
 
 The omit case is pinned by `backend/tests/acl.test.ts` ("keeps restricted items out of search,
-filtered lists and exports"). The redact case is pinned for traversals by the same file, and
+filtered lists and exports") and, for the activity trail, by `backend/tests/audit-acl.test.ts`. The redact case is pinned for traversals by the same file, and
 for the registers by `backend/tests/risk.test.ts`; `GET /watches` is **not** yet pinned by a
 test, and is the one standing case that could drift into the other without failing anything.
 
@@ -1838,6 +1839,91 @@ since it was written; the obligation is to use it.
   listed (it is their history) but its link is nulled rather than 404ing on click.
 - CSV and report exports apply the same filter and redaction as the screen they mirror.
 
+### X5a — The activity trail (`src/routes/audit.ts`)
+- **The trail is filtered by item-level access, and was not.** `/activity` is open to every
+  role, `VIEWER` included, and that stays — the help page says so and it is a feature, not an
+  admin console. But the endpoint answered with the whole trail regardless of grants, which
+  made it a side channel straight around X1-X7: a part whose grants make it 404 for a caller
+  still appeared here by id, by `path`, and — because `AuditLog.details` carries the sanitized
+  request body — by name, category, unit and attribute values. Confirmed by test, not inferred.
+- Rows naming an item the caller cannot read are **OMITTED, not redacted** — X4a's second case.
+  A feed claims nothing by an item's absence, so nothing is misstated; "somebody changed
+  something you cannot see" would be unactionable and still an existence disclosure.
+- The filter uses `hiddenIds(type, user)`, the **complement** of `aclFilter`. `AuditLog` names
+  its subject with a string column and an integer column and has no relation to walk, so
+  `aclFilter` has nothing to attach to. The match is on **entity type AND id**: ids are
+  per-table sequences, so a document and a part routinely share a number, and dropping rows by
+  id alone hides an unrelated document.
+- **`PROTECTED` IS THREE TYPES, NOT FIVE, AND THAT IS NOT AN OVERSIGHT.** `AclType` has five
+  members but `ENTITY_PATTERNS` has no `/projects` or `/build-units` entry, so no stored row can
+  carry `entityType` `PROJECT` or `BUILD_UNIT` — those two clauses could never match, and listing
+  them made the filter read as if it covered five types while costing two `hiddenIds` queries per
+  page load. What that leaves is a residual rather than a hole: a project row is still the
+  caller's OWN row, about an item they could read when they wrote it, which is the same residual
+  `details` leaves and is accepted for the same reason. `audit-acl.test.ts` asserts `PROTECTED`
+  against `ENTITY_PATTERNS` **at runtime**, so adding a `/projects` pattern fails the suite
+  rather than silently reopening it — X7's "read the real thing" applied to a list.
+- **THAT FILTER IS PARTIAL AND CANNOT BE COMPLETED ALONG THIS PATH.** It closes the direct case
+  — a row whose own `entityType`/`entityId` names a restricted item. It does not close
+  `details`, and no ownership-based filter can: `POST /revisions/:id/bom` on an **unrestricted**
+  parent records `{childPartId: N}` where `N` is restricted, and that row is legitimately
+  readable. `ENTITY_PATTERNS` also emits **fifteen** types this filter cannot act on at all —
+  `REVISION`, `BOM_LINE`, `BOM_LINE_ALTERNATE`, `PROCESS_PLAN`, `OPERATION`,
+  `OPERATION_MATERIAL`, `ECN_ITEM`, `ECN_REVIEW`, `ECR`, `DOCUMENT_LINK`, `MANUFACTURER`,
+  `MANUFACTURER_PART`, `BASELINE`, `ATTRIBUTE_DEF`, `USER` — none of which is an `AclType`, and
+  most of which hang off something that CAN be restricted (`Ecr.partId`, `Baseline` through its
+  revision, `ManufacturerPart.partId`). Count them from the source, not from this list: it has
+  already been wrong once, having been carried over from the hosted edition whose patterns
+  differ. And `/document-versions/(\d+)` is typed `DOCUMENT` while carrying a
+  **DocumentVersion** id, so comparing it against hidden Document ids is the wrong id space
+  **in both directions** — it keeps a row for version 9 of a restricted document 3 (9 is not a
+  hidden Document id), and it drops a readable row for version 77 as soon as some unrelated
+  Document 77 is restricted.
+- **Resolved by scoping.** A non-ADMIN sees only rows whose `userId` is their own, and that
+  overrides `?userId=`. Being shown what you yourself did cannot tell you anything you did not
+  already know, so `details` stops mattering. An ADMIN keeps the whole trail, which costs
+  nothing because an ADMIN already bypasses item-level access everywhere. The two options NOT
+  taken, recorded so the trade is not re-litigated: admin-gating the page outright was smaller
+  but deletes the screen for everyone else, and scrubbing `details` field by field against all
+  five ACL types is permanently fragile — every id-bearing field of every request body,
+  forever, where one miss is a silent leak.
+- **The entity filter is still applied and is not redundant, because GRANTS ARE REVOCABLE.**
+  Your own row from March names a part whose access was withdrawn in June. A residual remains
+  inside `details` for that case — values you supplied yourself at the time, which you have
+  already seen — and is why the filter is belt-and-braces rather than the defence.
+- This narrows what this document and the help page previously promised: a workspace-wide feed
+  for every role. **That promise was the vulnerability**, and the help article
+  (`insights/analytics-and-activity`) stated it in as many words, so it had to change in the
+  same commit. The Activity page states the scope in its heading — the fact visible, the reason
+  behind a hint icon, per the no-standing-prose rule.
+- **THE CLAUSE IS SPELLED AS A POSITIVE `OR`, AND THE OBVIOUS `NOT` IS A TRAP.** Prisma compiles
+  `{ NOT: { entityType, entityId: { in: hidden } } }` to a bare
+  `NOT (entityType = $1 AND entityId IN ($2))` and adds no null handling of its own; `{ not: }`
+  and `{ notIn: }` likewise compile to bare `<>` and `NOT IN`. A row with BOTH columns null then
+  evaluates `NOT (NULL AND NULL)` = NULL, which is not TRUE, so Postgres drops it — and
+  `deriveEntity` returns both columns null TOGETHER for every path `ENTITY_PATTERNS` misses.
+  The effect is not a partial loss but an **empty feed**: in a deployment that restricts one
+  item, a non-ADMIN's Activity page goes blank. Verified against Postgres in both directions
+  rather than reasoned about. Each arm therefore says when a row is KEPT, and a row is dropped
+  only when it positively names a hidden item.
+- Pinned by `backend/tests/audit-acl.test.ts`, which asserts both halves: the restricted item is
+  absent for an outsider and a `VIEWER`, and still present for the holder and for an `ADMIN`. A
+  filter that hid everything would satisfy the first half alone while quietly deleting the
+  feature, so **every "does not show" case is paired with a "still shows" case in the same
+  test** — the first draft of the null-entity case passed against the broken spelling precisely
+  because it lacked that pairing, the caller still holding the grant, so `hiddenIds` returned
+  nothing and the clause was never applied. Both `PART` and `DOCUMENT` are exercised on the drop
+  arm; `ECN` is covered by the runtime assertion against `ENTITY_PATTERNS` rather than by a row.
+- **The X7 sweep covered this route and proved nothing.** `GET /audit` has always been
+  discovered and driven by `acl.test.ts`, but `buildRestrictedWorld` creates every fixture
+  straight through Prisma, so no HTTP request is ever audited and the table holds no row naming
+  a marker. An empty feed answers 200, which is also how the sweep measures reachability — so
+  the route scored as covered while the trail was in fact answering with every row. The fixture
+  now plants one marker-bearing row, authored by the **outsider**, which is the one shape that
+  reaches the entity filter rather than the scoping in front of it. **A sweep that drives a
+  route holding no data is not coverage**, and this is the second time that shape has hidden a
+  leak here (the first is recorded in X7 itself).
+
 ### X6 — Administration
 - `GET/POST /access-groups`, `PATCH/DELETE /access-groups/:id` (ADMIN only; delete refused
   while the group holds any ACL, 409 naming the count).
@@ -1861,6 +1947,12 @@ A permission bug is invisible until it is exploited, so this rule is not optiona
 - For each ACL-bearing type: a restricted item is absent from the list endpoint, 404s on
   detail, 404s in search, is redacted in every traversal that reaches it, and is invisible in
   exports — asserted for a user in no group, a user in a granted group, and a global admin.
+- **A route the sweep drives while it holds no data is not covered by it.** Enumerating the
+  stack proves a route was *called*, not that anything identifying was there to leak. `GET
+  /audit` passed for as long as it existed because the fixture writes through Prisma and never
+  audits a request (X5a). When a route's answer depends on rows the fixture does not create,
+  the fixture has to create them — otherwise the sweep's own "must stay substantial" guard
+  counts the route and proves nothing.
 - A7's boundary note — "item-level access control is out of scope" — had to go from this file
   and from any UI copy repeating it in the same change that made it untrue. That is done: A7
   now reads "(superseded)" and points here. Kept as a rule because the next tier to ship will
@@ -2317,9 +2409,11 @@ shortcut to either `reject` (IN_REVIEW → IN_WORK, a review decision) or retire
 mutating call with the acting user, the path, a derived entity reference and the sanitized
 request body, and `/revisions/(\d+)` already maps to entity `REVISION` — so the reason lands
 against the revision it describes, with the actor and the timestamp the trail gives everything
-else, and it appears in `GET /audit` and on the Activity page like any other recorded change.
-(It is not a redacted name: the sanitizer hides values whose names look like credentials, and
-`reason` is not one.) A column would be a strictly worse second copy — one row deep, no actor,
+else, and it appears in `GET /audit` and on the Activity page like any other recorded change —
+which since X5a means to the actor and to an `ADMIN`, not to every colleague. A reason written
+"for the person who asks in a year" is still readable by the person who will be asked. (It is
+not a redacted name: the sanitizer hides values whose names look like credentials, and `reason`
+is not one.) A column would be a strictly worse second copy — one row deep, no actor,
 nothing to compare against, and another field to keep in step.
 
 Two preconditions, then **five blockers that are all evaluated and reported together**.
