@@ -25,6 +25,7 @@ import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import ReplacePartModal from '../components/part/ReplacePartModal';
+import { Hint } from '../components/Hint';
 import type {
   DuplicateGroup,
   DuplicatePartRef,
@@ -710,13 +711,25 @@ export default function DuplicateParts() {
                 );
               })}
             </Row>
+            {/*
+              Two of these three sentences stay. The first is the correction that stops two
+              weak signals reading as one strong one — rule DP3 says the score is never shown
+              alone, and a reader who takes it for a sum merges parts that should not be
+              merged, so it does not go behind a hover. The ordering is live: the server
+              decides it and it changes with the report. What moved is the middle sentence,
+              which only told the reader where to look next — true on every visit, needed on
+              the first.
+            */}
             <Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
               <Tooltip title={SCORE_IS_A_SELECTION}>
                 <Text underline>A group&rsquo;s score</Text>
               </Tooltip>{' '}
               is the strength of the strongest of these that fired — a selection, never a sum.
-              Each signal&rsquo;s own sentence, saying what it means and what it does not, is on
-              every group it fired on. Groups are ordered by {report.ordering.join(', then ')}.
+              Groups are ordered by {report.ordering.join(', then ')}.
+              <Hint title="Where each signal is explained">
+                Each signal&rsquo;s own sentence, saying what it means and what it does not, is
+                on every group it fired on.
+              </Hint>
             </Paragraph>
           </Card>
 

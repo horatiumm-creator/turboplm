@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
+import { Hint } from '../components/Hint';
 import { Link, useParams } from 'react-router-dom';
 import {
   Alert,
@@ -1114,11 +1115,15 @@ export default function CatalogImportDetail() {
                         {counts.duplicate} duplicate, {counts.invalid} invalid, {counts.skipped}{' '}
                         skipped.
                       </li>
-                      <li>
-                        {createMissingManufacturers
-                          ? 'Manufacturers named in the file that do not exist yet are created.'
-                          : 'Rows naming a manufacturer that does not exist will fail; the others still commit.'}
-                      </li>
+                      {/*
+                        A fourth bullet used to restate the manufacturer switch in both of its
+                        positions — word for word what the switch's own label and its "Off: a row
+                        naming an unknown manufacturer fails on its own and the rest still commit"
+                        line say, twenty pixels above. Saying it twice in the same card is not a
+                        second safeguard, it is the box the reader learns to skip. The three
+                        bullets that remain are counts, which the switch does not carry, and this
+                        is still the pre-commit warning, so nothing of it is hidden behind a hover.
+                      */}
                     </ul>
                   }
                 />
@@ -1164,11 +1169,30 @@ export default function CatalogImportDetail() {
                   }
                   showIcon
                   message={
-                    imp.status === 'FAILED'
-                      ? 'Nothing was committed'
-                      : counts.failed > 0
-                        ? `Committed ${counts.committed} row(s), ${counts.failed} failed`
-                        : `Committed ${counts.committed} row(s)`
+                    imp.status === 'FAILED' ? (
+                      'Nothing was committed'
+                    ) : (
+                      <>
+                        {counts.failed > 0
+                          ? `Committed ${counts.committed} row(s), ${counts.failed} failed`
+                          : `Committed ${counts.committed} row(s)`}
+                        {/*
+                          "This import is now the record of what entered the system: it can no
+                          longer be validated, changed or deleted" used to sit as a third line of
+                          the description. It is not a receipt of the commit and it guards no
+                          click — the controls it refers to are already gone from the page — it
+                          just explains the same thing again on every later visit to a committed
+                          import. What stays visible is the receipt: how many rows were written,
+                          how many failed, and on what date.
+                        */}
+                        {imp.status === 'COMMITTED' && (
+                          <Hint align="middle" title="A committed import is final">
+                            This import is now the record of what entered the system: it can no
+                            longer be validated, changed or deleted.
+                          </Hint>
+                        )}
+                      </>
+                    )
                   }
                   description={
                     <Space direction="vertical" size={4} style={{ display: 'flex' }}>
@@ -1181,12 +1205,6 @@ export default function CatalogImportDetail() {
                           ? ' The failed rows kept their status and carry the reason in the preview.'
                           : ''}
                       </span>
-                      {imp.status === 'COMMITTED' && (
-                        <span>
-                          This import is now the record of what entered the system: it can no
-                          longer be validated, changed or deleted.
-                        </span>
-                      )}
                       {imp.status === 'FAILED' && (
                         <span>
                           Fix the mapping or the source data, then validate the import again.

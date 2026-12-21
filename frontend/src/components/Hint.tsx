@@ -1,5 +1,5 @@
-import { InfoCircleOutlined } from '@ant-design/icons';
-import { Popover, Typography } from 'antd';
+import { ExclamationCircleOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Popover, Typography, theme } from 'antd';
 import type { ReactNode } from 'react';
 
 /**
@@ -25,11 +25,24 @@ export function Hint({
   title,
   /** Nudges the icon up a touch when it follows heading text rather than body text. */
   align = 'baseline',
+  /*
+   * `warning` draws the icon in the warning colour instead of tertiary grey, for a state that
+   * is not merely explainable but worth noticing — a document in no review programme, a part
+   * with no released revision. It is still a HINT: the state it refers to must already be
+   * readable on screen without hovering (the cell that says "Not in the programme", the tag
+   * that says "No cycle"). Colour draws the eye to a fact that is already there; it never
+   * becomes the only place the fact is stated, because a warning nobody hovers is a warning
+   * nobody receives.
+   */
+  tone = 'info',
 }: {
   children: ReactNode;
   title?: string;
   align?: 'baseline' | 'middle';
+  tone?: 'info' | 'warning';
 }) {
+  const { token } = theme.useToken();
+  const Icon = tone === 'warning' ? ExclamationCircleOutlined : InfoCircleOutlined;
   return (
     <Popover
       content={
@@ -48,13 +61,23 @@ export function Hint({
         and to a screen reader — which would turn "the help is one hover away" into "the
         help does not exist" for anyone not using a mouse.
       */}
-      <InfoCircleOutlined
+      <Icon
         role="button"
         tabIndex={0}
-        aria-label={title ? `Help: ${title}` : 'More information'}
+        aria-label={
+          title
+            ? `${tone === 'warning' ? 'Warning' : 'Help'}: ${title}`
+            : tone === 'warning'
+              ? 'Warning — more information'
+              : 'More information'
+        }
         style={{
           marginLeft: 6,
-          color: 'rgba(0,0,0,0.45)',
+          // A token, not a literal. This was rgba(0,0,0,0.45) — the LIGHT theme's tertiary
+          // text colour written out by hand, and therefore near-black on a dark surface.
+          // The icon is the only thing carrying the explanation behind it, so an invisible
+          // icon is not a styling nit: it is help that effectively does not exist.
+          color: tone === 'warning' ? token.colorWarning : token.colorTextTertiary,
           cursor: 'help',
           verticalAlign: align === 'middle' ? 'middle' : 'baseline',
         }}

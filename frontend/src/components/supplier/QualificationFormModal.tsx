@@ -24,6 +24,7 @@ import type {
   SupplierSummary,
 } from '../../api/types';
 import { businessDayToIso } from '../meta';
+import { Hint } from '../Hint';
 import { STORED_STATUS_OPTIONS, RESTRICTED_EVIDENCE } from './qualificationMeta';
 
 const { Text, Paragraph } = Typography;
@@ -264,28 +265,6 @@ export default function QualificationFormModal({
         <Alert type="error" showIcon message={supplierError} style={{ marginBottom: 16 }} />
       )}
 
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        message="There is no Expired to choose"
-        description={
-          <>
-            The status is what <Text strong>you are deciding</Text>, and there are four of them.
-            Whether a qualification has lapsed is worked out from the expiry date every time the
-            register is read — so to say &ldquo;this has run out&rdquo;, record the date it ran
-            out on. To say &ldquo;we have stopped buying from them&rdquo;, choose{' '}
-            <Text strong>Suspended</Text> or <Text strong>Withdrawn</Text>: that is a decision
-            with an author, and writing it over a lapsed certificate would invent one.
-            <br />
-            Leaving the expiry empty is allowed and means{' '}
-            <Text strong>no expiry has been recorded</Text> — not &ldquo;expires a long time from
-            now&rdquo;. Those rows can never be returned by a &ldquo;lapsing within N days&rdquo;
-            filter, so nobody will be reminded about them.
-          </>
-        }
-      />
-
       <Form form={form} layout="vertical" onFinish={(values) => void submit(values)}>
         <Form.Item
           name="supplierId"
@@ -306,9 +285,29 @@ export default function QualificationFormModal({
           />
         </Form.Item>
 
+        {/*
+          Point 1 of the header used to be stated twice: in the Select, which simply has no
+          EXPIRED option, and again in a full-width info Alert above the form repeating six
+          sentences on every open. The four options ARE the fact, so the banner bought nothing
+          but height in a modal that is already tall — and a reader who has seen it once skips
+          that whole region, which is where the red save errors appear. The fact stays visible
+          in the dropdown; the reasoning is one hover away.
+        */}
         <Form.Item
           name="status"
-          label="Status — the decision you are recording"
+          label={
+            <>
+              Status — the decision you are recording
+              <Hint align="middle" title="There is no Expired to choose">
+                The status is what <Text strong>you are deciding</Text>, and there are four of
+                them. Whether a qualification has lapsed is worked out from the expiry date every
+                time the register is read — so to say &ldquo;this has run out&rdquo;, record the
+                date it ran out on. To say &ldquo;we have stopped buying from them&rdquo;, choose{' '}
+                <Text strong>Suspended</Text> or <Text strong>Withdrawn</Text>: that is a decision
+                with an author, and writing it over a lapsed certificate would invent one.
+              </Hint>
+            </>
+          }
           rules={[{ required: true, message: 'Pick what is being decided' }]}
         >
           {/* Four options. EXPIRED is not among them and cannot be: rule SQ1. */}
@@ -336,7 +335,10 @@ export default function QualificationFormModal({
             name="expiresAt"
             label="Expires on"
             style={{ width: 220 }}
-            tooltip="Leave empty for no expiry recorded. Equal to the grant date is allowed — a one-day certificate is legal."
+            // The second half of the deleted Alert. The field's own placeholder already says
+            // "No expiry recorded"; what moved in here is the consequence of leaving it so —
+            // that such a row can never come back from a "lapsing within N days" filter.
+            tooltip="Leave empty for no expiry recorded — that is not “expires a long time from now”: those rows can never be returned by a “lapsing within N days” filter, so nobody will be reminded about them. Equal to the grant date is allowed — a one-day certificate is legal."
           >
             <DatePicker
               style={{ width: '100%' }}

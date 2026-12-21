@@ -1657,14 +1657,29 @@ export default function Risks() {
               </Card>
             </div>
 
+            {/*
+              The COUNT is the warning and stays where it was, in warning colour. What moved is
+              the three-line gloss under it, which said at length what the heading says in six
+              words and said it again on every visit to every risk in this state — the count is
+              also in the Statistic row below, so the fact is on screen twice already.
+            */}
             {residual && residual.doneNotReScored > 0 && (
               <Alert
                 type="warning"
                 showIcon
-                message={`${residual.doneNotReScored} completed ${
-                  residual.doneNotReScored === 1 ? 'mitigation was' : 'mitigations were'
-                } never re-scored`}
-                description="This is the count that makes a register read better than it is: the work is recorded as finished, and nothing says what the risk is now. No residual score is reported while that is true, and the risk's own score is the only score it has."
+                message={
+                  <>
+                    {residual.doneNotReScored} completed{' '}
+                    {residual.doneNotReScored === 1 ? 'mitigation was' : 'mitigations were'} never
+                    re-scored
+                    <Hint align="middle" tone="warning" title="Why this count matters">
+                      This is the count that makes a register read better than it is: the work is
+                      recorded as finished, and nothing says what the risk is now. No residual
+                      score is reported while that is true, and the risk&rsquo;s own score is the
+                      only score it has.
+                    </Hint>
+                  </>
+                }
               />
             )}
 
@@ -1779,21 +1794,6 @@ export default function Risks() {
         forceRender
       >
         {formError && <RefusalAlert refusal={formError} style={{ marginBottom: 16 }} />}
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="Three judgements, not one number"
-          description={
-            <>
-              {SCORE_SCALE_HINT} Their product is reported back as the RPN, which is computed on
-              read and stored nowhere. <Text strong>Severity cannot be mitigated away</Text>: a
-              mitigation may lower occurrence or detection, and raising this severity above a
-              residual somebody has already recorded is refused, naming the mitigations to
-              re-score first.
-            </>
-          }
-        />
         <Form form={form} layout="vertical" onFinish={(values) => void submitRisk(values)}>
           <Form.Item
             name="kind"
@@ -1829,11 +1829,29 @@ export default function Risks() {
             <Input.TextArea rows={2} placeholder="Why does it go wrong?" />
           </Form.Item>
 
+          {/*
+            The info Alert that used to head this modal said all of this five lines above the
+            three fields it is about, on every open. The three fields ARE the "three judgements,
+            not one number" — the heading was restating the form. The scale, the RPN and rule RK2
+            now hang off Severity, which is the one of the three they are really about, and the
+            field's old one-line tooltip is inside the hint rather than beside it: two help icons
+            on one label is how a reader learns to ignore both.
+          */}
           <Space size={16} style={{ display: 'flex' }} align="start" wrap>
             <Form.Item
               name="severity"
-              label="Severity"
-              tooltip="How bad the effect is when it happens. No mitigation can lower it."
+              label={
+                <>
+                  Severity
+                  <Hint align="middle" title="Three judgements, not one number">
+                    How bad the effect is when it happens. {SCORE_SCALE_HINT} Their product is
+                    reported back as the RPN, which is computed on read and stored nowhere.{' '}
+                    <Text strong>Severity cannot be mitigated away</Text>: a mitigation may lower
+                    occurrence or detection, and raising this severity above a residual somebody
+                    has already recorded is refused, naming the mitigations to re-score first.
+                  </Hint>
+                </>
+              }
               rules={[{ required: true, message: '1 to 10' }]}
               style={{ width: 180 }}
             >
@@ -1952,26 +1970,6 @@ export default function Risks() {
         forceRender
       >
         {mitError && <RefusalAlert refusal={mitError} style={{ marginBottom: 16 }} />}
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="A residual is optional, and leaving it blank says something"
-          description={
-            <>
-              A blank residual records that <Text strong>nobody has re-scored this</Text> — it is
-              never read as &ldquo;unchanged&rdquo;, and nothing is ever filled in from the
-              risk&rsquo;s own score. All three are needed before a residual RPN is reported: a
-              product of two numbers and a blank is not a score.
-              <br />
-              <Text strong>Residual severity may not go below the risk&rsquo;s severity.</Text> A
-              mitigation may lower occurrence or detection; severity is a property of the effect,
-              and no amount of inspection makes a consequence less bad. A lower number is refused
-              and the refusal names both — if the effect itself is different, that is a different
-              failure mode and belongs in its own risk.
-            </>
-          }
-        />
         <Form form={mitForm} layout="vertical" onFinish={(values) => void submitMitigation(values)}>
           <Form.Item
             name="description"
@@ -1989,10 +1987,18 @@ export default function Risks() {
               <Select options={MITIGATION_STATE_OPTIONS} />
             </Form.Item>
           )}
+          {/*
+            A new mitigation has no State field to read, so WHICH state it starts in stays on
+            screen; why that is the only honest starting state does not need to be re-read every
+            time somebody adds one.
+          */}
           {mitTarget === 'new' && (
             <Paragraph type="secondary" style={{ marginTop: -8 }}>
-              It starts <Text code>Planned</Text>, which is the only honest starting state: a
-              mitigation exists before the work does. Change it from the row once work begins.
+              It starts <Text code>Planned</Text>.
+              <Hint title="Why it starts Planned">
+                A mitigation exists before the work does, so that is the only honest starting
+                state. Change it from the row once work begins.
+              </Hint>
             </Paragraph>
           )}
           <Form.Item name="requirementId" label="Requirement" tooltip="Optional — the requirement this mitigation raised.">
@@ -2031,6 +2037,28 @@ export default function Risks() {
               notFoundContent={documents.loading ? 'Searching…' : 'No documents found'}
             />
           </Form.Item>
+          {/*
+            What the three blanks MEAN is a fact about this form and stays visible in one line:
+            a reader who thinks a blank reads as "unchanged" will leave it blank on purpose. The
+            paragraph under it — why severity has a floor, what the refusal says, what to do when
+            the effect itself is different — is reasoning, and it was five lines of it above
+            three fields, every time anybody touched a mitigation.
+          */}
+          <Text style={{ display: 'block', marginBottom: 8 }}>
+            Blank means <Text strong>nobody has re-scored this</Text>, never
+            &ldquo;unchanged&rdquo;; all three are needed before a residual RPN is reported.
+            <Hint align="middle" title="A residual is optional, and leaving it blank says something">
+              Nothing is ever filled in from the risk&rsquo;s own score, and a product of two
+              numbers and a blank is not a score.
+              <br />
+              <br />
+              <Text strong>Residual severity may not go below the risk&rsquo;s severity.</Text> A
+              mitigation may lower occurrence or detection; severity is a property of the effect,
+              and no amount of inspection makes a consequence less bad. A lower number is refused
+              and the refusal names both — if the effect itself is different, that is a different
+              failure mode and belongs in its own risk.
+            </Hint>
+          </Text>
           <Space size={16} style={{ display: 'flex' }} align="start" wrap>
             {/*
               `min` is 1 here, NOT the risk's severity. Clamping the field would hide rule RK2

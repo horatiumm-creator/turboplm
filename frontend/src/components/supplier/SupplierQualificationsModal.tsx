@@ -1,8 +1,8 @@
-import { Modal, Typography } from 'antd';
+import { Modal, Space } from 'antd';
+import { Hint } from '../Hint';
 import type { SupplierSummary } from '../../api/types';
 import QualificationRegister from './QualificationRegister';
 
-const { Text, Paragraph } = Typography;
 
 /**
  * One supplier's qualification register, opened from the suppliers list.
@@ -31,18 +31,29 @@ export default function SupplierQualificationsModal({
 }) {
   return (
     <Modal
-      title={supplier ? `Qualifications — ${supplier.code} ${supplier.name}` : 'Qualifications'}
+      title={
+        <Space size={4}>
+          <span>
+            {supplier ? `Qualifications — ${supplier.code} ${supplier.name}` : 'Qualifications'}
+          </span>
+          {/*
+            The empty-table warning moved into the title's hint rather than standing above
+            the register. It matters exactly once — the first time somebody reads an empty
+            table — and the register below states every row's decision in its own columns.
+          */}
+          <Hint align="middle" title="Reading this table">
+            Every row carries the decision somebody recorded and what that decision means
+            today. An empty table here means this supplier has NEVER been qualified — it does
+            not mean a qualification lapsed, and a lapsed one is still listed.
+          </Hint>
+        </Space>
+      }
       open={open}
       onCancel={onClose}
       footer={null}
       width={1100}
       destroyOnClose
     >
-      <Paragraph type="secondary">
-        Every row carries the decision somebody recorded and what that decision means today. An
-        empty table here means this supplier has <Text strong>never been qualified</Text> — it
-        does not mean a qualification lapsed, and a lapsed one is still listed.
-      </Paragraph>
       {supplier && (
         <QualificationRegister
           supplier={{ id: supplier.id, code: supplier.code, name: supplier.name }}

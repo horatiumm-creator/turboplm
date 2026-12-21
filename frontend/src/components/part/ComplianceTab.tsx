@@ -42,6 +42,7 @@ import type {
 // CALENDAR DAY to two colleagues. `formatDate` is for timestamps and is deliberately not used
 // here. `businessDayToIso` is the inverse, for the values the DatePicker hands back.
 import { businessDayToIso, formatBusinessDay } from '../meta';
+import { Hint } from '../Hint';
 
 const { Text, Paragraph } = Typography;
 
@@ -523,18 +524,28 @@ export default function ComplianceTab(props: { part: PartDetail; editable: boole
       {/* ---------------- a) declarations ---------------- */}
       <Card
         size="small"
-        title="Declarations"
+        title={
+          <>
+            Declarations
+            {/*
+              This was a three-line Paragraph under the title, re-explaining on every visit what
+              a declaration answers for. The card's own `extra` already states the only fact a
+              reader needs to see ("one row per regulation, declared or not"); the rest is
+              reasoning, which now sits one hover away instead of pushing the table down.
+            */}
+            <Hint align="middle" title="What a declaration here answers for">
+              What has been recorded about this part itself. A declaration here answers for what
+              is inside this part — but when you ask for the roll-up below, this part&rsquo;s own
+              declaration is the claim under test, not evidence for it.
+            </Hint>
+          </>
+        }
         extra={
           <Text type="secondary" style={{ fontSize: 12 }}>
             One row per regulation, declared or not
           </Text>
         }
       >
-        <Paragraph type="secondary" style={{ marginBottom: 12 }}>
-          What has been recorded about this part itself. A declaration here answers for what is
-          inside this part — but when you ask for the roll-up below, this part's own declaration
-          is the claim under test, not evidence for it.
-        </Paragraph>
         <Table<PartComplianceDto>
           size="small"
           rowKey="regulation"
@@ -555,7 +566,21 @@ export default function ComplianceTab(props: { part: PartDetail; editable: boole
       {/* ---------------- b) declared substances ---------------- */}
       <Card
         size="small"
-        title="Declared substances"
+        title={
+          <>
+            Declared substances
+            {/*
+              Was a standing Paragraph above the table saying what the table holds and that an
+              empty one is not proof of absence. The table's own empty text already states the
+              fact in one line ("No substances declared on this part."), so only the caveat
+              needed a home — and a caveat read once does not need re-reading every visit.
+            */}
+            <Hint align="middle" title="An empty table is not a clean result">
+              Substances declared present in this part, from the shared reference list. An empty
+              table means nothing has been declared — it does not mean nothing is present.
+            </Hint>
+          </>
+        }
         extra={
           editable && (
             <Button size="small" icon={<PlusOutlined />} onClick={() => void openAddSubstance()}>
@@ -564,10 +589,6 @@ export default function ComplianceTab(props: { part: PartDetail; editable: boole
           )
         }
       >
-        <Paragraph type="secondary" style={{ marginBottom: 12 }}>
-          Substances declared present in this part, from the shared reference list. An empty
-          table means nothing has been declared — it does not mean nothing is present.
-        </Paragraph>
         <Table<PartSubstanceDto>
           size="small"
           rowKey="id"
@@ -582,7 +603,29 @@ export default function ComplianceTab(props: { part: PartDetail; editable: boole
       {/* ---------------- c) roll-up ---------------- */}
       <Card
         size="small"
-        title="Assembly roll-up"
+        title={
+          <>
+            Assembly roll-up
+            {/*
+              Was a full-width warning Alert — two paragraphs, ~100 words of combination rules —
+              rendered above this card's contents on every visit whether or not a roll-up had
+              been run. The rules it states are not a state of this part: the state is the
+              per-regulation verdict below, and UNKNOWN is rendered as the word UNKNOWN on a
+              grey tag (rule CM1), so a reader can never mistake it for a pass without reading
+              this box. The verdict stays visible; the rules behind it are one hover away.
+            */}
+            <Hint align="middle" title="UNKNOWN is not a pass">
+              This assembly reads COMPLIANT only if <em>every</em> contributor is COMPLIANT or
+              EXEMPT. A single UNKNOWN makes the whole thing UNKNOWN — not compliant, and not
+              non-compliant. UNKNOWN means &ldquo;nobody has told us&rdquo;, and an assembly
+              nobody has said anything about is not compliant by default. NON_COMPLIANT outranks
+              UNKNOWN, because a known failure is more actionable than an absence. A contributor
+              you cannot read is always UNKNOWN and is never covered by an ancestor&rsquo;s
+              declaration. This part&rsquo;s own declaration does not cover the structure beneath
+              it: it is the claim being tested.
+            </Hint>
+          </>
+        }
         extra={
           <Button
             type="primary"
@@ -594,32 +637,6 @@ export default function ComplianceTab(props: { part: PartDetail; editable: boole
           </Button>
         }
       >
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 12 }}
-          message="One UNKNOWN contributor makes the whole assembly UNKNOWN, and UNKNOWN is not a pass."
-          description={
-            <div>
-              <Paragraph style={{ marginBottom: 6 }}>
-                This assembly reads <Tag color="green">COMPLIANT</Tag> only if{' '}
-                <em>every</em> contributor is COMPLIANT or EXEMPT. A single{' '}
-                <Tag color="default">UNKNOWN</Tag> makes the whole thing UNKNOWN — not compliant,
-                and not non-compliant. UNKNOWN means &ldquo;nobody has told us&rdquo;; it is not
-                a near-enough pass, and an assembly nobody has said anything about is not
-                compliant by default.
-              </Paragraph>
-              <Paragraph style={{ marginBottom: 0 }}>
-                <Tag color="red">NON_COMPLIANT</Tag> outranks UNKNOWN, because a known failure is
-                more actionable than an absence. A contributor you cannot read is always UNKNOWN
-                and is never covered by an ancestor&rsquo;s declaration. This part&rsquo;s own
-                declaration does not cover the structure beneath it: it is the claim being
-                tested.
-              </Paragraph>
-            </div>
-          }
-        />
-
         {!rollup && !rollupLoading && (
           <Paragraph type="secondary" style={{ marginBottom: 0 }}>
             Run the roll-up to walk the released structure beneath this part and report, per

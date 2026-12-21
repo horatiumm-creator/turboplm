@@ -714,18 +714,21 @@ function RiskTab({ canEdit }: { canEdit: boolean }) {
         </Col>
       </Row>
 
-      <Alert
-        type="info"
-        showIcon
-        message="The counts above are complete; the tables below are capped."
-        description={
-          <>
-            Every number in the row above comes from a count query over everything, including the
-            restricted rows. The two tables below are capped lists — a short table is not a small
-            problem.
-          </>
-        }
-      />
+      {/*
+        A short table is not a small problem, and that caveat stays on screen — but it was a
+        full-width info box whose description restated its own heading in three more lines, sat
+        between the counts and the tables on every single visit, and so trained the reader to
+        skip the strip the capped-list and redaction warnings also appear in. One line, with the
+        detail of WHERE each number comes from one hover away.
+      */}
+      <Text type="secondary">
+        The counts above are complete; the tables below are capped.
+        <Hint title="Complete counts, capped tables">
+          Every number in the row above comes from a count query over everything, including the
+          restricted rows. The two tables below are capped lists — a short table is not a small
+          problem.
+        </Hint>
+      </Text>
 
       <Space wrap size={6}>
         <Text type="secondary">Lifecycle mix:</Text>
@@ -1718,22 +1721,28 @@ function NoticesTab({ canEdit }: { canEdit: boolean }) {
             {canEdit && (
               <Card size="small" title="Attach an MPN">
                 {/*
-                  Visible, not hidden behind a hover: this writes to the part. The Hint pattern is
-                  for elaboration, never for the consequence itself.
+                  The CONSEQUENCE stays visible, because this writes to the part: a pre-action
+                  warning behind a hover is a warning nobody receives. The Hint pattern is for
+                  elaboration only, so what moved into it is the mechanism — which way the
+                  lifecycle travels, which of two dates binds, why a foreign MPN is refused —
+                  and the sentence saying what the button does is still read without hovering.
                 */}
                 <Alert
                   type="info"
                   showIcon
                   style={{ marginBottom: 12 }}
-                  message="Attaching writes this notice's assertion onto the part — forwards only."
-                  description={
+                  message={
                     <>
-                      The lifecycle only ever moves forward (UNKNOWN → ACTIVE → NRND → EOL
-                      announced → OBSOLETE): a late NRND bulletin cannot un-announce an
-                      end-of-life. Where two notices name two last-time-buy dates, the EARLIEST
-                      binds. The MPN must be made by this notice's manufacturer — anything else
-                      comes back as a conflict, because the next thing the server would do is
-                      write an end-of-life date onto whatever was picked.
+                      Attaching writes this notice&rsquo;s assertion onto the part — forwards
+                      only.
+                      <Hint align="middle" title="What “forwards only” means here">
+                        The lifecycle only ever moves forward (UNKNOWN → ACTIVE → NRND → EOL
+                        announced → OBSOLETE): a late NRND bulletin cannot un-announce an
+                        end-of-life. Where two notices name two last-time-buy dates, the EARLIEST
+                        binds. The MPN must be made by this notice&rsquo;s manufacturer —
+                        anything else comes back as a conflict, because the next thing the server
+                        would do is write an end-of-life date onto whatever was picked.
+                      </Hint>
                     </>
                   }
                 />

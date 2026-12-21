@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   App as AntdApp,
   Button,
   Card,
@@ -29,6 +28,7 @@ import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
 import type { ImportIssue, ImportResult, PartRef, RevisionSummary } from '../api/types';
 import { LIFECYCLE_META } from '../components/meta';
+import { Hint } from '../components/Hint';
 
 type ImportTarget = 'parts' | 'bom';
 
@@ -288,23 +288,29 @@ export default function ErpExchange() {
             </Row>
           )}
 
-          <Alert
-            type="info"
-            showIcon
-            message={
-              <span>
-                Expected header row:{' '}
-                <Typography.Text code>
-                  {target === 'parts' ? PARTS_COLUMNS : BOM_COLUMNS}
-                </Typography.Text>
-              </span>
-            }
-            description={
-              target === 'parts'
+          {/*
+            This was a full-width info Alert: the header row on top and the column-matching
+            rules underneath, on every visit to every target. The header row is the one thing
+            a reader actually types against, so it stays — as a plain line, not a box — and the
+            rules (what is matched, what is ignored, what gets updated) moved behind the icon
+            for whoever wants them.
+
+            No separator sentence here, unlike the hosted edition: this edition's reader
+            (backend/src/routes/erp.ts parseCsv) splits on commas only. Promising tabs,
+            semicolons or pipes would send someone to paste a spreadsheet block that silently
+            parses as one column.
+          */}
+          <Typography.Text type="secondary">
+            Expected header row:{' '}
+            <Typography.Text code>
+              {target === 'parts' ? PARTS_COLUMNS : BOM_COLUMNS}
+            </Typography.Text>
+            <Hint title="How the columns are read">
+              {target === 'parts'
                 ? 'Columns are matched by name (order-independent, case-insensitive); unknown columns are ignored. partNumber and name are required. Known part numbers are updated, new ones are created with revision A.'
-                : 'Columns are matched by name (order-independent, case-insensitive). Unknown child part numbers are reported and skipped; existing lines for a child are updated, others are added. Leave findNumber blank to auto-assign.'
-            }
-          />
+                : 'Columns are matched by name (order-independent, case-insensitive). Unknown child part numbers are reported and skipped; existing lines for a child are updated, others are added. Leave findNumber blank to auto-assign.'}
+            </Hint>
+          </Typography.Text>
 
           <Input.TextArea
             rows={10}

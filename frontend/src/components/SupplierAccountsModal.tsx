@@ -19,6 +19,7 @@ import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import type { SupplierSummary, SupplierUserAccount } from '../api/types';
 import { formatDate } from './meta';
+import { Hint } from './Hint';
 
 interface AccountValues {
   email: string;
@@ -178,17 +179,30 @@ export default function SupplierAccountsModal({
 
   return (
     <Modal
-      title={supplier ? `Portal accounts — ${supplier.name}` : 'Portal accounts'}
+      title={
+        <>
+          {supplier ? `Portal accounts — ${supplier.name}` : 'Portal accounts'}
+          {/*
+            What a portal account is, moved out of the dialog body and into the title.
+
+            The paragraph that was here said it in two lines every time the dialog opened,
+            above the invite form it was pushing down — and the isolation guarantee it states
+            ("never a competitor's price") does not change between visits, so a reader who has
+            met it once reads past it for ever. The title already names the thing; the
+            guarantee is one hover away.
+          */}
+          <Hint align="middle" title="Portal accounts">
+            Portal accounts let this supplier sign in to quote the RFQs you invite them to. They
+            see only their own quotes — never a competitor&rsquo;s price, and never anything else
+            in the PLM.
+          </Hint>
+        </>
+      }
       open={open}
       onCancel={onClose}
       footer={<Button onClick={onClose}>Close</Button>}
       width={780}
     >
-      <Typography.Paragraph type="secondary">
-        Portal accounts let this supplier sign in to quote the RFQs you invite them to. They see
-        only their own quotes — never a competitor's price, and never anything else in the PLM.
-      </Typography.Paragraph>
-
       {freshInvite && (
         <Alert
           type="success"

@@ -15,6 +15,7 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { Hint } from '../components/Hint';
 import {
   DeleteOutlined,
   PlusOutlined,
@@ -434,18 +435,29 @@ export default function IntegrationAdmin() {
       </Typography.Title>
 
       <Card
-        title="API keys"
+        title={
+          <Space size={4}>
+            <span>API keys</span>
+            {/*
+              Behind the icon, not above the table. Three sentences of "what an API key is"
+              are read once by whoever set the first key up and skipped by everyone after,
+              but they occupied the top of this card on every visit. The scope and the
+              creator are both columns in the table below, so the standing facts are still
+              on screen; only the explanation moved.
+            */}
+            <Hint title="What an API key is">
+              Machine access for scripts and integrations. Send the key as the X-API-Key
+              header. A key acts as its creator with the chosen scope and never grants admin
+              rights.
+            </Hint>
+          </Space>
+        }
         extra={
           <Button type="primary" icon={<PlusOutlined />} onClick={openKeyModal}>
             New API key
           </Button>
         }
       >
-        <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
-          Machine access for scripts and integrations. Send the key as the{' '}
-          <Typography.Text code>X-API-Key</Typography.Text> header. A key acts as its creator
-          with the chosen scope and never grants admin rights.
-        </Typography.Paragraph>
         <Table<ApiKeySummary>
           size="middle"
           rowKey="id"

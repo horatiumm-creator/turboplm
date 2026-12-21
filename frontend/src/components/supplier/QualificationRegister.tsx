@@ -23,6 +23,7 @@ import type {
   QualificationSupplierRef,
 } from '../../api/types';
 import { formatBusinessDay, formatDate } from '../meta';
+import { Hint } from '../Hint';
 import QualificationFormModal from './QualificationFormModal';
 import {
   ALL_STATUSES,
@@ -441,16 +442,24 @@ export default function QualificationRegister({
         <Alert
           type="warning"
           showIcon
-          message={`${openEndedExcluded} qualification${
-            openEndedExcluded === 1 ? '' : 's'
-          } with no expiry recorded could not be matched by this filter`}
-          description={
+          /*
+            The COUNT is the warning, so the count and the escape hatch stay on screen; the four
+            sentences of reasoning that used to sit under them do not. They said what the
+            Statistic's own tooltip above already says, at four lines of height, on every single
+            visit — and a reader who has learnt to skip this strip skips the envelope notes
+            printed in it too, which are the ones that change from call to call.
+          */
+          message={
             <>
-              A &ldquo;lapsing within N days&rdquo; filter compares against a date, and{' '}
-              {openEndedExcluded === 1 ? 'this row has' : 'these rows have'} none — so{' '}
-              {openEndedExcluded === 1 ? 'it is' : 'they are'} neither lapsing nor safe:{' '}
-              <Text strong>nobody ever set a review date</Text>. The count is over the whole
-              filter, not this page.{' '}
+              {openEndedExcluded} qualification{openEndedExcluded === 1 ? '' : 's'} with no expiry
+              recorded could not be matched by this filter
+              <Hint align="middle" tone="warning" title="Neither lapsing nor safe">
+                A &ldquo;lapsing within N days&rdquo; filter compares against a date, and{' '}
+                {openEndedExcluded === 1 ? 'this row has' : 'these rows have'} none — so{' '}
+                {openEndedExcluded === 1 ? 'it is' : 'they are'} neither lapsing nor safe:{' '}
+                <Text strong>nobody ever set a review date</Text>. The count is over the whole
+                filter, not this page.
+              </Hint>{' '}
               <Button
                 type="link"
                 size="small"
@@ -610,21 +619,32 @@ export default function QualificationRegister({
               <Text strong>{QUALIFICATION_STATUS_META[removeTarget.status].label}</Text> on{' '}
               {formatBusinessDay(removeTarget.qualifiedAt)}.
             </Text>
+            {/*
+              This one is a PRE-ACTION warning and does not go behind an icon: whoever is about
+              to click Delete permanently has to read what it leaves behind without hovering
+              anything. What is left standing is the consequence of each button in one line —
+              history kept, history gone, cannot be undone. The paragraph of reasoning about
+              WHICH of the two a situation calls for (a lapsed certificate versus a row entered
+              twice) is the part that was being re-read on every removal, and that part moved.
+            */}
             <Alert
-              type="info"
+              type="warning"
               showIcon
-              message="Withdrawing keeps the history; deleting removes it"
-              description={
+              message={
                 <>
-                  <Text strong>Withdraw</Text> is how a qualification that has run its course
-                  ends. The row stays, the decision stays, and it is re-attributed to you — the
-                  supplier reads as <Text strong>no longer qualified</Text>.
-                  <br />
-                  <Text strong>Delete</Text> is for a row recorded in error: the wrong supplier,
-                  or the same certificate entered twice. It leaves no qualification history at
-                  all, so the supplier reads as <Text strong>never qualified</Text>, which is a
-                  different and more comfortable fact than the truth. It cannot be undone, and
-                  the audit trail keeps who deleted what.
+                  <Text strong>Withdraw</Text> keeps the row and its history;{' '}
+                  <Text strong>Delete</Text> leaves no qualification history at all and cannot be
+                  undone.
+                  <Hint align="middle" title="Which one this situation calls for">
+                    <Text strong>Withdraw</Text> is how a qualification that has run its course
+                    ends. The row stays, the decision stays, and it is re-attributed to you — the
+                    supplier reads as <Text strong>no longer qualified</Text>.
+                    <br />
+                    <Text strong>Delete</Text> is for a row recorded in error: the wrong supplier,
+                    or the same certificate entered twice. The supplier then reads as{' '}
+                    <Text strong>never qualified</Text>, which is a different and more comfortable
+                    fact than the truth. The audit trail keeps who deleted what.
+                  </Hint>
                 </>
               }
             />

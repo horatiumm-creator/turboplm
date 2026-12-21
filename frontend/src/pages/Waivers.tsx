@@ -45,6 +45,7 @@ import {
   formatBusinessDay,
   formatDate,
 } from '../components/meta';
+import { Hint } from '../components/Hint';
 
 const { Text, Paragraph } = Typography;
 
@@ -873,11 +874,18 @@ export default function Waivers() {
               </Space>
             )}
 
+            {/*
+              The rule itself is one line and stays beside the Approve button it governs; the two
+              sentences that said WHY a second pair of eyes is the point, and what happens to a
+              waiver whose window has closed, were being re-read under every pending waiver.
+            */}
             {stored === 'PENDING' && (
               <Text type="secondary">
-                Approval must come from somebody other than the requester — that a second person
-                looked at the departure is the whole value of this record. Approving a waiver whose
-                window has already closed is refused, naming the date.
+                Approval must come from somebody other than the requester.
+                <Hint title="Why somebody else has to approve it">
+                  That a second person looked at the departure is the whole value of this record.
+                  Approving a waiver whose window has already closed is refused, naming the date.
+                </Hint>
               </Text>
             )}
 
@@ -945,24 +953,6 @@ export default function Waivers() {
         {formError && (
           <Alert type="error" showIcon message={formError} style={{ marginBottom: 16 }} />
         )}
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="A waiver must be bounded"
-          description={
-            <>
-              Give it a quantity, a date, or both. A waiver with neither is permanent, unmeasured
-              permission to ship something that does not match its drawing, which is not a waiver
-              at all — the server refuses it and says so.
-              <br />
-              A <Text strong>past</Text> expiry date is accepted on purpose: a retrospective waiver
-              records that a departure which already happened was reviewed and accepted. What it
-              cannot do is permit a future shipment, and it does not — it reports as Expired the
-              moment it is approved.
-            </>
-          }
-        />
         <Form form={form} layout="vertical" onFinish={(values) => void submitForm(values)}>
           <Form.Item
             name="title"
@@ -1023,6 +1013,27 @@ export default function Waivers() {
               options={ecnSelectOptions}
             />
           </Form.Item>
+          {/*
+            The bound used to be announced in a four-line info Alert at the top of the modal, far
+            from the two fields that satisfy it and re-read on every single open. The REQUIREMENT
+            is still stated in full before anybody can submit — it is a form rule, so it does not
+            go behind an icon — but it now sits directly above the pair it is about, in one line.
+            Why a bounded exception is the whole point, and why a past date is allowed, is the
+            reasoning, and that is what moved into the hint.
+          */}
+          <Text style={{ display: 'block', marginBottom: 8 }}>
+            Give this waiver a quantity, a date, or both — one with neither is refused.
+            <Hint align="middle" title="A waiver must be bounded">
+              A waiver with no quantity and no date is permanent, unmeasured permission to ship
+              something that does not match its drawing, which is not a waiver at all — the server
+              refuses it and says so.
+              <br />
+              <br />A <Text strong>past</Text> expiry date is accepted on purpose: a retrospective
+              waiver records that a departure which already happened was reviewed and accepted.
+              What it cannot do is permit a future shipment, and it does not — it reports as
+              Expired the moment it is approved.
+            </Hint>
+          </Text>
           <Space size={16} style={{ display: 'flex' }} align="start">
             <Form.Item
               name="quantityLimit"
@@ -1059,13 +1070,21 @@ export default function Waivers() {
         onCancel={() => setRejectOpen(false)}
         forceRender
       >
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="The reason is kept on the waiver"
-          description="It is appended to the waiver's notes with its author and date. There is no separate rejection-reason field: why a bounded exception was refused is the one fact a rejected waiver has to keep, and it stays visible to everybody reading the register."
-        />
+        {/*
+          What the reason DOES is a consequence of the click, so it stays visible: whoever types
+          here has to know it is published on the record under their name, not filed privately.
+          The explanation of why there is no separate rejection-reason field is the part that was
+          costing four lines on every rejection, and that is the part that moved.
+        */}
+        <Paragraph style={{ marginBottom: 16 }}>
+          The reason is appended to the waiver&rsquo;s notes with your name and the date, where
+          everybody reading the register can see it.
+          <Hint align="middle" title="The reason is kept on the waiver">
+            There is no separate rejection-reason field: why a bounded exception was refused is the
+            one fact a rejected waiver has to keep, so it goes into the notes that every reader of
+            the waiver sees rather than into a field only this dialog writes.
+          </Hint>
+        </Paragraph>
         <Form form={rejectForm} layout="vertical" onFinish={(values) => void submitReject(values)}>
           <Form.Item
             name="reason"
@@ -1090,15 +1109,25 @@ export default function Waivers() {
         {usageError && (
           <Alert type="error" showIcon message={usageError} style={{ marginBottom: 16 }} />
         )}
-        <Paragraph type="secondary">
-          One unit per build unit. The unit must be a unit of the waived part or of an assembly
-          that uses it, and recording is refused once the quantity is spent or the date has passed
-          — the refusal names the bound that stopped it.
-        </Paragraph>
+        {/*
+          The three lines that stood here explained which units the picker will accept and that a
+          spent or lapsed waiver is refused. The picker itself is the statement of the first, and
+          a refusal names its own bound, so nothing was being added except height above the one
+          field in this dialog. The explanation is on the field it is about.
+        */}
         <Form form={usageForm} layout="vertical" onFinish={(values) => void submitUsage(values)}>
           <Form.Item
             name="buildUnitId"
-            label="Build unit"
+            label={
+              <>
+                Build unit
+                <Hint align="middle" title="One unit per build unit">
+                  The unit must be a unit of the waived part or of an assembly that uses it, and
+                  recording is refused once the quantity is spent or the date has passed — the
+                  refusal names the bound that stopped it.
+                </Hint>
+              </>
+            }
             rules={[{ required: true, message: 'Pick the build unit' }]}
           >
             <Select
