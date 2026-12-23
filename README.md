@@ -39,6 +39,10 @@ is editable in place for anyone who can change the revision.</sub>
 > **Pre-1.0.** It runs, and everything below works, but read the Deployment Notes
 > before putting it anywhere that matters.
 
+**If it holds up for you, star the repository.** It gets cloned a good deal more often than
+it gets starred, and stars are most of how a project like this gets found by the next
+hardware team looking for one.
+
 ### What is here, and what is only on the hosted service
 
 Everything under **Features** below is in this repository and runs when you `docker compose
