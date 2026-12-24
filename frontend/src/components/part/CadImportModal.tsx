@@ -15,6 +15,7 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { Hint } from '../Hint';
 import * as api from '../../api/client';
 import { ApiError } from '../../api/client';
 import type {
@@ -286,8 +287,33 @@ export default function CadImportModal({
             )}
 
             <Space direction="vertical" size={4}>
-              <Checkbox checked={recursive} onChange={(e) => setRecursive(e.target.checked)}>
-                Import every level — each sub-assembly into its own part&#39;s In Work revision
+              {/*
+                Disabled when the extraction found nothing below the top level, because on that
+                input the box cannot do what it says. The recursion in bom.ts only descends into
+                nodes that have children (`if (node.children.length === 0) continue`), and the
+                kernel returns none for a STEP assembly: occt-import-js keeps a child label only
+                when `IsFreeShape(childLabel)` holds, and an XCAF component label is a reference
+                whose prototype lives at top level, so the walk stops one level down. A real
+                sub-assembly therefore arrives as a childless leaf carrying all of its
+                descendants' meshes, deeperNodeCount is 0, and ticking the box would have written
+                exactly one level while promising every one of them. Leaving it tickable is the
+                kind of silent no-op that teaches people the options do not mean anything.
+              */}
+              <Checkbox
+                checked={recursive}
+                disabled={proposal.deeperNodeCount === 0}
+                onChange={(e) => setRecursive(e.target.checked)}
+              >
+                {proposal.deeperNodeCount === 0
+                  ? 'Import every level — this file reports only one'
+                  : 'Import every level — each sub-assembly into its own part’s In Work revision'}
+                {proposal.deeperNodeCount === 0 && (
+                  <Hint title="Only one level was found">
+                    Sub-assemblies in a STEP or IGES file come back without their contents, so
+                    this file has no deeper level to import. Add the sub-assembly&#39;s own CAD
+                    model to that part and import it from there.
+                  </Hint>
+                )}
               </Checkbox>
               <Checkbox
                 checked={createMissingParts}
