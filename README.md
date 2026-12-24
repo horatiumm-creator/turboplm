@@ -65,6 +65,40 @@ What is not here:
 If one of those is the reason you would adopt TurboPLM, say so on an issue — that is the
 signal that moves it.
 
+## Roadmap
+
+There are two editions of this software and one person writing both. Features are generally
+built on the hosted service first, where they can be watched in use, and then brought across
+to this repository — which is why the table above reads as a list of ports rather than a list
+of ideas. Everything in it is intended to land here; none of it has a date, because promising
+one would be inventing it.
+
+**What 1.0 means.** Not more features. It means the Deployment Notes stop being a warning:
+documented upgrades between versions, a migration path that is tested rather than assumed, and
+a release you can pin. The feature surface is already wider than the warning suggests — the
+honest gap is operational, not functional.
+
+**Working toward it, roughly in order:**
+
+| | |
+|---|---|
+| **Tagged releases** | So a self-hoster can pin a version and know what changed. Today the only way to track this project is to watch `main`. |
+| **Spreadsheet BOM import** | The most-requested of the gaps above, and the one most likely to decide whether a team can start at all — most product structure currently lives in a spreadsheet. |
+| **Unit conversion in roll-ups** | Until it lands, the consolidated BOM, the cost roll-up and the material-requirements sheet add quantities as the lines state them, and flag any line whose unit differs from the part's stock unit. |
+| **Periodic document review** | An ordinary feature with no hosted dependency; it will come across the way compliance, obsolescence, waivers and the risk register did. |
+| **Project readiness roll-up** | The data model is already here; nothing reads it yet. |
+
+**What is deliberately not planned.** Multi-organisation accounts and billing are not coming
+to this repository. They exist because a hosted service needs them, and a self-hosted
+installation is one organisation with no bill. Their absence is the design, not a gap.
+
+Recent direction is visible in the commit history rather than in a plan: the last few months
+brought the consolidated BOM, BOM pinning at release, release recall, phase-in by effective
+date, part supersession, the compliance and obsolescence screens, waivers, the risk register
+and supplier qualification. **If something here is the reason you would or would not adopt
+TurboPLM, open an issue and say so** — with one maintainer and no sales team, that is genuinely
+the input that reorders this list.
+
 ---
 ## Features
 
