@@ -27,6 +27,7 @@ import { article as effectivityAlternatesAndFindNumbers } from './articles/conce
 import { article as electronicSignatures } from './articles/concepts/electronic-signatures';
 import { article as findingDuplicateParts } from './articles/product/finding-duplicate-parts';
 import { article as findingYourWayAround } from './articles/getting-started/finding-your-way-around';
+import { article as freecad } from './articles/product/freecad';
 import { article as lifecycleAndTheEditGate } from './articles/concepts/lifecycle-and-the-edit-gate';
 import { article as managingARelease } from './articles/product/managing-a-release';
 import { article as materialsAndWhatToBuy } from './articles/product/materials-and-what-to-buy';
@@ -77,6 +78,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   electronicSignatures,
   findingDuplicateParts,
   findingYourWayAround,
+  freecad,
   lifecycleAndTheEditGate,
   managingARelease,
   materialsAndWhatToBuy,

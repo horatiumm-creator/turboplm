@@ -29,6 +29,18 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 function inline(s) {
   const code = []
   s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${code.push(c) - 1}\u0000`)
+  /*
+   * Backslash escapes come out BEFORE the emphasis passes, not after.
+   *
+   * `\*` is a literal asterisk, but it still looks like one to the `[^*]+` inside the bold
+   * pattern — so a bold run that contained an escaped asterisk never matched, and the page
+   * shipped the `**` as visible text. That is exactly what build-docs.mjs produces for a step
+   * titled "... STEP with colors (*.step *.stp)": it escapes the globs, correctly, and the
+   * bold around them then failed to close. Parking each escape under a placeholder keeps it
+   * out of the way of both passes; it is restored, escaped for HTML, at the end.
+   */
+  const lit = []
+  s = s.replace(/\\([*_`[\]<>&])/g, (_, c) => `\u0001${lit.push(c) - 1}\u0001`)
   s = esc(s)
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) => {
     const external = /^https?:/.test(href)
@@ -41,7 +53,7 @@ function inline(s) {
   })
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
-  s = s.replace(/\\([*_`[\]<>])/g, '$1')
+  s = s.replace(/\u0001(\d+)\u0001/g, (_, i) => esc(lit[Number(i)]))
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(code[Number(i)])}</code>`)
 }
 

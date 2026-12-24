@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FreeCAD: from model to BOM · TurboPLM documentation</title>
+<meta name="description" content="FreeCAD models reach TurboPLM as STEP: export the assembly, attach it to the part, and import the structure into the eBOM. There is nothing to install on either side." />
+<link rel="canonical" href="https://turboplm.com/docs/product/freecad" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="FreeCAD: from model to BOM · TurboPLM documentation" />
+<meta property="og:description" content="FreeCAD models reach TurboPLM as STEP: export the assembly, attach it to the part, and import the structure into the eBOM. There is nothing to install on either side." />
+<meta property="og:url" content="https://turboplm.com/docs/product/freecad" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="https://turboplm.com/docs/">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around">Finding your way around</a><a href="../getting-started/signing-in-and-your-account">Signing in and your account</a><a href="../getting-started/using-help">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom">Building the eBOM</a><a href="../product/baselines-and-bom-compare">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts">Finding duplicate parts</a><a href="../product/freecad" class="on">FreeCAD: from model to BOM</a><a href="../product/managing-a-release">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy">Materials and what a build needs</a><a href="../product/options-and-the-configurator">Product options and the configurator</a><a href="../product/projects-and-phase-gates">Projects and phase gates</a><a href="../product/releasing-an-assembly">Releasing an assembly</a><a href="../product/requirements-and-traceability">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom">Reworking a BOM</a><a href="../product/substance-compliance">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea">The risk register and FMEA</a><a href="../product/working-with-parts">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests">Change requests</a><a href="../changes/reviews-and-approval-workflows">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../">Documentation</a> › Product</div><h1>FreeCAD: from model to BOM</h1><p class="lede">FreeCAD models reach TurboPLM as STEP: export the assembly, attach it to the part, and import the structure into the eBOM. There is nothing to install on either side.</p><p class="approutes">In the app: <code>/parts/:id</code></p><p>FreeCAD and TurboPLM already work together, and neither one needs a plugin for it. FreeCAD writes STEP; TurboPLM reads STEP. Export the assembly, attach the file to the part, and the <code>cBOM</code> tab shows the structure FreeCAD drew — ready to compare against the eBOM and import.</p>
+<p>The whole of the integration is the export settings and one naming habit. Both are below, and both matter more than they look: get them wrong and the structure arrives with no names to match on.</p>
+<h2 id="exporting-the-assembly">Exporting the assembly</h2>
+<ol><li><strong>Select the top-level object</strong> The assembly container, the Assembly workbench object, or whichever object holds the structure you want. Exporting with nothing selected exports the whole document, including anything you were only using as scaffolding.</li><li><strong>File → Export, and choose STEP with colors (*.step *.stp)</strong> Either AP214 or AP242 works. AP242 is the newer schema and the one to prefer if you have a choice.</li><li><strong>Check the STEP export settings once, in Edit → Preferences → Import-Export → STEP</strong> These are global preferences, so this is a one-off. The three that matter are listed below.</li></ol>
+<ul><li><code>Use legacy export function</code> must be <strong>off</strong>. The legacy exporter writes the shapes without the assembly structure around them, so the whole model arrives as one flat list of solids with nothing to group them. This is the single setting most likely to make a good model import badly.</li><li><code>Export invisible objects</code> is usually best <strong>off</strong>. Hidden construction geometry is not part of the product, and anything exported becomes a cBOM row asking to be matched to a part.</li><li><code>Ignore instance names</code> must be <strong>off</strong>. TurboPLM matches on the names in the file; discarding them leaves nothing to match.</li></ul>
+<h2 id="put-the-part-number-in-the-label">Put the part number in the Label</h2>
+<p>When FreeCAD exports, each object’s <code>Label</code> — the name you see in the model tree — becomes the product name in the STEP file. That name is what TurboPLM matches against, and it tries the part number first, then the part name.</p>
+<p>So label the objects with their part numbers. A body labelled <code>BRK-0042</code> matches that part exactly; one labelled <code>Bracket v3 FINAL</code> matches nothing, and arrives as a row you have to resolve by hand. If you prefer a readable tree, put the number first and the description after it — the match is on the whole label, so keep the number exact.</p>
+<aside class="callout note">A label that matches more than one part stays unmatched on purpose. TurboPLM will not guess which part you meant, because guessing is how the wrong part ends up on a released BOM.</aside>
+<h2 id="importing-the-structure">Importing the structure</h2>
+<ol><li>Open the part, go to <code>Documents</code> and upload the <code>.step</code> file with category <code>CAD model</code>.</li><li>Open the <code>cBOM</code> tab. The structure appears once the file has been read, with each product shown against the part it matched.</li><li>Press <strong>Import from CAD</strong>. You get a proposal, not a result: every row is marked <code>Add</code>, <code>Quantity</code>, <code>Remove</code>, <code>No part</code> or <code>Unchanged</code>.</li><li>Review it, then apply. Nothing is written to the eBOM until you do.</li></ol>
+<p>Re-exporting after a design change works the same way: upload the new file as a new version of the same document, and the next import compares against what is on the BOM now.</p>
+<h2 id="what-turboplm-reads-and-what-it-does-not">What TurboPLM reads, and what it does not</h2>
+<p>Worth knowing before you trust an import, because the limits are in the CAD kernel rather than in your model:</p>
+<ul><li><strong>One level at a time.</strong> A sub-assembly arrives as a single row, without its contents. That row matches a part as any other does, but its children are not read — so the sub-assembly’s own structure has to be imported from that part, using that part’s own CAD file. The <code>Import every level</code> option is switched off when the file has no deeper level to give.</li><li><strong>Repeated components become a quantity.</strong> Eight instances of the same screw arrive as one row with quantity 8, not eight rows — as long as they are separate instances in the model. A pattern that fuses its copies into one solid is one product, and arrives as quantity 1.</li><li><strong>Linked documents are not followed.</strong> If your assembly links parts from other FreeCAD documents, export the top-level object with those links resolved, so the geometry and names land in the one STEP file. A file that only references other documents has little in it to read.</li><li><strong>Nothing is written back.</strong> TurboPLM never modifies your model. Part numbers, revisions and lifecycle live here; the CAD file stays yours.</li></ul>
+<aside class="callout warn"><code>.FCStd</code> files can be stored and versioned in <code>Documents</code> like any other file, but their structure is not read — the cBOM comes from STEP. Keep the <code>.FCStd</code> as the source of truth for the model and export a STEP alongside it for the BOM.</aside>
+<p>TurboPLM is not a file vault and does not try to be one. It will not lock a file, check it out, or stop two people editing the same model — use git or FreeCAD’s own tooling for that. What it holds is the part, the revision, the structure and the release state.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/ebom-mbom-and-cbom">eBOM, mBOM and cBOM: three structures, one product</a></li><li><a href="../product/building-the-ebom">Building the eBOM</a></li><li><a href="../product/documents-and-the-vault">Documents, versions and the vault</a></li><li><a href="../product/working-with-parts">Working with parts</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>
