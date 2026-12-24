@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Supplier qualification · TurboPLM documentation</title>
+<meta name="description" content="Whether a supplier is approved to supply, against what evidence, and until when — and why an expired qualification is reported as expired rather than quietly suspended." />
+<link rel="canonical" href="https://turboplm.com/docs/sourcing/supplier-qualification.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Supplier qualification · TurboPLM documentation" />
+<meta property="og:description" content="Whether a supplier is approved to supply, against what evidence, and until when — and why an expired qualification is reported as expired rather than quietly suspended." />
+<meta property="og:url" content="https://turboplm.com/docs/sourcing/supplier-qualification.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html" class="on">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Sourcing</div><h1>Supplier qualification</h1><p class="lede">Whether a supplier is approved to supply, against what evidence, and until when — and why an expired qualification is reported as expired rather than quietly suspended.</p><p class="approutes">In the app: <code>/qualifications</code>, <code>/suppliers</code></p><p>A <strong>qualification</strong> — a recorded decision that a supplier is approved to supply, against named evidence, until a named date answers three questions at once: is this supplier approved, on what basis, and for how much longer. The register across every supplier is at <code>Sourcing &amp;rsaquo; Qualifications</code>, and each supplier&amp;rsquo;s own qualifications are on their record.</p>
+<p>A supplier can hold more than one, because approval is usually scoped. &amp;ldquo;Machined aluminium parts&amp;rdquo; and &amp;ldquo;injection moulding&amp;rdquo; are separate decisions with separate evidence and separate expiry dates, and collapsing them into one supplier-level flag loses the only part anybody needs when they are choosing where to place an order.</p>
+<aside class="callout note">Qualifications have no number of their own. A qualification is identified by its supplier and its scope, not by a document number — a generated <code>SQ-10001</code> nobody asked for would just be a second identifier for the same row. Refusals call it <code>qualification #412</code>.</aside>
+<h2 id="the-four-statuses-are-decisions">The four statuses are decisions</h2>
+<ul><li><code>Qualified</code> — approved to supply within the scope.</li><li><code>Provisional</code> — approved, with reservations. First article pending, a corrective action outstanding, an audit finding not yet closed.</li><li><code>Suspended</code> — somebody has decided to stop buying from them, for now.</li><li><code>Withdrawn</code> — approval has been taken away.</li></ul>
+<p>Each of those is something a person decided, on a date, and the record names them. Changing the status, the grant date or the expiry date re-stamps who decided it; editing the scope, the notes or swapping in a better scan of the same certificate does not, because none of those change what was decided.</p>
+<h2 id="expiry-is-read-off-the-clock-not-written-by-a-job">Expiry is read off the clock, not written by a job</h2>
+<p><strong>Expired is not one of the four statuses</strong>, and that is on purpose. A qualification does not become a different decision at midnight by itself. So every row carries two things, and the register gives each its own column: <code>Decided</code> is the status somebody recorded, and is the only one stored. <code>Is now</code> is that same decision read against today&amp;rsquo;s date — which for a qualified supplier whose certificate ran out last month reads <code>Expired</code>, with the recorded <code>Qualified</code> still visible beside it.</p>
+<p>Keeping both on the row is the point. <code>Is now</code> alone would lose the fact that somebody did approve this supplier; <code>Decided</code> alone would report a lapsed certificate as a live approval. The filter above the table matches <code>Decided</code>, not <code>Is now</code> — so filtering by <code>Qualified</code> still returns rows that read as <code>Expired</code>, because expiry is computed on every read and is not a status anybody wrote.</p>
+<aside class="callout note">There is no overnight task in this product, so nothing has to have run for that to be right. The comparison is made on the read that reports it. A certificate that lapsed an hour ago reads as lapsed an hour later, with nobody having touched anything.</aside>
+<aside class="callout warn">An expired qualification is never quietly rewritten to <code>Suspended</code>. <code>Suspended</code> is somebody&amp;rsquo;s decision to stop buying from a supplier; a lapsed certificate is nobody&amp;rsquo;s decision at all. Writing one over the other invents a fact rather than hiding one, which is the quieter and worse mistake. Expiry only overrides the two statuses that <em>permit</em> supply — reporting a withdrawn qualification as expired would overwrite <em>why</em> it stopped being usable.</aside>
+<h3>No expiry recorded is not &amp;ldquo;expires far away&amp;rdquo;</h3>
+<p>Leaving <code>Expires</code> blank is allowed, and it means something specific: nobody has been told when this approval runs out. The screen shows <code>No expiry recorded</code>  rather than a dash, never sorts it as though it were the longest-dated row, and gives it its own bucket.</p>
+<aside class="callout warn">When you filter by <code>Expiring within</code>, those rows <em>cannot</em> match — a filter is a comparison against a date, and they have no date. The screen counts them and says how many, because otherwise it would answer &amp;ldquo;nothing lapsing&amp;rdquo; for the suppliers nobody ever set a review date for, which are precisely the ones worth looking at.</aside>
+<p>Days remaining goes negative once the date has passed, and the register reads it out as <em>42 days overdue</em>. Sorted soonest-first, the already-lapsed come first, which is the order somebody chasing certificates actually works in.</p>
+<p>With no horizon set, the register orders by <code>qualifiedAt</code> instead — newest decision first, making no claim about expiry. That is deliberate rather than an oversight: the unfiltered register includes the open-ended rows, and sorting those by a date they do not have would place them somewhere the data does not support. The register states which ordering it used under the table, because the two answer different questions.</p>
+<h2 id="evidence">Evidence</h2>
+<p>A qualification can point at the document that evidences it — the certificate, the audit report, the first-article inspection. Documents are access-controlled, and that cuts both ways:</p>
+<ul><li>Attaching a document you cannot read answers as though the document did not exist. It has to, or attaching one and reading its number back out of the register would be a way of discovering documents you have no access to.</li><li>A qualification whose evidence you cannot read still shows the evidence row, marked <code>Restricted</code> with nothing to click. Dropping it instead would make the qualification read as having <em>no</em> evidence at all, which is a different and much more comfortable fact than the truth.</li></ul>
+<p>An expiry date earlier than the grant date is refused by the server with <code>expiresAt (2026-01-01) is before qualifiedAt (2026-06-01) — a qualification cannot expire before it was granted</code> . The form&amp;rsquo;s date picker disables those days as you go, but it cannot catch an edit that moves <code>Granted on</code> past an expiry date you never opened, so the server&amp;rsquo;s sentence is shown word for word when it comes back. Nothing in the database enforces this underneath.</p>
+<h2 id="ending-one-and-deleting-one">Ending one, and deleting one</h2>
+<p>To end a qualification that has run its course, set it to <code>Withdrawn</code> or <code>Suspended</code>. That keeps the decision and the person who made it, and the supplier&amp;rsquo;s history reads correctly: they <em>were</em> qualified, and now they are not.</p>
+<aside class="callout warn"><strong>Delete</strong> is for a row recorded in error — against the wrong supplier, or entered twice. Deleting a real qualification leaves the supplier with no qualification history at all, which reads as &amp;ldquo;never qualified&amp;rdquo; rather than &amp;ldquo;no longer qualified&amp;rdquo;. Deleting is not refused on any status, because a mistake is usually noticed later and nothing in the record distinguishes the mistake from the decision — but the audit trail keeps who deleted what.</aside>
+<h2 id="who-can-do-what">Who can do what</h2>
+<p>Suppliers are not one of the access-controlled item types, so qualifications are governed by role alone: an <strong>ENGINEER</strong> or an <strong>ADMIN</strong> can record and change them, and a <strong>VIEWER</strong> can read the register and see none of the buttons. The one exception is the evidence document, which carries its own access.</p>
+<p>Open the <a href="https://saas.turboplm.com/qualifications" rel="noopener">qualification register</a>, or a supplier&amp;rsquo;s own record from <a href="https://saas.turboplm.com/suppliers" rel="noopener">Suppliers</a>.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a></li><li><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a></li><li><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a></li><li><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

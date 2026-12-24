@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Change orders: affected items, effectivity and release · TurboPLM documentation</title>
+<meta name="description" content="The record that moves a design from one released revision to the next, and releases every part it touches at the same moment." />
+<link rel="canonical" href="https://turboplm.com/docs/changes/change-orders.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Change orders: affected items, effectivity and release · TurboPLM documentation" />
+<meta property="og:description" content="The record that moves a design from one released revision to the next, and releases every part it touches at the same moment." />
+<meta property="og:url" content="https://turboplm.com/docs/changes/change-orders.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html" class="on">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Changes</div><h1>Change orders: affected items, effectivity and release</h1><p class="lede">The record that moves a design from one released revision to the next, and releases every part it touches at the same moment.</p><p class="approutes">In the app: <code>/ecns</code>, <code>/ecns/:id</code></p><p>A change order is the thing that actually moves a design forward. It collects the parts being changed, it creates the working revision for each of them, it carries the reason and the manufacturing instructions, and when it is released every one of those revisions becomes Released in the same instant. Nothing half-releases: either the whole change goes out or none of it does.</p>
+<p>Change orders live under <code>Changes &amp;rsaquo; Change Orders</code>, listed with the heading &quot;Engineering Changes&quot;. Numbers run from <strong>ECN-10001</strong> upwards and are allocated when the record is created.</p>
+<h2 id="creating-one">Creating one</h2>
+<p><strong>New ECN</strong> on the list opens the &quot;New engineering change&quot; dialog. Only <code>Title</code> is required (at most 200 characters); the other four fields can be filled in later, while the change order is still in Draft.</p>
+<ul><li><code>Priority</code> — Low, Medium, High or Critical. Medium by default. It is a signal to reviewers, not a rule the tool enforces.</li><li><code>Effectivity date</code> — when the change takes effect in manufacturing. Leave it empty and the release date is stamped in when the change order is released.</li><li><code>Reason for change</code> — why this is being done: root cause, customer request, cost down. It prints on the change notice.</li><li><code>Description</code> — a summary of the change itself.</li></ul>
+<p>A change order can also arrive already populated: accepting a change request creates one, and so does <strong>Raise ECN from this NCR</strong> on a nonconformance. See <a href="../changes/change-requests.html">Change requests</a>.</p>
+<aside class="callout note">Those four header fields, plus the title, can be edited only while the change order is in Draft. The <strong>Edit</strong> button disappears once it is submitted, and the server refuses the write with &quot;ECN ECN-10001 is IN_REVIEW and cannot be modified&quot;. Get the reason and the effectivity right before submitting, or reject the change order back to Draft to fix them.</aside>
+<h2 id="affected-parts">Affected parts</h2>
+<p>The <code>Affected parts</code> card is the substance of the change order. Each row is one part, the revision it is changing from, the revision it is changing to, what changes, and what happens to stock that has already been made.</p>
+<ol><li><strong>Click Add part</strong> Only available while the change order is in Draft. Search by part number or name.</li><li><strong>Write the <code>Change description</code></strong> What changes on this specific part. It appears in the affected items table on the printed notice, so it is what the shop reads.</li><li><strong>Set <code>Disposition of existing stock</code></strong> Use as is, Rework, Scrap or Return to vendor. Use as is unless you choose otherwise. This is a record of the decision — the tool does not act on it.</li></ol>
+<p>The &quot;From rev&quot; column fills itself in with the part's latest released revision at the moment you add it, or stays empty for a part that has never been released. The change description and disposition stay editable in Draft and In Review, so a reviewer's comment can be absorbed without sending the change back. Removing a part is Draft-only.</p>
+<aside class="callout warn">A part can be on only one active change order at a time — active meaning Draft, In Review or Approved. Adding a part that is already on another one is refused with &quot;Part P-10004 is already on active ECN ECN-10007&quot;. Two change orders editing the same part would each produce a next revision, and the second to release would quietly discard the first. Open ECN-10007 and either add your change there, or wait for it to release and then start yours.</aside>
+<h2 id="start-change-where-the-new-revision-comes-from">Start change — where the new revision comes from</h2>
+<p>Adding a part to a change order does not yet change anything. <strong>Start change</strong> on the row is what produces the revision people will actually edit. It is available while the change order is in Draft or In Review, and it does one of two things depending on the part's latest revision:</p>
+<ul><li>If the latest revision is already In Work, it is adopted as the &quot;to&quot; revision rather than a second one being made. Work that had already started is not orphaned.</li><li>If the latest revision is Released or Obsolete, the next revision letter is created — A becomes B — as In Work, with the previous revision's BOM lines copied across (including their alternates and any variant option conditions) and its process plan copied with every operation and operation material.</li></ul>
+<p>Either way the row's &quot;To rev&quot; column fills in, and <strong>Open revision</strong> takes you straight to it. Where both a from and a to revision exist, <strong>Compare</strong> opens the BOM comparison between them — the quickest way to show a reviewer exactly what moved.</p>
+<p>Two refusals are worth knowing. If the part's latest revision is In Review, you get &quot;Latest revision of P-10004 is in review — resolve it first&quot;: approve or reject that revision, then start the change. If the part has no revisions at all, &quot;Part has no revisions to change&quot; — create the first revision on the part itself.</p>
+<aside class="callout note">Once a revision belongs to an active change order, the part page stops offering its own lifecycle buttons and shows &quot;This revision is managed by ECN-10001 (Draft) — progress the change through the ECN&quot; instead. Editing the BOM and the process plan of an In Work revision carries on as normal; it is only submit, approve, reject and obsolete that move to the change order. That is the point of the change order: one release decision covering every part in it.</aside>
+<h2 id="the-lifecycle">The lifecycle</h2>
+<ol><li>Draft — the change order is being assembled. Header and items are editable, parts can be added and removed.</li><li>In Review — reviewers or an approval workflow are looking at it. Item details stay editable; the header does not.</li><li>Approved — the decision is made and the change is waiting to go out.</li><li>Released — every affected revision is Released and the change order is closed.</li></ol>
+<p><strong>Submit for review</strong> moves Draft to In Review, <strong>Approve</strong> moves In Review to Approved, <strong>Release changes</strong> moves Approved to Released. <strong>Reject</strong>  sends it back to Draft, keeping everything on it. <strong>Cancel ECN</strong> is offered in Draft, In Review and Approved; a cancelled change order is finished, and the working revisions it created stay behind as ordinary In Work revisions that another change order can adopt.</p>
+<p>Two gates sit on the way through:</p>
+<ul><li>Submit needs at least one affected part — &quot;Add at least one affected part before submitting&quot;.</li><li>Approve needs every affected part to have a working revision — &quot;Cannot approve: no working revision for: P-10004, P-10009&quot;. Use Start change on the rows that are still showing &quot;not started&quot;.</li></ul>
+<p>Approve can also be refused because of who has not signed off yet — see <a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a> — or, where an administrator has configured electronic signature requirements for change orders, with &quot;Cannot approve: signatures outstanding for: …&quot;.</p>
+<h2 id="release">Release</h2>
+<p><strong>Release changes</strong> is one step and it is all-or-nothing. The confirmation lists every revision that is about to go out, from rev to to rev, and the effectivity date that will be stamped. In a single transaction every &quot;to&quot; revision becomes Released, the change order becomes Released, and the effectivity date is stamped with the release date if you never set one — unless the change order cuts in from a serial number instead, in which case it is left empty.</p>
+<aside class="callout warn">Release is refused when an affected revision has a child part with no released revision: &quot;Cannot release: child parts without a released revision: P-10021&quot;. Releasing an assembly whose child has never been released would ship a parts list nobody can build to. Either release that child first, or add it to this same change order — a child that is itself an affected item releases in the same transaction and no longer blocks the parent.</aside>
+<p>Two smaller refusals come from the same gate: a &quot;to&quot; revision that is no longer In Work or In Review (someone released or obsoleted it another way), and a concurrent edit, which answers &quot;a revision was changed concurrently — reload and try again&quot;. Nothing is half-applied in either case.</p>
+<h3>Effectivity</h3>
+<p><code>Effectivity date</code> is the cut-in: the date from which manufacturing should build to the new revisions. It is a record for the people downstream rather than a switch the tool flips — the released revisions are released regardless, and nothing stops a unit being built to either side of the date.</p>
+<p>A change order cuts in either by date or from a serial number, never both — a record claiming both leaves nobody able to say which units carry the change, so the tool refuses it. The serial cut-in is held on the change order and set through the API; the change order screen and the printed notice show the date.</p>
+<h2 id="change-impact">Change impact</h2>
+<p>The <code>Change impact — where the affected parts are used</code> card answers the question nobody remembers to ask: what else does this touch. For each affected part it lists every parent assembly that uses it, with the parent revision and the quantity. Use it before submitting to work out who needs to review the change, and after approval to work out who needs telling.</p>
+<h2 id="the-printed-notice">The printed notice</h2>
+<p><strong>Print notice</strong> opens a clean printable page with no app furniture: the number, title, status, priority, effectivity, reason and description; the affected items table with from and to revisions, change descriptions and dispositions; the approvals table with each reviewer's decision, comment and date; the where-used impact; and, where electronic signatures are configured, a signature block with printed name, role, date, method and the signed content fingerprint. <strong>Print</strong> sends it to the printer or a PDF.</p>
+<h2 id="deleting">Deleting</h2>
+<p><strong>Delete</strong> appears only on a Draft change order where no item has had its change started; anything else is refused with &quot;This ECN has started changes (working revisions attached) and cannot be deleted&quot;. Once work exists the record has to survive as evidence of it — cancel the change order instead. Deleting is not undoable.</p>
+<h2 id="when-something-is-refused">When something is refused</h2>
+<ul><li>409 &quot;ECN … is IN_REVIEW and cannot be modified&quot; — header edits are Draft-only. Reject it back to Draft, or change the item fields instead, which stay editable.</li><li>409 &quot;Part … is already on active ECN …&quot; — one active change order per part. Work through the change order that already has it.</li><li>409 &quot;Latest revision of … is in review — resolve it first&quot; — finish the revision's own review on the part page, then Start change.</li><li>409 &quot;Cannot approve: no working revision for: …&quot; — the named parts still need Start change.</li><li>409 &quot;Cannot release: child parts without a released revision: …&quot; — release those children first or add them to this change order.</li><li>409 &quot;Cannot submit: ECN … is APPROVED (requires DRAFT)&quot; — someone else moved it while your page was open. Reload.</li><li>403 &quot;Viewers have read-only access&quot; — a VIEWER can read a change order but not act on it.</li></ul>
+<p>A part shown as &quot;Restricted&quot; in the affected items or the impact list is one you have no access to. It is deliberately still counted rather than hidden, so the scope of the change is never understated to you; ask an <strong>ADMIN</strong> if you need to see it.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../changes/change-requests.html">Change requests</a></li><li><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Reworking a BOM · TurboPLM documentation</title>
+<meta name="description" content="Putting the find numbers back in order in one pass, and swapping a part for another everywhere it is used — including why most usages cannot be changed." />
+<link rel="canonical" href="https://turboplm.com/docs/product/reworking-a-bom.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Reworking a BOM · TurboPLM documentation" />
+<meta property="og:description" content="Putting the find numbers back in order in one pass, and swapping a part for another everywhere it is used — including why most usages cannot be changed." />
+<meta property="og:url" content="https://turboplm.com/docs/product/reworking-a-bom.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html" class="on">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Product</div><h1>Reworking a BOM</h1><p class="lede">Putting the find numbers back in order in one pass, and swapping a part for another everywhere it is used — including why most usages cannot be changed.</p><p class="approutes">In the app: <code>/parts/:id</code></p><p>The <strong>eBOM</strong> tab edits one line at a time, which is the right shape for one change of mind. This article is about the two jobs that are not: putting the find numbers back into order after a few rounds of insertions and deletions, and swapping one part for another everywhere it is used.</p>
+<p>Both are single requests rather than a loop of edits, and in both cases that is the feature rather than an optimisation — the reasons are below.</p>
+<h2 id="renumbering-the-find-numbers">Renumbering the find numbers</h2>
+<p><strong>Renumber in tens</strong> is on the eBOM toolbar, between <strong>Import from CAD</strong> and <strong>Add component</strong>. It reassigns the first-level find numbers as 10, 20, 30 and so on, following the order the table is already showing them in, and it does the whole thing in one request.</p>
+<p>The button is only there while the revision is In Work — the edit gate applies to this exactly as it does to a single line — and only when there is more than one first-level line, because below that there is nothing to resequence.</p>
+<p>Tens rather than ones for the same reason new lines are issued in tens: it leaves room. After renumbering, a line that belongs between 20 and 30 can be given 25 without touching anything else. Renumbering is the thing to do when you have run out of that room, or when the numbers no longer match the balloons on the drawing.</p>
+<p>A line already sitting on its target number is left out of the request altogether. An update that changes nothing is still an audit entry saying somebody edited the line, and a trail full of those makes the real edits harder to find later. When every line is already in place nothing is sent at all and the page says <code>The find numbers are already 10, 20, 30…</code>.</p>
+<h3>Why this is one request and not twenty</h3>
+<p>Done a line at a time, a resequence collides with itself. A find number is unique within a parent revision, so the instant you set line A to 20 while line B still holds 20, the save is refused — and the two lines you most often want to swap are exactly the case that hits it. The fix by hand is a detour: move B to a number nobody is using, move A to 20, then move B to 30. Three edits, and a temporary value you have to remember to clear up, to exchange two lines.</p>
+<p>A batch has neither problem, and both halves of that are deliberate. Every rule is checked against the BOM the batch <em>would produce</em> rather than the one currently stored, so freeing a number and filling it in the same breath is legal where one-at-a-time editing refused it. And the lines whose numbers change are first written to a parking range above everything in play, then written to their real values, so no moment in the middle ever has two lines holding one number. Removing that detour is the whole reason the button exists instead of a hint telling you to work around it.</p>
+<aside class="callout warn">It is all or nothing. One refused line fails the whole request and nothing at all is written, because a half-applied resequence is a structure nobody designed and you cannot tell which half landed without diffing the BOM against what you meant. Refusals name the operation that caused them, so the message reads like <code>operations[3]: find number 30 would be used twice on this BOM once the whole batch is applied</code> .</aside>
+<aside class="callout note">There is no need to clear the <code>As of</code> date first. <strong>Renumber in tens</strong> always covers the whole first level of the revision, even when the filter is hiding part of it — renumbering only the visible lines would ask for a number a hidden line already holds, which is what the refusal above describes. With a filter on, the confirmation says so: it reports the count as every line of the revision, including the ones the <code>As of</code> filter is hiding.</aside>
+<aside class="callout note">A batch is capped at 500 operations. A first level longer than that answers <code>operations has 640 entries, more than the 500 this endpoint accepts. Split it, or use the spreadsheet import for a whole-BOM load.</code>  — which is the honest answer, since a BOM of that size is a load rather than an edit. That import is not on this toolbar: it is on <a href="https://saas.turboplm.com/erp" rel="noopener">ERP Exchange</a>, in the <code>Import</code> card with <strong>BOM lines</strong> selected.</aside>
+<p>Only the first level moves, and only the find numbers. Deeper rows in the tree belong to the child revisions and are renumbered by opening the child part; quantities, units, reference designators, notes and effectivity are left exactly as they were.</p>
+<h2 id="replacing-a-part-across-boms">Replacing a part across BOMs</h2>
+<p><strong>Replace across BOMs</strong> is on the revision row above the tabs, with the other revision actions, rather than on any one revision&amp;rsquo;s eBOM tab. That placement is the point: the action rewrites <em>other</em> assemblies&amp;rsquo; BOMs, not this part&amp;rsquo;s own structure. A <strong>VIEWER</strong> does not see it.</p>
+<p>This is the action the obsolescence report implies. When a component is going end-of-life and you have settled on what replaces it, <strong>Where Used</strong> names the assemblies that carry it; this makes the swap without opening each of them by hand.</p>
+<aside class="callout warn"><strong>Most usages normally cannot be changed, and that is not a fault.</strong> A BOM may only be edited while its revision is In Work, and a released BOM is the record of what was released — editing it would rewrite what shipped. So on a part that has been in production for a while, &amp;ldquo;three of these forty can be changed&amp;rdquo; is the normal answer, and the other thirty-seven are listed with a reason each rather than left out. The screen is built this way because the alternative is worse than useless: quietly changing the three and reporting success would leave you believing the part was gone from your product.</aside>
+<ol><li><strong>Press Replace across BOMs</strong> The dialog is titled &quot;Replace \&lt;part number\&gt; across BOMs&quot; and opens with nothing selected.</li><li><strong>Choose the replacement</strong> The box reads &quot;Replace with… (search by part number or name)&quot; and searches as you type. The part you are standing on is not in the list — a part cannot replace itself.</li><li><strong>Read the preview</strong> It runs as soon as you choose, and writes nothing. Four counts appear, then up to two tables: what would change, and what cannot. A note above them says so in words: &quot;Nothing has been changed yet — this is a preview of what the swap would do.&quot;</li><li><strong>Press the Replace button</strong> It names the number it is about to change — &quot;Replace 3 usages&quot; — and stays disabled while that number is zero. Close leaves without writing anything. Nothing is written until you press it.</li></ol>
+<p>The preview being the default is not caution for its own sake. A structural edit across assemblies other people own is not something to do because a request arrived without a flag, so the safe reading of the instruction is always the preview.</p>
+<h3>The four counts</h3>
+<ul><li><code>Usages in total</code> — every BOM line anywhere in the workspace that carries this part, at any lifecycle state.</li><li><code>Would change</code> — the lines the swap can actually write. After you apply it, the same figure is relabelled <code>Changed</code>.</li><li><code>Cannot change</code> — the lines left exactly as they are, each with its own reason.</li><li><code>Restricted</code> — usages in assemblies you are not allowed to read.</li></ul>
+<p>All four sit in one row at the same size, and the table of blocked usages is never collapsed behind a &amp;ldquo;show more&amp;rdquo;. The count that cannot be changed is not a footnote to the count that can — on an established part it is usually the larger of the two, and it is the number that tells you how much work is left.</p>
+<h3>Why a usage cannot be changed</h3>
+<p>Each blocked row carries its own verdict in the <code>Why not</code> column, with a sentence under it. The whole operation is never failed on the first obstacle, because a swap across forty assemblies will always hit one somewhere, and failing everything at that point would make the feature useless exactly when it matters.</p>
+<ul><li><code>Revision is not In Work</code> — by far the commonest, and the one the whole screen is shaped around: <code>Revision B is RELEASED and cannot be modified. A released BOM records what was released — revise the part and make the change on the new revision.</code> The remedy is to revise that parent and make the change on the new revision, usually under a change order.</li><li><code>No write access</code> — <code>You do not have write access to this assembly, so this usage was left as it is.</code> Somebody who can write that assembly has to make the same swap.</li><li><code>Replacement already on this BOM</code> — the parent already carries the replacement, and a part may appear only once per revision. See below.</li><li><code>Would create a cycle</code> — the parent is reachable from the replacement, so the swap would make the structure contain itself. The message names both parts.</li></ul>
+<h3>Two lines are not merged</h3>
+<p>Where the replacement is already on the assembly, the obvious-looking move would be to add the quantities together and delete the old line. The swap refuses instead:</p>
+<p><code>BRK-200 is already on this BOM, and a part may appear only once per revision. Decide whether the two uses should be merged, and by what quantity — this endpoint will not guess.</code></p>
+<p>Whether those are two uses of one part or one use and a spare is a judgement about the design, and it is often recorded nowhere but the reference designators. Summing them would silently change a quantity that somebody chose. Open that assembly and decide.</p>
+<h3>Restricted assemblies are counted, never dropped</h3>
+<p>Where you cannot read the parent, the row still appears — as a plain <code>Restricted</code> tag instead of a link to the part — and it is still counted:</p>
+<p><code>2 usages are in an assembly you may not read, shown as &amp;ldquo;Restricted&amp;rdquo;. They are counted here and were not changed — somebody with access to them has to make the same swap.</code></p>
+<p>Dropping those rows would be the more comfortable screen and the wrong one. A total that silently omitted them would tell you the part had been dealt with everywhere while two assemblies still carried it, and nothing on the page would ever say otherwise.</p>
+<h3>What the swap changes, and what it leaves alone</h3>
+<p>Only the child part on the line changes. The find number, quantity, unit of measure, reference designators and effectivity are all untouched, because they record the <em>position</em> in the assembly rather than which part sits in it — position 40 is still position 40 when a different connector goes into it.</p>
+<p>There is one exception, and it is reported rather than left for you to find. Where a line pinned a specific revision of the part being replaced, the pin cannot carry across — it names a revision of a part that is no longer on the line — so it is cleared and the number of lines affected is stated:</p>
+<p><code>2 lines pinned a specific revision of CON-118. A pin names a revision of the part being replaced and cannot carry across, so it was cleared and those lines now resolve to the released revision of CON-119.</code></p>
+<aside class="callout warn">If the facts change while the swap runs — somebody releases one of those revisions, or makes the same swap from another window — fewer lines match than were planned, and you get the numbers rather than a success message: <code>28 of 30 usages were replaced — the rest changed while this ran (a release, or the same swap from elsewhere). Re-run the preview to see the current state.</code>  Choose the replacement again to re-run the preview and see where things actually stand.</aside>
+<aside class="callout note">The swap is a BOM edit and nothing more. It does not mark the old part obsolete, revise anything, raise a change order or submit anything for review. Retiring the old part and revising the released assemblies that still carry it are separate jobs, and the blocked table is the list of assemblies they apply to.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/building-the-ebom.html">Building the eBOM</a></li><li><a href="../sourcing/component-obsolescence.html">Component obsolescence</a></li><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

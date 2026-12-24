@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Signing in and your account · TurboPLM documentation</title>
+<meta name="description" content="The two ways an account comes into existence, how to sign in, and what can be done when the password is gone." />
+<link rel="canonical" href="https://turboplm.com/docs/getting-started/signing-in-and-your-account.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Signing in and your account · TurboPLM documentation" />
+<meta property="og:description" content="The two ways an account comes into existence, how to sign in, and what can be done when the password is gone." />
+<meta property="og:url" content="https://turboplm.com/docs/getting-started/signing-in-and-your-account.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html" class="on">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Getting started</div><h1>Signing in and your account</h1><p class="lede">The two ways an account comes into existence, how to sign in, and what can be done when the password is gone.</p><p>A TurboPLM deployment is a single installation with a single list of accounts. There are no organisations or workspaces inside it: everyone who signs in is looking at the same parts, and what differs between people is their role.</p>
+<p>There are two ways an account comes into existence. Either you register yourself on the registration form, which gives you whatever role the deployment grants to self-registration, or whoever runs the deployment creates it from the command line with the <code>create-admin</code> script. An address can hold one account, so there is no account switcher.</p>
+<aside class="callout note">An administrator cannot create an account for you. <code>Admin &amp;rsaquo; Users</code> lists everyone and changes roles; it has no button that makes a new user, and there are no emailed invitations. Someone who needs an account either registers, or has one made for them with the script — <code>node dist/create-admin.js &amp;lt;email&amp;gt; &amp;lt;password&amp;gt; [&amp;quot;Full Name&amp;quot;]</code>, run on the server, which refuses a password shorter than 12 characters.</aside>
+<h2 id="registering-an-account">Registering an account</h2>
+<p>The sign-in page ends with &amp;ldquo;No account? Create one&amp;rdquo;, and that link opens the registration form. It asks for <code>Name</code>, <code>Email</code>, <code>Password</code> and <code>Confirm password</code>, then <strong>Create account</strong> signs you in.</p>
+<p>The password must be at least 8 characters, the name at least 2, and an address that already has an account is refused with &amp;ldquo;An account with this email already exists&amp;rdquo;.</p>
+<p>Registering does not make you an administrator. The account is created as a read-only <strong>VIEWER</strong>, so a deployment reachable from the internet cannot be edited by strangers who sign themselves up; a deployment that wants visitors to be able to change data is started with <code>REGISTRATION_ROLE=ENGINEER</code> and registers them as <strong>ENGINEER</strong> instead. <strong>ADMIN</strong> is not reachable by registering under any setting: an existing administrator raises the role afterwards under <code>Admin &amp;rsaquo; Users</code>, and the first administrator of all comes from the <code>create-admin</code> script or the demo seed.</p>
+<aside class="callout note">Self-registration can be switched off on a deployment. Where it is, the <strong>Create account</strong> button answers &amp;ldquo;Self-registration is disabled — ask an administrator for an account&amp;rdquo;.</aside>
+<h2 id="signing-in">Signing in</h2>
+<p>Enter <code>Email</code> and <code>Password</code> and press <strong>Sign in</strong>. A wrong address and a wrong password give the same &amp;ldquo;Invalid email or password&amp;rdquo;, so there is no reading anything into which half was wrong.</p>
+<h3>Continue with Google</h3>
+<p><strong>Continue with Google</strong> appears on the sign-in and registration pages only where the deployment has Google credentials configured. If you do not see the button, this deployment has not set it up.</p>
+<p>A first-time Google sign-in is matched to an existing account by address: if one is already there, the Google identity is attached to it and your password goes on working, and if there is none, an account is created with the same role self-registration grants. The address has to be verified at Google — an unverified one is sent back to the sign-in page rather than allowed to claim the matching account.</p>
+<aside class="callout note">Switching self-registration off does not close the Google path: it refuses the registration form only. A deployment that is to issue no new accounts at all has to leave Google sign-in unconfigured as well.</aside>
+<h2 id="forgotten-password">Forgotten password</h2>
+<p>There is no password reset, and no way to change your own password from inside the app. The sign-in page has no <strong>Forgot your password?</strong> link because there is nothing behind it.</p>
+<aside class="callout warn">Getting back in needs whoever runs the deployment: either the password hash is reset directly in the database, or the <code>create-admin</code> script is re-run for the same address, which sets a new password — and also makes that account an <strong>ADMIN</strong>, whatever role it held before.</aside>
+<h2 id="the-avatar-menu">The avatar menu</h2>
+<p>Your name and picture sit at the right-hand end of the header. Clicking them opens two items:</p>
+<ul><li><code>Your profile</code> — your own name, address, role and sign-in method, read-only, and your AI provider key. Every account can open it, not only administrators.</li><li><code>Sign out</code> — ends the session and returns you to the sign-in page.</li></ul>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../getting-started/finding-your-way-around.html">Finding your way around</a></li><li><a href="../getting-started/using-help.html">Using this help</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

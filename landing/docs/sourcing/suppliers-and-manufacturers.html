@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Suppliers and manufacturers: two different lists · TurboPLM documentation</title>
+<meta name="description" content="Who you buy from is kept apart from who makes the part, and each lives on its own screen." />
+<link rel="canonical" href="https://turboplm.com/docs/sourcing/suppliers-and-manufacturers.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Suppliers and manufacturers: two different lists · TurboPLM documentation" />
+<meta property="og:description" content="Who you buy from is kept apart from who makes the part, and each lives on its own screen." />
+<meta property="og:url" content="https://turboplm.com/docs/sourcing/suppliers-and-manufacturers.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html" class="on">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Sourcing</div><h1>Suppliers and manufacturers: two different lists</h1><p class="lede">Who you buy from is kept apart from who makes the part, and each lives on its own screen.</p><p class="approutes">In the app: <code>/suppliers</code>, <code>/parts/:id</code></p><p>TurboPLM keeps two lists that are easy to confuse, because in conversation both get called &quot;the vendor&quot;.</p>
+<ul><li><strong>Supplier</strong> — a company you buy from and that quotes you. It has a code, a contact and a running count of the quotes it has given. Suppliers live on <a href="https://saas.turboplm.com/suppliers" rel="noopener">the Suppliers page</a> and are what a request for quote is sent to.</li><li><strong>Manufacturer</strong> — the company whose part number you are specifying. It has no contact details and no quotes. Manufacturers are recorded against a part, on the part's Sourcing tab.</li></ul>
+<p>The same company can appear in both lists — a distributor who quotes you, and a manufacturer whose part number you have approved — and that is normal. They are separate records because they answer separate questions: who will sell it to me, and what am I allowed to buy.</p>
+<h2 id="the-supplier-list">The supplier list</h2>
+<p><code>Sourcing &amp;rsaquo; Suppliers</code> is one flat table: <code>Code</code>, <code>Supplier</code>, <code>Contact</code>, <code>Email</code>, the number of quotes they have given, and a status of Active or Inactive. There is no paging and no search — the list is meant to stay short enough to read.</p>
+<p><strong>Add supplier</strong> asks for a code and a name; contact, contact email and notes are optional. The code is 2 to 20 letters, digits or hyphens, is stored in upper case, and <strong>cannot be changed afterwards</strong> — it is what identifies the supplier on quotes, so the field is disabled once the supplier exists. A code already in use is refused with <em>Supplier code ACME-MFG already exists</em>.</p>
+<p>The pencil icon reopens the supplier for editing, and only then does an <code>Active</code> switch appear. Turning it off is how a supplier leaves the picture: an inactive supplier still shows on every quote it has already given, but is no longer offered when you record a quote or invite someone to a request for quote.</p>
+<aside class="callout note">There is no way to delete a supplier, deliberately. A supplier that has quoted is part of the commercial record of a decision, and deleting it would leave quotes and awards pointing at nothing. Deactivate instead.</aside>
+<p>Everything on this page is read-only for a <strong>VIEWER</strong>: the buttons are not rendered, and the server refuses the write as well.</p>
+<h2 id="manufacturers-and-the-approved-manufacturer-list">Manufacturers and the approved manufacturer list</h2>
+<p>Open a part and choose the <code>Sourcing</code> tab. What you see there is that part's <strong>approved manufacturer list</strong> — the manufacturer part numbers that are acceptable for this part  — commonly shortened to AML — plus the part's unit cost, which you can edit in place from the same tab.</p>
+<p><strong>Add manufacturer part</strong> records one entry:</p>
+<ul><li><code>Manufacturer</code> — type to search the existing manufacturers. If the company is not there yet, type the name into the box at the foot of the dropdown and use <strong>New manufacturer</strong>. Manufacturer names are unique across the workspace, so a name that already exists is refused rather than duplicated.</li><li><code>Manufacturer part number</code> — the manufacturer's own number, at most 80 characters. Required.</li><li><code>Status</code> — Preferred, Approved, Alternate or Obsolete. New entries default to Approved.</li><li><code>Description</code> — optional, for the detail that distinguishes one entry from another (packaging, tolerance grade, finish).</li></ul>
+<p>The list is sorted with Preferred first, then Approved, Alternate and Obsolete, and alphabetically by part number inside each group. That ordering is the point of the status field: whoever is buying reads down the list and stops at the first line they can get.</p>
+<p>The same manufacturer part number cannot be recorded twice against one part. A repeat is refused with <em>This manufacturer part is already listed for the part</em>. The same manufacturer appearing twice with two <em>different</em> part numbers is fine, and is how a second source is usually recorded.</p>
+<p>Changing an entry lets you edit the part number, status and description, but not the manufacturer — to move a part number to a different company, remove the entry and add it again. Removing an entry asks for confirmation and takes it off the list; it does not touch the manufacturer record itself, which stays available to every other part.</p>
+<h2 id="giving-a-supplier-access-to-their-own-quotes">Giving a supplier access to their own quotes</h2>
+<p>A supplier can enter their own prices instead of emailing them to you, without getting anywhere near the PLM. That is what a <strong>portal account</strong> is for.</p>
+<ol><li><strong>Open the supplier row on the Suppliers page</strong> The people icon at the end of the row opens the Portal accounts dialog for that supplier.</li><li><strong>Enter a contact name and email, then choose Invite</strong> One account per named person, not one per company — the email address must be unique across all portal accounts, and a repeat is refused with &quot;…already has a portal account&quot;.</li><li><strong>Copy the invitation link and send it to your contact</strong> The link appears in a green panel with a Copy button. It is single-use and valid for fourteen days.</li><li><strong>They set a password and sign in</strong> The link opens Set your password on the supplier portal. Passwords must be at least 12 characters. After that they sign in at the portal, not at the PLM.</li></ol>
+<aside class="callout warn">The invitation link is shown exactly once. Close the dialog and it is gone — no later screen and no API response will show it again. If you lose it, use <strong>Reissue</strong>  on that row, which issues a fresh link and <strong>invalidates the previous one</strong>. Reissue also clears any password already set, so it doubles as the way back in for a supplier who is locked out — but it does log them out of the account until they accept again.</aside>
+<p>The status column reads Invited (with the expiry date in its tooltip) until the invitation is accepted, then Active, and Disabled once the Enabled switch is turned off. As with suppliers themselves, deactivate rather than delete: a person who has submitted a quote is part of the record of that quote.</p>
+<h3>What that account can and cannot see</h3>
+<p>This is the part worth being sure about before you invite anyone. A portal account is not a limited PLM login — it is a different kind of account altogether, and the separation is enforced in the server's middleware rather than screen by screen.</p>
+<ul><li>They sign in on a separate Supplier Portal page with a separate session. A portal session cannot reach any PLM screen or endpoint, and a PLM session — including an administrator’s — cannot reach the portal. The two can be open in the same browser at once without interfering.</li><li>They see only the requests for quote they were invited to, and only once those have been sent. A draft request is invisible to them even after the invitation exists, so you can line the invitations up before you are ready to send.</li><li>A request they were not invited to reports &quot;Request for quote not found&quot; rather than refusing them — the portal does not confirm that it exists.</li><li>On a request they can see, they see the lines, the quantities and their own prices. Competitors’ prices, how many quotes have come in, and which quote is lowest are all withheld.</li><li>They are never told who won. A line awarded to someone else shows as awarded with no supplier named; a line awarded to them says so.</li></ul>
+<p>A supplier submits or updates their price while the request is Sent. Re-submitting replaces their previous price rather than adding a second one, and they can withdraw their own quote up until the request stops accepting changes or the line is awarded.</p>
+<aside class="callout note">An invitation and a portal account are two different things. Inviting a supplier to a request for quote does not create a login, and the Suppliers invited card on the request shows a <strong>No portal account</strong> tag when nobody at that company can actually sign in. Add the account here first, then invite.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a></li><li><a href="../product/working-with-parts.html">Working with parts</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

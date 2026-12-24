@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>API keys, webhooks and email delivery · TurboPLM documentation</title>
+<meta name="description" content="Connecting TurboPLM to the systems around it, and making sure the notifications it raises actually reach an inbox." />
+<link rel="canonical" href="https://turboplm.com/docs/admin/api-keys-webhooks-and-email.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="API keys, webhooks and email delivery · TurboPLM documentation" />
+<meta property="og:description" content="Connecting TurboPLM to the systems around it, and making sure the notifications it raises actually reach an inbox." />
+<meta property="og:url" content="https://turboplm.com/docs/admin/api-keys-webhooks-and-email.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html" class="on">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Administration</div><h1>API keys, webhooks and email delivery</h1><p class="lede">Connecting TurboPLM to the systems around it, and making sure the notifications it raises actually reach an inbox.</p><p class="approutes">In the app: <code>/admin/integration</code>, <code>/admin/email</code></p><p>Two screens, both <strong>ADMIN</strong> only. <a href="https://saas.turboplm.com/admin/integration" rel="noopener">Admin &amp;rsaquo; Integration</a> is where other systems get permission to talk to TurboPLM (API keys) and where TurboPLM is told to talk to them (webhooks). <a href="https://saas.turboplm.com/admin/email" rel="noopener">Admin &amp;rsaquo; Email</a> is where you check that the notifications the tool raises can reach an inbox.</p>
+<h2 id="api-keys">API keys</h2>
+<p>An unattended job cannot sign in, so it carries an <strong>API key</strong> — a credential a script or another system uses instead of a password. The <code>API keys</code> card at the top of <code>Admin &amp;rsaquo; Integration</code> lists the ones this deployment has.</p>
+<ol><li><strong>Click New API key</strong> Give it a Name that says which system it is for — &quot;ERP nightly sync&quot;, &quot;MES label printer&quot;. You will be reading that name in a year deciding whether it is safe to revoke.</li><li><strong>Choose the Scope</strong> Read only, or Read &amp; write. Pick read only unless the integration has to change data — a leaked read key cannot rewrite a BOM.</li><li><strong>Copy the key out of the dialog</strong> The confirmation reads &quot;Copy this API key now — it is shown only once&quot;. Paste it straight into the other system’s secret store, then click &quot;I have copied it&quot;.</li><li><strong>Send it as the X-API-Key header</strong> Every request the integration makes carries the full key in that header. No cookie, no sign-in.</li></ol>
+<aside class="callout warn">The full key is shown once, in that dialog, and is never retrievable again — the server keeps only a hash of it and the short prefix you see in the table. Close the dialog without copying and the only remedy is to revoke that key and mint another.</aside>
+<h3>What a key is allowed to do</h3>
+<p>A key acts as the person who created it, with its power capped by its scope: a read key behaves like a <strong>VIEWER</strong>, a write key like an <strong>ENGINEER</strong>. A key never grants <strong>ADMIN</strong> rights, so an administrator&amp;apos;s key is a strictly weaker credential than the administrator — it cannot manage users, attributes, workflows, or this screen.</p>
+<aside class="callout note">Item-level access follows the creator too. If the person who minted the key has no grant on a restricted part, the key cannot read that part either — it returns the same &amp;ldquo;not found&amp;rdquo; they would get. That is worth knowing when an export through the API comes back shorter than the same export on screen.</aside>
+<h3>Revoking</h3>
+<p><strong>Revoke</strong> is the only way to retire a key, and it is one-way. The confirmation is blunt about the consequence — <em>Any integration still using this key stops working immediately</em> — and the row stays in the table afterwards, marked <code>Revoked</code>, with its <code>Last used</code> stamp intact. There is deliberately no delete: the record of what existed, who created it and when it was last used outlives the credential. Revoking an already revoked key answers <em>API key is already revoked</em>.</p>
+<p>The <code>Last used</code> column is how you find keys nobody needs any more. A key that has never been used, months after it was minted, is either a failed integration or a secret sitting somewhere it should not be.</p>
+<h2 id="webhooks">Webhooks</h2>
+<p>A webhook is the other direction: TurboPLM POSTs a small JSON body to a URL of yours when something happens, so an MES or an ERP hears about a release without polling for it.</p>
+<ol><li><strong>Click New webhook</strong> Name it for the listener — &quot;MES release listener&quot;.</li><li><strong>Give the Endpoint URL</strong> An http or https address that accepts a POST. The signature proves who sent the body; it does not hide it, so use https for anything crossing a network you do not own.</li><li><strong>Pick the Events</strong> A multi-select of the supported events, listed below. At least one is required, and an unrecognised name is refused.</li><li><strong>Copy the signing secret</strong> &quot;Copy this signing secret now — it is shown only once&quot;, exactly like an API key. It cannot be retrieved later and it is not rotated by editing the webhook.</li></ol>
+<h3>The events you can subscribe to</h3>
+<ul><li><code>revision.released</code> and <code>part.released</code> — both fire whenever a revision reaches Released, whether that was a direct approval on the part or the release of a change order.</li><li><code>revision.recalled</code> — a release has been withdrawn and the revision is back In Work. Subscribe to this wherever you subscribe to the release: anything that acted on <code>revision.released</code> has that revision marked live in a system TurboPLM cannot reach, and this is the only event that says it is not. There is deliberately no <code>part.recalled</code> to go with it — an earlier revision of the part may still be released and in force, so the part itself has not necessarily stopped being the thing to build.</li><li><code>ecn.submitted</code>, <code>ecn.approved</code>, <code>ecn.released</code> — the change order&amp;apos;s transitions.</li><li><code>ecr.raised</code> — a change request has been raised, including one raised from a drawing markup.</li><li><code>document.created</code> — a document was added to the vault.</li></ul>
+<p>That list is the whole set. There is no event for a BOM edit, a quality record, an RFQ or a build unit; if you need those, poll for them with a read API key.</p>
+<h3>Verifying a delivery</h3>
+<p>Each POST carries three headers:</p>
+<ul><li><code>X-TurboPLM-Event</code> — the event name, also repeated in the body.</li><li><code>X-TurboPLM-Signature</code> — <code>sha256=</code> followed by an HMAC-SHA256 of the raw request body, keyed with the signing secret. Compute it over the bytes you received, before any JSON parsing, or it will not match.</li><li><code>X-TurboPLM-Delivery</code> — an id for this delivery. A retry re-sends the same id, so a listener can use it to recognise a repeat and not act on the same release twice.</li></ul>
+<p>Deliveries are queued in the same transaction as the change that caused them and sent afterwards by a background pass, roughly every twenty seconds. A webhook endpoint that is down cannot delay or fail a release — it only makes the delivery late.</p>
+<h3>Testing, pausing and reading the log</h3>
+<ul><li><strong>Test</strong> queues one sample <code>part.released</code> delivery to that webhook alone, regardless of what it subscribes to, with a body marked as a sample. You get <em>Test event queued</em> immediately — the result appears in the deliveries table once the next pass has run, so reload after a few seconds.</li><li>The <code>Active</code> switch pauses a webhook without deleting it. Nothing is queued while it is off, so a pause is not a backlog you will receive later — it is events you will not receive at all.</li><li>Expanding a row shows the <strong>five most recent</strong> deliveries with <code>Status</code> (Pending, Delivered or Failed), <code>Attempts</code>, <code>Response</code>, when it was queued, when it was delivered, and the <code>Error</code>. Five is the whole history you can see here; there is no fuller log, so a listener that needs an audit trail should keep its own.</li><li><strong>Delete</strong> removes the webhook and its delivery history together, as the confirmation says. Pause it instead if you might want the history.</li></ul>
+<h3>When a delivery does not arrive</h3>
+<ul><li><em>That host is not allowed as a webhook target</em> (400) — the address points at a link-local address or at a cloud metadata service. Those are always refused, and the check runs when you save the webhook.</li><li><em>Private and loopback webhook targets are disabled (WEBHOOK_BLOCK_PRIVATE_HOSTS)</em> (400) — loopback and private-network addresses are accepted by default, because an on-prem ERP or MES legitimately lives on one. They are refused only where the operator has set <code>WEBHOOK_BLOCK_PRIVATE_HOSTS=true</code> in the environment, which is worth doing on an internet-facing deployment.</li><li>A redirect is followed, but a 301, 302 or 303 is re-issued as a GET with no body, so the listener never receives the payload. Point the webhook at the address your endpoint actually serves.</li><li>A non-2xx response or a network error is retried, up to five attempts in total, then the delivery is marked Failed and left alone. The <code>Attempts</code> column tells you where a Pending delivery is in that count.</li><li><em>Unknown webhook event: …</em> (400) — an event name that is not on the supported list. Pick from the selector rather than typing.</li></ul>
+<h2 id="email-delivery">Email delivery</h2>
+<p>TurboPLM raises a notification whenever something needs your attention — a review assigned to you, a change order released. Those always appear under the bell in the header. Email is delivery <em>on top of</em> that, for the people who will not be looking at the bell.</p>
+<p><code>Admin &amp;rsaquo; Email</code> shows one card, <code>SMTP status</code>: <code>Status</code> reads Configured or Not configured, and <code>Host</code> and <code>From</code> show the relay and the sending mailbox. Those come from <code>SMTP_HOST</code>, <code>SMTP_USER</code> and <code>SMTP_PASS</code> in the <code>.env</code> file at the project root; when the card reads Not configured it prints the block to paste there, and the <code>docker compose up -d api</code> that applies it. Configured means those three values are set, not proven: only the test below shows a message actually arriving.</p>
+<aside class="callout note">What the status is <em>for</em> is knowing whether the notifications the tool raises also reach an inbox. If it reads Not configured, notifications are still raised and still appear under the bell — nothing is lost — but nobody is emailed.</aside>
+<h3>Proving it works</h3>
+<p><strong>Send test email</strong> sends one message to your own address — the one you signed in with, not an address you can type. Success reports the address it went to. Two failures are worth recognising:</p>
+<ul><li><em>SMTP is not configured — set SMTP_HOST/SMTP_USER/SMTP_PASS in .env</em> (409) — the status card already said Not configured. Nothing has been sent; the bell still works.</li><li><em>SMTP send failed: …</em> (502) — the relay is configured but refused the send. The trailing detail is the relay&amp;apos;s own words, shown in a red alert on the card; it is your relay, so that is the message to act on.</li></ul>
+<aside class="callout warn">Only notifications raised in the last hour are ever emailed. Email coming back does not release a backlog of everything that happened while it was off — that is deliberate, so configuring email late does not send hundreds of stale messages — but it does mean that an outage of more than an hour costs those emails permanently. The notifications themselves are still in the bell.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a></li><li><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

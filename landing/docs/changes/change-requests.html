@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Change requests · TurboPLM documentation</title>
+<meta name="description" content="Raise the problem before anyone commits to a solution, and see what happens to the record when the request is accepted or rejected." />
+<link rel="canonical" href="https://turboplm.com/docs/changes/change-requests.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Change requests · TurboPLM documentation" />
+<meta property="og:description" content="Raise the problem before anyone commits to a solution, and see what happens to the record when the request is accepted or rejected." />
+<meta property="og:url" content="https://turboplm.com/docs/changes/change-requests.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html" class="on">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Changes</div><h1>Change requests</h1><p class="lede">Raise the problem before anyone commits to a solution, and see what happens to the record when the request is accepted or rejected.</p><p class="approutes">In the app: <code>/ecrs</code>, <code>/ecrs/:id</code></p><p>A change request is the place to write down that something is wrong before anyone has decided what to do about it. It changes nothing on its own: no revision moves, no part is touched. It is a numbered record — <strong>ECR-10001</strong> upwards, allocated when you create it — that someone else can accept or reject, with the reason kept on the record either way.</p>
+<p>Requests live under <code>Changes &amp;rsaquo; Change Requests</code>. The work of actually changing a design happens on a change order, which is a separate record with its own lifecycle.</p>
+<h2 id="raising-a-request">Raising a request</h2>
+<ol><li><strong>Open <code>Changes &amp;rsaquo; Change Requests</code> and click New request</strong> The button is not shown to a <strong>VIEWER</strong>; read-only accounts can open and read requests but not raise them.</li><li><strong>Fill in <code>Title</code></strong> Required, at most 200 characters. This becomes the title of the change order if the request is accepted, so write it as the thing that needs to change rather than as a complaint.</li><li><strong>Describe the problem in <code>Description</code></strong> Optional, but it is carried across as the reason for change on any change order created from this request — the one field a reviewer reads before deciding.</li><li><strong>Set <code>Priority</code></strong> Low, Medium, High or Critical. Medium if you leave it alone. The priority is copied onto the change order.</li><li><strong>Pick <code>Related part (optional)</code></strong> Search by part number or name. Naming the part is what lets the accept step build the change order for you, with that part already listed as affected.</li></ol>
+<p>Raising a request notifies every <strong>ADMIN</strong> account other than your own. Your own open requests are listed on <a href="https://saas.turboplm.com/my-work" rel="noopener">My Work</a> under &quot;My open change requests&quot;.</p>
+<h2 id="editing-and-when-it-stops">Editing, and when it stops</h2>
+<p>The <strong>Edit</strong> button on a request appears only while its status is Open. Once a request has been accepted or rejected the server refuses the edit with the message &quot;ECR ECR-10001 is ACCEPTED and cannot be modified&quot;. That is deliberate: the request is the evidence for a decision that has already been taken, so it is frozen at the point of decision. If the request was wrong, raise a new one.</p>
+<h2 id="accepting-a-request">Accepting a request</h2>
+<p>Two buttons accept, and they differ only in which change order the request ends up pointing at.</p>
+<ul><li><strong>Accept &amp;amp; create ECN</strong> — a new change order is created in Draft, titled from the request, carrying the request's description as its reason for change and its priority. If the request named a part, that part is added as the first affected item, with its latest released revision recorded as the &quot;from&quot; revision. A dialog then offers <strong>Open ECN</strong> so you can carry straight on.</li><li><strong>Accept — link existing ECN</strong> — search an existing change order by number or title and attach the request to it. Use this when the work is already in flight.</li></ul>
+<p>Either way the request moves to Accepted, its resolution is filled in as &quot;Accepted — see ECN-10007&quot;, the person who accepted it and the time are recorded, and whoever raised the request is notified. A green banner on the request links through to the change order.</p>
+<aside class="callout warn">A part can be on only one active change order at a time. If the request's part is already on another Draft, In Review or Approved change order, <strong>Accept &amp;amp; create ECN</strong> is refused with &quot;Part P-10004 is already on active ECN ECN-10007 — accept this ECR by linking that ECN instead&quot;. Do exactly that: use <strong>Accept — link existing ECN</strong> and pick ECN-10007, so both problems are solved by one change rather than two competing ones.</aside>
+<h2 id="rejecting-a-request">Rejecting a request</h2>
+<p><strong>Reject</strong> asks for a resolution and will not proceed without one. The text is stored on the request and shown in the <code>Resolution</code> field, so the record says why the work is not being done — six months later, that sentence is the whole value of the record. The person who raised the request is notified.</p>
+<aside class="callout note">If two people act on the same request at once, the second gets a 409 saying the request was changed concurrently. Reload; the first decision stands.</aside>
+<h2 id="requests-that-arrive-from-elsewhere">Requests that arrive from elsewhere</h2>
+<p>Not every request is typed into <strong>New request</strong>. Two other paths in the product end up here:</p>
+<h3>From a design-review markup</h3>
+<p>A markup on a document version has a <strong>Raise ECR</strong> action. It opens a request whose title is summarised from the opening comment and whose description carries the whole comment thread, the markup's anchor and a link back to the document — copied rather than linked, so the request still reads on its own if the markup is later deleted. The related part is filled in only when the document points at exactly one part; otherwise it is left blank for whoever reviews the request. A markup can be escalated once, and a second attempt is refused with &quot;This markup already has an ECR&quot;.</p>
+<h3>From a nonconformance</h3>
+<p>An NCR has <strong>Raise ECN from this NCR</strong>, which skips the request stage entirely and creates a Draft change order directly — titled &quot;NCR NCR-10001: …&quot;, carrying the NCR's description as the reason for change, its severity mapped to a priority (Critical to Critical, Major to High, Minor to Medium), and the affected part already added as an item. The NCR needs its affected part set first, it can raise only one change order, and the same one-active-change-order rule applies to the part.</p>
+<h2 id="when-something-is-refused">When something is refused</h2>
+<ul><li>409 &quot;… is ACCEPTED and cannot be modified&quot; — the request is closed. Raise a new one instead of reopening this.</li><li>409 &quot;Part … is already on active ECN …&quot; — link that change order rather than creating a second one.</li><li>403 &quot;Viewers have read-only access&quot; — the account is a VIEWER. An administrator can change the role under Admin › Users.</li></ul>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li><li><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

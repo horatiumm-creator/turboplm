@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Electronic signatures and controlled release · TurboPLM documentation</title>
+<meta name="description" content="An opt-in signing regime: who signed, what they signed, what it meant and when — and why a signature can turn up struck through." />
+<link rel="canonical" href="https://turboplm.com/docs/concepts/electronic-signatures.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Electronic signatures and controlled release · TurboPLM documentation" />
+<meta property="og:description" content="An opt-in signing regime: who signed, what they signed, what it meant and when — and why a signature can turn up struck through." />
+<meta property="og:url" content="https://turboplm.com/docs/concepts/electronic-signatures.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html" class="on">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Concepts</div><h1>Electronic signatures and controlled release</h1><p class="lede">An opt-in signing regime: who signed, what they signed, what it meant and when — and why a signature can turn up struck through.</p><p class="approutes">In the app: <code>/parts/:id</code>, <code>/ecns/:id</code>, <code>/documents/:id</code>, <code>/admin/signatures</code></p><p>A signature here is not a tick box. It is a record of four things — who signed, what they signed, what their signature meant, and when — shaped after 21 CFR Part 11 and ISO 13485. What makes it worth anything is what happens afterwards: a signature stops being trusted the moment the content it covers changes.</p>
+<aside class="callout warn">The whole feature is opt-in. With no requirement configured for a type, no signing panel appears, no release is refused and nothing about the tool changes. An unregulated shop can ignore this article entirely.</aside>
+<h2 id="the-requirement-matrix">The requirement matrix</h2>
+<p>An <strong>ADMIN</strong> sets requirements up at <code>Admin &amp;rsaquo; Signatures</code>. <strong>Add requirement</strong> asks for four things:</p>
+<ul><li><code>Applies to</code> — <code>Part revision</code> (gates releasing a revision on its own), <code>Change notice</code> (gates approving a change order) or <code>Document</code> (recorded against a document; no release gate).</li><li><code>Meaning</code> — what the signature certifies: <code>Authored</code> that you prepared the content, <code>Reviewed</code> that you reviewed it and found it correct, <code>Approved</code> that you approve it for release, or <code>QA approved</code> that it meets the applicable quality requirements.</li><li><code>Step</code> — the order the steps are displayed in.</li><li><code>Who may sign</code> — either <code>Anyone holding a role</code> ( <code>Any engineer</code> or <code>Any administrator</code>) or <code>A named person</code>.</li></ul>
+<p>A role is matched exactly. An administrator does not satisfy a step that requires an engineer, which is what makes separation of duties hold rather than collapsing at the top of the org chart. A <strong>VIEWER</strong> cannot be a signer at all, by role or by name.</p>
+<aside class="callout note">Use the <code>Active</code> switch to retire a requirement rather than deleting it. An inactive requirement gates nothing but stays in the matrix with its history. Deleting one is allowed too, and the signatures already executed against it are kept either way.</aside>
+<h2 id="signing">Signing</h2>
+<p>Where requirements exist, a <code>Signatures</code> card appears above the tabs on the part page and on the change order page. It lists one row per active requirement: the step, the meaning, who may sign it, who did, the method they used, and either a <code>Signed</code> tag, a <strong>Sign</strong> button or a <code>Pending</code> tag when you do not hold the role that step requires. While anything is outstanding the card is expanded and says &quot;Cannot be released until signed: Approved&quot;; once every step is signed it collapses to a <code>Complete</code> tag.</p>
+<ol><li><strong>Press Sign on the step you are satisfying</strong> The dialog names the thing you are signing and spells out what the meaning certifies.</li><li><strong>Re-authenticate</strong> An account with a password fills in Your password. An account that signs in with Google has no password, so the dialog asks it to Retype your email address instead — its own, exactly, though capitalisation does not matter.</li><li><strong>Add a comment if it needs one</strong> Comment (optional) is the right place for what you checked or any conditions you signed under.</li></ol>
+<p>Re-authentication is not decoration: it is what makes the signature yours rather than whoever last used the machine. Which method was used is stored on the record, so the strength of every signature stays auditable — the panel tags it <code>Password</code> or <code>SSO confirm</code>, and the printed report spells the second one out as <code>SSO confirmation</code>.</p>
+<p>What the server refuses, and what it means:</p>
+<ul><li>&quot;Password is incorrect&quot; or &quot;That is not your email address&quot; — the re-authentication failed. Nothing was recorded.</li><li>&quot;Read-only accounts cannot sign&quot; — a VIEWER account, refused regardless of the matrix.</li><li>&quot;You have already signed this as APPROVED&quot; — one signer, one meaning, once.</li><li>&quot;APPROVED must be signed by ENGINEER&quot; — you do not satisfy the requirement for that meaning. The message names the role, or the person, that does.</li><li>&quot;APPROVED is not a required signature for this REVISION&quot; — no active requirement exists for that meaning, so there is nothing to sign.</li></ul>
+<aside class="callout note">The record keeps the signer's printed name and role as a standalone copy, not a link to their account. Somebody renamed, re-roled or removed a year later does not change what the signature says — which is the whole point of a printed name on a signature record.</aside>
+<h2 id="why-a-signature-gets-voided">Why a signature gets voided</h2>
+<p><strong>Voided</strong> — a signature that was valid when executed and stopped applying when the signed content changed.  Signatures are never deleted and there is no way to edit one. Voiding is the only thing that ever happens to a signature after it is made.</p>
+<p>The check is a fingerprint of the signed content, recomputed every single time the panel is read and compared with the one stored on each signature. Any signature whose fingerprint no longer matches is voided on the spot, with a reason naming what changed — &quot;P-10001 rev B changed after signing&quot;. Recomputing on read rather than on write is deliberate: content changes through paths that never think about signatures, and a stale signature must never be able to satisfy a release gate.</p>
+<p>Voided signatures move to a <code>Voided signatures</code> table under the requirement list, with the signer's name struck through and the reason beside it. They are kept because the fact that somebody signed, and that the content then changed under them, is part of the record.</p>
+<h3>What counts as the signed content</h3>
+<p>The fingerprint covers what a signer is attesting to, and nothing else:</p>
+<ul><li>A revision — the part number, the revision letter, and every eBOM line with its find number, child part number, quantity, unit of measure and reference designators. Editing the BOM voids the signatures on it. Editing the change note, the part description or the process plan does not.</li><li>A change order — its number, title, priority, and every affected item with its part number, from and to revision letters and disposition. Adding or removing an affected item voids the signatures; adding a comment does not.</li><li>A document — the document number, title, category, and the version number, file name and byte size of its latest version. Uploading a new version voids the signatures on it.</li></ul>
+<aside class="callout note">A revision's lifecycle state is deliberately excluded from the fingerprint. Advancing it is the thing the signature authorises, so hashing it would mean every release voided its own authorisation the instant it happened. The same reasoning excludes a change order's effectivity date, which release stamps by itself. A serial-number cut-in is included, because moving it from S/N 0100 to S/N 0001 applies the change to hardware already built.</aside>
+<h2 id="the-release-gates">The release gates</h2>
+<p>Where active requirements exist for a type, the corresponding transition is refused until each of them holds a valid signature:</p>
+<ul><li>Releasing a revision on its own — &quot;Cannot release: signatures outstanding for: APPROVED&quot;.</li><li>Approving a change order — &quot;Cannot approve: signatures outstanding for: APPROVED, QA_APPROVED&quot;.</li></ul>
+<p>A revision that is being released through a change order is gated by the change order's own signatures rather than by its own, so nobody is asked to sign the same content twice. And because signatures are voided when the content changes, a revision signed and then edited will refuse to release again until it is re-signed — that is the gate working, not a fault.</p>
+<h2 id="getting-it-on-paper">Getting it on paper</h2>
+<p><strong>Print notice</strong> on a change order opens a printable report with an <code>Electronic signatures</code> block: meaning, printed name, role, date and time, and method, one row per requirement, with unsigned steps shown as &quot;— not signed —&quot;. Underneath it prints the first part of the content fingerprint, so a paper copy can be tied back to the exact content that was signed.</p>
+<aside class="callout warn">The <code>Document</code> option in the matrix records a requirement but gates nothing, and there is no signing panel on a document page. Do not add one expecting it to hold a document back from being used — for a controlled release, put the requirement on the part revision or the change notice.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li><li><a href="../concepts/parts-and-revisions.html">Parts and revisions</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

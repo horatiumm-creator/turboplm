@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Comparing structures: BOM Compare and Baselines · TurboPLM documentation</title>
+<meta name="description" content="Two ways to answer &quot;what changed&quot;: compare any two live revisions, or freeze a structure now and compare against that snapshot later." />
+<link rel="canonical" href="https://turboplm.com/docs/product/baselines-and-bom-compare.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Comparing structures: BOM Compare and Baselines · TurboPLM documentation" />
+<meta property="og:description" content="Two ways to answer &quot;what changed&quot;: compare any two live revisions, or freeze a structure now and compare against that snapshot later." />
+<meta property="og:url" content="https://turboplm.com/docs/product/baselines-and-bom-compare.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html" class="on">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Product</div><h1>Comparing structures: BOM Compare and Baselines</h1><p class="lede">Two ways to answer &quot;what changed&quot;: compare any two live revisions, or freeze a structure now and compare against that snapshot later.</p><p class="approutes">In the app: <code>/compare</code>, <code>/baselines</code></p><p>Two tools answer &amp;ldquo;what changed?&amp;rdquo;, and which one you want depends on whether the thing you are comparing against still exists as a live revision.</p>
+<ul><li><a href="https://saas.turboplm.com/compare" rel="noopener">BOM Compare</a> — put any two revisions side by side, right now. Nothing is stored.</li><li><a href="https://saas.turboplm.com/baselines" rel="noopener">Baselines</a> — freeze a structure today, exactly as it stands, and compare against that snapshot in six months when every part in it has moved on.</li></ul>
+<h2 id="bom-compare">BOM Compare</h2>
+<ol><li><strong>Pick the left side</strong> Search a part by number or name, then choose one of its revisions. The revision list shows each one with its state, e.g. &quot;Rev B — In Work&quot;.</li><li><strong>Pick the right side</strong> The same again. The two sides need not be the same part — comparing two different products is a normal thing to want.</li><li><strong>Press Compare</strong> The result appears below, and the two revisions go into the address bar, so the link you paste into a ticket reopens exactly this comparison.</li></ol>
+<h3>Reading the result</h3>
+<p>Four tiles across the top count <code>Added</code>, <code>Removed</code>, <code>Changed</code> and <code>Unchanged</code>. They count every level of the structure, not just the top — a quantity changed four levels down is in the <code>Changed</code> tile.</p>
+<p>Below them is the indented tree, expanded, with the left side&amp;rsquo;s find number, quantity and revision beside the right side&amp;rsquo;s, and each row tagged and tinted:</p>
+<ul><li><code>Added</code> — on the right only. Its whole subtree comes with it.</li><li><code>Removed</code> — on the left only, likewise.</li><li><code>Changed</code> — on both sides but not identical. The <code>Changed</code> column at the far right names exactly which fields differ, out of quantity, uom, findNumber, refDesignators, notes and revision. The differing values themselves are shown in bold.</li><li><code>Unchanged</code> — the same on both sides.</li></ul>
+<p>Children are matched by part, not by find number or by position, so renumbering a line does not read as a removal and an addition. Each side expands through the child&amp;rsquo;s resolved revision, so <code>revision</code> appearing in the Changed column means the two sides resolve that child to different revisions — which is often the change you were looking for and did not know about.</p>
+<aside class="callout note">The comparison goes fifteen levels deep, and a part that reappears on its own ancestor branch is tagged <code>cycle</code> and stops expanding, exactly as in the BOM tree.</aside>
+<p>You do not have to arrive here through the pickers. A change order&amp;rsquo;s affected-item rows carry a <strong>Compare</strong> action that opens this view with the from and to revisions already filled in, which is the fastest way to see what a change actually did.</p>
+<h2 id="baselines">Baselines</h2>
+<p><strong>A baseline</strong> — a stored snapshot of one revision&amp;rsquo;s whole resolved structure, including the revision letter of every child as it stood at the moment it was taken. That last part is the point. A revision keeps changing what it resolves to as its children are revised and released; a baseline does not. It keeps saying what it said.</p>
+<p>Take one at the moments you will later want to reason about: a pilot build, a customer shipment, a design freeze, a released configuration.</p>
+<ol><li><strong>Press New baseline</strong> Top right of the baselines page. A VIEWER does not get the button.</li><li><strong>Choose the part and revision</strong> Search by part number or name, then pick the revision to snapshot.</li><li><strong>Name it</strong> Required, up to 120 characters, and worth doing properly — &quot;Pilot build 1&quot; or &quot;Rev B release snapshot&quot; reads better in a year than &quot;baseline 3&quot;. The description is where you say why the snapshot was taken.</li></ol>
+<p>The list shows the name and description, the root part with its revision, how many lines were captured, who took it and when. <strong>View</strong> opens the stored tree: part, revision letter, find number, quantity and unit of measure at every level.</p>
+<h3>Comparing two baselines</h3>
+<p>Tick exactly two rows in the list and press <strong>Compare selected</strong>. The text beside the button tells you how many you have selected and whether it is ready. The result uses the same view as BOM Compare — the same four tiles, the same statuses, the same indented tree — except that the revision column compares the stored revision letters rather than live revisions, because that is what a snapshot holds.</p>
+<h3>Deleting a baseline, and what it protects</h3>
+<p>A baseline can be deleted by the person who created it or by an <strong>ADMIN</strong>. Anyone else is refused with <code>Only the creator or an administrator can delete this baseline</code>.</p>
+<aside class="callout warn">A part that appears in any baseline cannot be deleted — the attempt is refused with <code>Part is referenced by a baseline and cannot be deleted</code>. That is the snapshot doing its job: a baseline whose parts could be deleted out from under it would no longer be a record of anything. If the part genuinely has to go, delete the baselines that hold it first, deliberately.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/building-the-ebom.html">Building the eBOM</a></li><li><a href="../product/working-with-parts.html">Working with parts</a></li><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

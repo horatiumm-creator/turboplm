@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The risk register and FMEA · TurboPLM documentation</title>
+<meta name="description" content="One row per failure mode: what goes wrong, what it does, why, and the three numbers an FMEA scores it with — and why the register ranks by severity rather than by RPN." />
+<link rel="canonical" href="https://turboplm.com/docs/product/risk-register-and-fmea.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="The risk register and FMEA · TurboPLM documentation" />
+<meta property="og:description" content="One row per failure mode: what goes wrong, what it does, why, and the three numbers an FMEA scores it with — and why the register ranks by severity rather than by RPN." />
+<meta property="og:url" content="https://turboplm.com/docs/product/risk-register-and-fmea.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html" class="on">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Product</div><h1>The risk register and FMEA</h1><p class="lede">One row per failure mode: what goes wrong, what it does, why, and the three numbers an FMEA scores it with — and why the register ranks by severity rather than by RPN.</p><p class="approutes">In the app: <code>/risks</code></p><p>An <strong>FMEA</strong> — failure modes and effects analysis: a list of the ways something can go wrong, what each one does, and what is being done about it is a register, not a document. Each row is one failure mode, scored on three judgements, with the work raised against it attached. The register is at <code>Product &amp;rsaquo; Risks (FMEA)</code> and rows are numbered <code>RSK-10001</code> upward from your organisation&amp;rsquo;s own sequence.</p>
+<p>A risk is either a <code>Design</code>, a <code>Process</code> or a <code>Use</code>  risk — the thing itself, how it is made, or how somebody uses it. The distinction matters because the three attract different mitigations: a design risk is usually answered by a requirement or a change order, a process risk by an inspection or a work instruction.</p>
+<h2 id="four-fields-not-one-description">Four fields, not one description</h2>
+<p>Every risk asks for the failure mode, the effect and the cause separately. That is deliberate, and it is the one piece of form design in this product worth explaining.</p>
+<ul><li><code>Failure mode</code> — what goes wrong. &amp;ldquo;The retaining clip fractures.&amp;rdquo;</li><li><code>Effect</code> — what that does. &amp;ldquo;The display assembly falls out of the bezel in service.&amp;rdquo;</li><li><code>Cause</code> — why. &amp;ldquo;Glass-filled nylon is notch-sensitive at the moulding gate.&amp;rdquo; This is the one field that may be left blank: a failure mode whose cause nobody has established yet is a real row, and often the most important one on the register.</li></ul>
+<p>An FMEA that collapses all three into one paragraph cannot be reviewed, because a reviewer&amp;rsquo;s question is always <em>which of the three is the team least sure about</em>. Three fields make that answerable at a glance.</p>
+<h2 id="the-three-numbers-and-why-rpn-is-not-the-answer">The three numbers, and why RPN is not the answer</h2>
+<p>Severity, occurrence and detection are each scored 1&amp;ndash;10. Their product is the <strong>RPN</strong> — risk priority number: severity &amp;times; occurrence &amp;times; detection, and this product computes it on every read and stores it nowhere.</p>
+<aside class="callout warn"><strong>RPN is a lossy summary and the register never ranks by it alone.</strong> A severity of 10, an occurrence of 2 and a detection of 2 give an RPN of 40. So do a severity of 2, an occurrence of 10 and a detection of 2. The first one kills somebody rarely and the second one annoys somebody constantly, and no single number can tell them apart.</aside>
+<p>So the register is ordered by <strong>severity first</strong>, then by RPN, then by occurrence. The order is printed above the table in those words, and each row can show the values the sort actually used — because a reader has to be able to see <em>which</em> input put a row where it is, which is exactly what a single score hides. Severity is the coloured column; RPN sits beside it in plain text.</p>
+<aside class="callout note">Because there is no RPN column in the database, editing any of the three numbers changes the ranking immediately and nothing can drift out of step. A stored RPN would be wrong the moment somebody re-scored an input, and the wrongness would be invisible.</aside>
+<h2 id="mitigations">Mitigations</h2>
+<p>A mitigation is one thing somebody is doing about a risk. It carries a description, a state, and optionally the requirement it raised, the change order that carries it, and the document that evidences it.</p>
+<ol><li><strong>It starts Planned</strong> Which is the only honest starting state — a mitigation exists before the work does.</li><li><strong>Move it to In progress, then Done</strong> Reaching Done stamps who completed it and when. Abandoned is a real outcome too, and it is kept rather than deleted: that somebody tried something and dropped it is part of the record.</li><li><strong>Re-score the risk against it</strong> The residual severity, occurrence and detection are what the risk is worth with this mitigation in place. They are optional, and blank means nobody has re-scored it yet.</li></ol>
+<h3>A mitigation cannot lower severity</h3>
+<aside class="callout warn">Severity is a property of the <em>effect</em> — how bad it is when it happens. No amount of inspection, process control or detection makes a consequence less bad. So a residual severity below the risk&amp;rsquo;s own severity is refused, and so is raising the risk&amp;rsquo;s severity above a residual somebody has already recorded. The message names both numbers: <code>A mitigation may lower occurrence or detection; it may not lower severity</code> .</aside>
+<p>If a change genuinely makes the consequence less bad — a fuse, a guard, a mechanical interlock — then it is a different failure mode with a different effect, and it belongs on a new row. That is not a workaround for the rule; it is what has actually happened.</p>
+<h3>Blank means nobody re-scored it</h3>
+<p>A mitigation with no residual numbers is reported as <code>Not re-scored</code>, and one with some but not all three as <code>Partially re-scored</code>. Neither is ever shown as &amp;ldquo;unchanged&amp;rdquo;, and the risk&amp;rsquo;s own score is never copied into the blanks: that would turn &amp;ldquo;nobody has formed a judgement&amp;rdquo; into &amp;ldquo;the judgement is that nothing changed&amp;rdquo;, which is a conclusion nobody reached.</p>
+<p>The detail panel counts <code>Done, not re-scored</code> separately and calls it out when it is not zero. That is the gap that makes a register read better than it is: work finished, and nobody went back to say what it was worth.</p>
+<h3>The lowest residual, and when it is shown</h3>
+<p>The panel shows the lowest residual reached and names the mitigation that reached it — but only when nothing is outstanding, at least one mitigation is done, and every done mitigation has been re-scored. Short of that it is blank <em>with the reason written out</em>, because a residual averaged over a half-finished, half-scored set is a lower number presented as an achieved one. It always sits beside the risk&amp;rsquo;s own score and never replaces it.</p>
+<h2 id="closing-a-risk-and-deleting-one">Closing a risk, and deleting one</h2>
+<p>A risk is <code>Open</code>, <code>Mitigating</code>, <code>Accepted</code> or <code>Closed</code>. <code>Accepted</code> is a real answer: somebody looked at it and decided to live with it, which is different from nobody having looked.</p>
+<p>Closing is refused while any mitigation is still planned or in progress. Closed means the risk is dealt with, and a closed risk with work still owed on it reads as dealt with to everybody except the person who owes the work.</p>
+<aside class="callout warn">Deleting a risk that has mitigations is refused, and the refusal counts them. Deleting it would take the mitigations with it — the requirement raised, the change order, the evidence document, who completed what and when — which is the half of the register an auditor asks for. <strong>Close</strong> it instead: a risk somebody worked on is a record, not a draft. If a mitigation really was raised in error, delete that one on its own.</aside>
+<h2 id="who-can-do-what-and-what-you-can-see">Who can do what, and what you can see</h2>
+<p>A risk is not one of the access-controlled item types. The part it is raised against is, and so is the programme. Raising, editing or mitigating a risk against a part needs write access to that part, because it writes that design&amp;rsquo;s engineering record. A programme named <em>alongside</em> a part needs only read access — filing a risk under a programme is not a change to the programme — but a risk filed against a programme and no part needs write access to it.</p>
+<aside class="callout warn">A risk on a part you cannot read stays in the register and is counted; only the part&amp;rsquo;s identity is stripped, shown as <code>Restricted</code> with nothing to click on. A register that dropped those rows would answer &amp;ldquo;three open risks&amp;rdquo; when there are five, and a reader would draw exactly the wrong conclusion from the absence.</aside>
+<p>Filtering by a part or a programme you cannot read answers as though it did not exist. The register will tell you a risk exists on something hidden; it will not confirm which thing.</p>
+<p>Open the <a href="https://saas.turboplm.com/risks" rel="noopener">risk register</a> to see where your organisation stands.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a></li><li><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a></li><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li><li><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

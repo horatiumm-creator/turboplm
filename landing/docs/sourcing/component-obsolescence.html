@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Component obsolescence · TurboPLM documentation</title>
+<meta name="description" content="Filing manufacturer notices against the MPNs they name, what attaching one writes onto the part, and how to read the risk report — including the number it deliberately will not give you." />
+<link rel="canonical" href="https://turboplm.com/docs/sourcing/component-obsolescence.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Component obsolescence · TurboPLM documentation" />
+<meta property="og:description" content="Filing manufacturer notices against the MPNs they name, what attaching one writes onto the part, and how to read the risk report — including the number it deliberately will not give you." />
+<meta property="og:url" content="https://turboplm.com/docs/sourcing/component-obsolescence.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html" class="on">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Sourcing</div><h1>Component obsolescence</h1><p class="lede">Filing manufacturer notices against the MPNs they name, what attaching one writes onto the part, and how to read the risk report — including the number it deliberately will not give you.</p><p class="approutes">In the app: <code>/obsolescence</code>, <code>/parts/:id</code></p><p><code>Sourcing &amp;rsaquo; Obsolescence</code> has two tabs. <strong>Notices</strong> is the register of what manufacturers have told you, as received. <strong>Risk</strong> is the report of what this organisation is exposed to as a result. Open it from <a href="https://saas.turboplm.com/obsolescence" rel="noopener">Obsolescence</a> in the Sourcing section of the rail.</p>
+<p><strong>notice</strong> — one letter or bulletin from one manufacturer, filed once and then attached to each of the manufacturer part numbers it names. The filing is the record; the attachment is what makes it reach your parts.</p>
+<h2 id="filing-a-notice">Filing a notice</h2>
+<p>Press <strong>File a notice</strong> on the <strong>Notices</strong> tab. A <strong>VIEWER</strong> can read the register and does not see the button.</p>
+<ol><li><strong>Pick the Kind</strong> PCN, EOL, NRND or Discontinued, as the bulletin describes itself. The field says what turns on the choice: a PCN asserts no lifecycle at all; EOL, NRND and DISCONTINUED do.</li><li><strong>Pick the Manufacturer that sent it</strong> Every MPN you attach later must be made by this manufacturer. If the manufacturer list cannot be loaded, the field falls back to a numeric Manufacturer id and says why rather than pretending to offer a picker.</li><li><strong>Title it as the notice titles itself</strong> Required. Put the manufacturer’s own reference in Reference, so somebody can quote it back to them.</li><li><strong>Transcribe the dates</strong> Issued at, Effective at and Last-time-buy at. These are calendar days, not instants, and they are the fields every later decision rests on.</li><li><strong>Record the Replacement MPN if the notice names one</strong> It is adopted onto a part only where the part has none — a supplier’s default suggestion does not overwrite an engineer’s chosen alternate.</li><li><strong>Press File</strong> The notice gets a number of its own, MN-10001 upward, and the toast quotes it back: &quot;MN-10014 filed&quot;.</li></ol>
+<p>Notice numbers run in one sequence across all four kinds rather than one per kind. A notice number is a filing reference people quote at each other, and <code>Kind</code> is editable — numbering by kind would mean either renumbering a filed record when somebody corrects it, or two notices sharing a number.</p>
+<aside class="callout warn">A last-time-buy date before the issue date is refused with the field named: <code>lastTimeBuyAt is before issuedAt — a last-time-buy date cannot precede the notice that announced it. Check the transcription.</code>  This is almost always a typed year or a transposed day, and it is checked loudly because this is the one field every obsolescence decision is made from.</aside>
+<aside class="callout note"><code>Effective at</code> is not the last ship date. The notice says when the change takes effect; the last ship date is a separate fact about when the factory stops shipping, and nothing on this form writes it.</aside>
+<h2 id="attaching-the-mpns-the-notice-names">Attaching the MPNs the notice names</h2>
+<p>Click a row in the register to open the notice. Underneath its details is the list of <code>MPNs on this notice</code> with the count beside it, and, for anybody who can edit, an <code>Attach an MPN</code> panel.</p>
+<p>Choose the <code>Part</code> the MPN sits on, then the <code>MPN</code> itself from that part&amp;rsquo;s approved manufacturer list. The MPN list stays disabled until a part is chosen, because there is no way to search manufacturer parts across the whole master — and a notice names an MPN you already know the part for. Each option shows the manufacturer beside the MPN, so a row made by the wrong manufacturer is visible before you press anything rather than after. Add an optional <code>Disposition</code> — your decision about this MPN in a few words, <em>last-time-buy</em> or <em>requalify</em> — and press <strong>Attach</strong>.</p>
+<aside class="callout warn"><strong>Attaching writes the part&amp;rsquo;s lifecycle.</strong> This is not a filing action with no consequences: the notice&amp;rsquo;s assertion is copied onto the manufacturer part there and then — lifecycle, end-of-life announced date, last-time-buy date and replacement MPN. The toast says what happened: &amp;ldquo;MPN attached — the part lifecycle was advanced if the notice said so.&amp;rdquo;</aside>
+<p>The MPN must be made by the manufacturer that sent the notice. Anything else comes back as <code>That manufacturer part is made by a different manufacturer than the notice is from</code> . There is no database relationship forcing that — the check exists because an item attached across manufacturers means somebody picked the wrong row out of a long list, and the next thing the server would do is write an end-of-life date onto whatever they picked. A conflict costs one re-click; the alternative is a live part reported obsolete, or an obsolete one nobody looks at again. One item per notice and MPN, so a repeat is refused with <code>This notice already names that manufacturer part</code>.</p>
+<h3>The lifecycle only ever moves forward</h3>
+<p>The order is <code>Unknown</code> → <code>Active</code> → <code>Not recommended</code> → <code>EOL announced</code> → <code>Obsolete</code>, and attaching a notice only ever moves a part along it. Never back.</p>
+<p>Notices arrive out of order in real life. A distributor forwards an old NRND bulletin months after the manufacturer&amp;rsquo;s EOL letter, and the inbox order has nothing to do with the order things were decided in. A bulletin saying the part is merely not recommended must not be able to un-announce an end-of-life, so it cannot. A <code>PCN</code> asserts no lifecycle at all and moves nothing.</p>
+<p>Where two notices name two last-time-buy dates on the same MPN, <strong>the earliest binds</strong>. The column header on the register says so. Taking the later date would tell purchasing they have more time than they do, which is the single most expensive error this feature can make; taking the earlier one at worst buys stock sooner than strictly necessary.</p>
+<h3>The facts are carried onto the part, so deleting the notice changes nothing</h3>
+<p>Everything a notice asserts is copied onto the manufacturer part, rather than being read back through the notice whenever somebody asks. That has one visible consequence, and both the <strong>Detach</strong> and the <strong>Delete notice</strong> confirmations spell it out before you commit: the lifecycle, end-of-life announced date, last-time-buy date and replacement MPN <em>survive</em>. Deleting removes the filing, not the facts, and the toast repeats it: &amp;ldquo;Notice deleted. The lifecycle facts it carried onto the parts remain.&amp;rdquo;</p>
+<p>That is the point of carrying them across. If the lifecycle lived only on the notice, a tidy-up — a superseded bulletin deleted, a duplicate filing removed — would quietly make an ending part look live again. A record that forgets an end-of-life when somebody deletes an email is worse than no record.</p>
+<aside class="callout note">For the same reason, editing a notice&amp;rsquo;s dates does not reach back into the parts already attached to it. A correction to a notice is a prompt for a human to go and look at the part, not a licence for an edit to rewrite facts somebody has since acted on.</aside>
+<h2 id="the-manufacturer-rsquo-s-lifecycle-is-not-your-sourcing-status">The manufacturer&amp;rsquo;s lifecycle is not your sourcing status</h2>
+<p>Rule OB3, and the reason the risk table has two chip columns that look deliberately different. They are two different facts about the same MPN and they are never merged.</p>
+<ul><li><code>Lifecycle</code> is <strong>the manufacturer&amp;rsquo;s fact</strong>: Active, Not recommended, EOL announced, Obsolete, Unknown. It is written by the notices you attach, and it is theirs, not yours.</li><li><code>Sourcing status — ours</code> is <strong>this organisation&amp;rsquo;s own decision</strong>: preferred, approved, alternate, or one you have stopped using. It is changed on the part&amp;rsquo;s <strong>Sourcing</strong> tab and nowhere on this screen. The chip is prefixed <code>OURS</code> and styled differently so no glance can read one column as the other.</li></ul>
+<p>They disagree constantly and both answers are legitimate. A part you still call preferred can be end-of-life at the factory — that is exactly what the months between an EOL announcement and the last ship date look like while you burn down stock and qualify a replacement. A manufacturer announcing EOL does not get to decide that you have dropped the part, and a supplier&amp;rsquo;s email does not get to edit a procurement decision. Merging them would let one silently rewrite the other, in whichever direction happened to be written last.</p>
+<h2 id="reading-the-risk-report">Reading the risk report</h2>
+<p>The <strong>Risk</strong> tab opens with an <em>As of</em> timestamp, a <strong>Refresh</strong> button and six counts.</p>
+<ol><li>At risk — NRND, EOL announced or obsolete</li><li>Unknown lifecycle — nobody has asked yet</li><li>Last-time-buy passed — a date exists and has gone by</li><li>Last-time-buy with no date — absent, which is not distant</li><li>At risk, restricted — counted, identity withheld</li><li>Unknown, restricted — counted, identity withheld</li></ol>
+<p>The counts come from count queries over everything. The two tables below them are capped — a hundred at-risk rows, two hundred unknown ones — and the banner between them says so: <em>The counts above are complete; the tables below are capped.</em> A short table is not a small problem, and the report adds a note naming both numbers when it has truncated a list.</p>
+<h3>The at-risk table</h3>
+<p>One row per MPN the manufacturer has stopped standing behind, with the internal part it hangs off, both status columns, the last-time-buy, the units of the products it reaches, and the sort inputs that placed it where it is. Expand a row for the products it reaches, with the BOM path to each, and the notices that said so.</p>
+<p>There is no composite risk score. The report publishes its sort <em>inputs</em> instead — <code>Last-time-buy bucket</code>, <code>Units shipped</code>, <code>Lifecycle</code>, in precedence order, with each row&amp;rsquo;s own values in its <code>Sort inputs</code> cell — because one blended number would hide which input mattered for a given row.</p>
+<h3>No date is its own bucket</h3>
+<p>The last-time-buy buckets are <code>Passed</code>, <code>Within 30 days</code>, <code>Within 90 days</code>, <code>Within a year</code>, <code>Later</code> and <code>No date given</code>.</p>
+<p>That last one is not a tidy-up for missing data. An absent last-time-buy is not a distant one, and it is certainly not a passed one, so it is never rendered as either. The cell says it in words beneath the tag: <em>No last-time-buy date has been given — that is not the same as a distant one.</em> <code>Passed</code> is true only when a date exists and has gone by, and days remaining go negative once it has — <em>42 days ago — the window has shut</em>.</p>
+<p>These rows sort last because they cannot be ordered against a date, and the report says so rather than letting the position imply safety: &amp;ldquo;They sort last because they cannot be ordered against a date, not because they are less urgent — nobody has been told when the window shuts.&amp;rdquo;</p>
+<h3>The Unknown lifecycle table</h3>
+<p>Its own section, never folded in with the at-risk rows and never counted as Active. <code>Unknown</code> means nobody has asked the manufacturer, which is a different state from &amp;ldquo;we asked and they still ship it&amp;rdquo; and a far more common one — it is the default for every AML row until somebody files something. The report states that too: &amp;ldquo;That is not low risk: nobody has asked the manufacturer. They are listed separately rather than counted as active.&amp;rdquo;</p>
+<p>These rows are deliberately lighter than the at-risk rows: the MPN, the manufacturer, the internal part, and whether there is a <code>Notice on file</code>. The action an unknown row implies is &amp;ldquo;go and ask the manufacturer&amp;rdquo;, which needs nothing more than that. A notice on file with no lifecycle recorded from it is the interesting case — it is evidence that a conversation happened and that its answer was never written down.</p>
+<h3>Rows you cannot read are counted, not dropped</h3>
+<p>An at-risk MPN hanging off an internal part your access does not reach appears as a <code>Restricted</code> tag with its identity stripped, and it is counted in <code>At risk, restricted</code> and <code>Unknown, restricted</code>. Those two cards are on screen at zero as well as above it, so a zero is a statement rather than an absence. Unit counts carry their own excluded figure for the same reason: <em>12 units excluded because you may not read them</em>.</p>
+<p>A report that silently omitted them would answer &amp;ldquo;no outstanding exposure&amp;rdquo; when there are three, which is the one error this screen must not make. Nothing in the notification path leaks the other way either: telling somebody that an MPN on a part they cannot see is going end-of-life would hand them everything the access rules are there to withhold.</p>
+<h2 id="there-is-no-recommended-buy-quantity">There is no recommended buy quantity</h2>
+<aside class="callout warn"><strong>Nothing on this screen tells you how many to buy, and that is a decision rather than a gap.</strong>  A last-time-buy quantity is a function of demand over the remaining life of the product, and that demand is not in this database — nobody has committed to it. Every number TurboPLM could produce would rest on an assumption it had invented for you: that next year looks like last year, that shipped history is the forecast, that the open build is the whole pipeline. The report says so at the top of the tab in its own words: <code>This report states what is known, not how many to buy. The quantity depends on demand nobody has committed to, so the inputs are listed and the arithmetic is left to a person.</code></aside>
+<p>What you get instead is everything that <em>was</em> retrieved, per row, in the <code>Units of the products reached</code> cell:</p>
+<ul><li>Units shipped, and units in build now, for the products this MPN reaches.</li><li>The period the dated shipments actually span, with its first and last date — not a tidy twelve months, the real window.</li><li>How many shipments carry no date at all and are therefore not inside that period, called out separately because they would otherwise inflate a rate computed from it.</li><li>The products reached, with the BOM path, plus a count of those reached but not readable by you.</li><li>Days remaining until last-time-buy, negative once it has passed.</li></ul>
+<p>You multiply. Take the shipped units over the period they genuinely span to get a rate, decide which of the reached products are still being quoted and which are winding down, add what is in build, add service and spares cover, add yield loss, and then add your own margin for being wrong. Every one of those steps needs something this process does not have: you know which programmes have a future, and the database does not.</p>
+<aside class="callout note">If your organisation genuinely has committed demand, the forecast belongs where that demand lives, under a name that says whose assumption it is. A number produced here would arrive with no owner and the authority of a system field, which is the worst of both.</aside>
+<h2 id="the-two-actions-on-a-risk-row">The two actions on a risk row</h2>
+<p>Both risk tables end in an <code>Actions</code> column. <strong>Impact</strong> opens a drawer headed with the MPN and what it reaches — the per-MPN walk upwards that the truncation note on a long product list points at. Anyone who can read the part can run it.</p>
+<p><strong>Set lifecycle</strong> is the deliberate human override. It is hidden from a <strong>VIEWER</strong>, and refused unless you have write access to the internal part. It is the one place a lifecycle can be walked <em>backwards</em> — manufacturers do reinstate parts, and the record has to be able to say so, which attaching a notice never can. The form carries the lifecycle, the three dates and the replacement MPN together, and it is the whole set: a date left blank there is cleared.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a></li><li><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a></li><li><a href="../product/working-with-parts.html">Working with parts</a></li><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

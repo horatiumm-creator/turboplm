@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Managing a release: effective dates, recalls and records · TurboPLM documentation</title>
+<meta name="description" content="Dating a release so it takes effect later, withdrawing one that should never have happened, naming the replacement for a retired part, and printing what a revision was on the day it went out." />
+<link rel="canonical" href="https://turboplm.com/docs/product/managing-a-release.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Managing a release: effective dates, recalls and records · TurboPLM documentation" />
+<meta property="og:description" content="Dating a release so it takes effect later, withdrawing one that should never have happened, naming the replacement for a retired part, and printing what a revision was on the day it went out." />
+<meta property="og:url" content="https://turboplm.com/docs/product/managing-a-release.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html" class="on">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Product</div><h1>Managing a release: effective dates, recalls and records</h1><p class="lede">Dating a release so it takes effect later, withdrawing one that should never have happened, naming the replacement for a retired part, and printing what a revision was on the day it went out.</p><p class="approutes">In the app: <code>/parts</code>, <code>/parts/:id</code></p><p>A release is the strongest statement this product makes: <em>this</em> design, at <em>this</em> revision, is what suppliers and production should build. This article is about the things that happen around that statement rather than at it — dating it to take effect later, moving that date when the plan slips, withdrawing a release that should never have happened, pointing a retired part number at whatever replaced it, and reading back what a revision actually was on the day it went out.</p>
+<p>All of them live on the part page, beside the <code>Revision</code> selector and on the part&amp;rsquo;s own details. None of them change how a release is made — that is <strong>Approve &amp;amp; release</strong>, covered in <a href="../product/releasing-an-assembly.html">Releasing an assembly</a>.</p>
+<h2 id="releasing-with-an-effective-date">Releasing with an effective date</h2>
+<p>Releasing offers an <code>Effective from</code> date. Leave it empty and the release is in force the moment you press the button, which is how every release worked before this existed. Fill it in and you have <strong>phased the change in</strong> — released the revision now, and told the shop floor to carry on with the current one until that date.</p>
+<aside class="callout warn">A future date does not mean the revision is provisional, pending or still being worked on. It is <strong>released</strong> — approved, signed, frozen, final, and no longer editable, exactly like any other released revision. What the date changes is only <em>which revision answers the question &amp;ldquo;what do I build today&amp;rdquo;</em>: until it arrives, that is still the previous release. Those are two different facts about the same revision, and reading the first as the second is how a change gets built a quarter early.</aside>
+<p>So a part with rev B released and in force and rev C released from the first of next month reads as rev B everywhere work actually happens — the parent assemblies that use it, the drawing somebody prints, the BOM the shop floor is issued. On the first of next month, with nothing else changed by anybody, it reads as rev C.</p>
+<p>A date in the <em>past</em> is accepted and simply means in force now. Backdating a release to the day the decision was really taken is legitimate record-keeping, and refusing it would only push people into recording a date that is wrong or none at all.</p>
+<aside class="callout note">One case behaves differently on purpose. A future-dated release with <strong>nothing released behind it</strong> — the first release this part has ever had — is shown as the part&amp;rsquo;s revision anyway, with its date, because the alternative is a part that reads as having no released design at all. &amp;ldquo;Released, not in force until the 14th&amp;rdquo; is a state this product can describe; &amp;ldquo;this part has never been released&amp;rdquo; would be untrue.</aside>
+<h2 id="changing-or-clearing-the-date">Changing or clearing the date</h2>
+<p>Plans slip, and a cut-in date is a plan. The <code>Effective from</code> date on a released revision can be moved later, brought forward, or cleared altogether — clearing it means the release is in force now.</p>
+<ol><li><strong>Open the released revision</strong> The date is editable only while the revision is Released. A draft has no release to date, and the attempt is refused quoting the state the revision is actually in.</li><li><strong>Pick a new date, or clear the field</strong> Clearing it is the way to say &quot;bring this into force now&quot; without touching anything else about the revision.</li></ol>
+<p>This is deliberately the one thing about a released revision that can still be edited. Everything describing the design — the BOM, the process plan, the change note — is frozen, and must be. An effective date is not the design; it is a decision about when the design takes over, and without a way to move it the only routes out of a mistyped date would be a recall or a whole new revision for a change nobody made.</p>
+<aside class="callout note">The date it had before is kept with the change in the <a href="https://saas.turboplm.com/activity" rel="noopener">activity log</a>, against your name and the moment, because &amp;ldquo;what was this before somebody moved it&amp;rdquo; is exactly the question a mistyped cut-in date gets opened for.</aside>
+<p>Moving the date does not reach back into assemblies that were already released: what a released assembly contained is a record of the past, and that did not change. Every resolution from now on follows the new date, which is the point of moving it.</p>
+<h2 id="recalling-a-release">Recalling a release</h2>
+<p><strong>Recall release</strong> takes a released revision back to In Work. It is for a <strong>release that should never have happened</strong> — the wrong row approved, a BOM that was half-edited, a signature collected against the wrong revision. The mistake is corrected in place, and the part&amp;rsquo;s history stops claiming two deliberate releases where there was one and an accident.</p>
+<h3>It is not the same as marking obsolete</h3>
+<p><strong>Mark obsolete</strong> retires a release that really happened: the design was built, it served its purpose, something newer took over. The record of it stays, because it is a record of something true. A recall says the release itself was an error. They are not two ways of doing the same thing, and reaching for the wrong one leaves either a mistake preserved as history or a real release erased from it.</p>
+<h3>A reason is required</h3>
+<p>You cannot recall without saying why, in up to two thousand characters. The reason is kept with the change in the <a href="https://saas.turboplm.com/activity" rel="noopener">activity log</a>, against your name and the moment — expand the row there to read it back. So write it for the person who asks in a year, not for the dialog: a recall with no explanation is indistinguishable from the mis-click it is recording.</p>
+<h3>What the recall undoes</h3>
+<ul><li>The release date and the name of whoever released it, which described a release that no longer stands.</li><li>The effective date, if there was one — a cut-in date for a withdrawn release is a date on which nothing happens.</li><li>The child revisions this revision’s own BOM lines were frozen to, so the structure follows its children again like any other In Work revision. Releasing it again freezes them afresh, from what the children are then.</li></ul>
+<h3>Once anything depends on the release, it is refused</h3>
+<p>A recall rewrites a revision. It cannot rewrite the assembly that contains it or the unit somebody shipped — so the moment something outside the revision has taken the release as settled fact, the recall is refused. Five things count, and the refusal lists <strong>every one that applies at once</strong> rather than making you clear them one request at a time with a bad release left standing:</p>
+<ul><li>Something was built to it. A serial or a lot built to the revision is physical evidence that the release was acted on, which settles the question: it was not a mistake.</li><li>A released or retired assembly contains it at that revision. That pin is the record of what the assembly was built from, and un-releasing underneath it would leave a released assembly pointing at a draft.</li><li>A baseline captured it. A baseline is somebody’s &quot;this is what we agreed&quot;, taken against a release; it must not end up citing a draft.</li><li>It is the outcome of a change order that has been approved or released. The change order says this revision is what the change produced.</li><li>A newer revision of the part has already been released. The shop floor has moved on, and reopening the one it replaced would leave two editable revisions with no answer to which is current.</li></ul>
+<p>The message names them together, in those terms: <code>Cannot recall revision B: it is pinned into assemblies that were released: ASM-1002 rev A; 2 build units were built to it</code>.</p>
+<aside class="callout warn">There is no acknowledgement, no override and no administrator who can force it through. If the recall is refused, the route forward is a <strong>new revision</strong>: revise the part, correct the design there, and release that — through a change order, and with a nonconformance where product was already built to the bad release. The release stays in the history because it genuinely happened and things downstream were built on it.</aside>
+<aside class="callout note">An assembly you have no access to still blocks a recall and is named <code>Restricted</code> — it must, or whether a recall succeeded would depend on who was looking. Build units are counted and never named, for the same reason. Somebody with access has to deal with what you cannot see.</aside>
+<p>If another system hears about releases through a webhook, it hears about this too: a recall raises an event of its own, because an ERP or an MES that acted on the release has the revision marked live somewhere TurboPLM cannot reach. Worth confirming the downstream system actually acted on it — the subscription is set up in <a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a>.</p>
+<h2 id="superseding-what-to-buy-instead">Superseding: what to buy instead</h2>
+<p>An obsolete part used to answer &amp;ldquo;do not use this&amp;rdquo; and nothing else. The question people are actually asking is <em>what do I buy instead</em>, and the answer used to live in somebody&amp;rsquo;s head or in a spreadsheet. The replacement is recorded on the part itself, where the person asking is already looking.</p>
+<aside class="callout warn">This is a property of the <strong>part number</strong>, not of a revision, and that distinction is the one worth getting right. Obsoleting rev A while rev B is released replaces nothing — B <em>is</em> the replacement, and the revision list already says so. Supersession is for when the part number itself stops being the thing to buy, and filling it in on every routine retirement would bury the one case it exists for.</aside>
+<p>Two places to set it, and both exist for a reason:</p>
+<ul><li>As part of marking the last revision obsolete — the signpost is written in the same breath as the retirement, rather than in a second action somebody might never get round to.</li><li>On the part afterwards, from <strong>Set replacement</strong> (<strong>Change replacement</strong> once one is set), where the fields are <code>Replaced by</code> and <code>Why that part replaces this one</code>. The replacement is often chosen weeks after the part was retired, and a pointer at the wrong part has to be correctable. Clearing the field removes it entirely.</li></ul>
+<p>Below it, once a replacement is chosen, <code>Why that part replaces this one</code> is free text for whatever the reader needs to know: the footprint is different, the replacement needs a new fixture, use up existing stock first. The note annotates the replacement, so there has to be a replacement for it to annotate.</p>
+<h3>Chains are normal</h3>
+<p>A part superseded by B, with B later superseded by C, is a chain this product is happy to hold. Nothing quietly rewrites the first pointer to C — what replaced what is the record, and flattening it would destroy the lineage. Following the chain to its end is the reader&amp;rsquo;s job, and it terminates: a part cannot be superseded by itself, nor by anything that leads back round to it. Those are refused outright, naming the hop that would close the loop, because &amp;ldquo;what do I buy instead&amp;rdquo; has to have a last answer.</p>
+<h3>Restricted does not mean nothing</h3>
+<aside class="callout warn">Where the replacement is a part you have no access to, the pointer reads <code>Restricted</code> with no link. That means <em>this part was replaced, by something you cannot see</em> — not that nothing replaced it. The instruction to stop using this part number still stands, and somebody with access can tell you what to use. The note beside it is not restricted and is often enough to go on.</aside>
+<h2 id="the-release-record">The release record</h2>
+<p><strong>Release record</strong> on a released revision prints what that revision <strong>was at the moment it was released</strong>. It is the document to attach to a customer submission, a first-article inspection or an audit question, and <strong>Export CSV</strong> takes the same content away as a file.</p>
+<p>It carries:</p>
+<ul><li>The part and the revision, the release date, and the effective date if the release was phased in.</li><li>Who released it, and separately who raised the revision. These are allowed to be different people, and often are.</li><li>The bill of materials as released — see below.</li><li>The signatures: each one’s meaning, the printed name, how it was given and when, including any that were later voided.</li><li>The documents linked to the revision, and the change order it was released through, where it was released through one.</li></ul>
+<h3>As released, not as it is today</h3>
+<p>This is the whole point of the record and the thing to understand about it. Each BOM line shows the child revision that line was <em>frozen to</em> when the assembly was released — not what that child resolves to now.</p>
+<p>So an assembly released in March, whose bracket was revised and released again in June, keeps saying rev A of the bracket. Today&amp;rsquo;s BOM on the part page says rev B. Both are correct and they answer different questions: the part page says what you would build today, the release record says what was released in March and what was built to it. A record that re-resolved would quietly rewrite itself every time a child moved on, which would make it useless as evidence of anything.</p>
+<aside class="callout note">A child part you have no access to keeps its row — with its quantity and find number — and loses its number and name. Documents you cannot open are counted rather than listed. A printed record is not a way around item-level access.</aside>
+<h3>Two things the record says about itself</h3>
+<ul><li><strong>How many lines were not recorded.</strong> An empty or short table has two completely different meanings — the assembly genuinely had nothing in it, or the revision was released before TurboPLM froze child revisions at all. Only that count separates &amp;ldquo;this is the structure that was released&amp;rdquo; from &amp;ldquo;the structure was never recorded&amp;rdquo;, and taking the second for the first claims far more than the record can support.</li><li><strong>The notes at the foot.</strong> They say what this record could not state completely: an unnamed releaser on a revision released before that was recorded, restricted children, counted documents. A blank where a name should be is never filled in with a guess.</li></ul>
+<aside class="callout note">The record is available only while the revision is Released. After a recall it stops being offered, because the release it described was withdrawn — and a printable document headed &amp;ldquo;release record&amp;rdquo; would be read as current by whoever was handed it.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/releasing-an-assembly.html">Releasing an assembly</a></li><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a></li><li><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

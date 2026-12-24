@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Requests for quote, quotes and awards · TurboPLM documentation</title>
+<meta name="description" content="Putting parts out to quote, inviting suppliers, comparing what comes back and awarding a line." />
+<link rel="canonical" href="https://turboplm.com/docs/sourcing/rfqs-and-quotes.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Requests for quote, quotes and awards · TurboPLM documentation" />
+<meta property="og:description" content="Putting parts out to quote, inviting suppliers, comparing what comes back and awarding a line." />
+<meta property="og:url" content="https://turboplm.com/docs/sourcing/rfqs-and-quotes.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html" class="on">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Sourcing</div><h1>Requests for quote, quotes and awards</h1><p class="lede">Putting parts out to quote, inviting suppliers, comparing what comes back and awarding a line.</p><p class="approutes">In the app: <code>/rfqs</code>, <code>/rfqs/:id</code></p><p>A <strong>request for quote</strong> — a numbered list of parts and quantities you want priced, sent to named suppliers  is the unit of work here. It is numbered RFQ-10001 upwards, and it moves through five states: Draft, Sent, Closed, Awarded and Cancelled. Which state it is in decides what you can do to it, so most of the surprises on this screen come from that.</p>
+<h2 id="building-the-request">Building the request</h2>
+<ol><li><strong>Choose New RFQ on the Requests for quote page</strong> Title is required; description and a Quotes due date are optional. It is created as a Draft and you land on its page.</li><li><strong>Add the parts with Add line</strong> One line per part: search for the part, give a quantity, and optionally a target unit price and notes about finish, packaging or tolerances.</li><li><strong>Invite the suppliers you want prices from</strong> The Suppliers invited card is at the foot of the page.</li><li><strong>Send it</strong> Send to suppliers moves it to Sent and stamps the sent date. That is the point at which invited suppliers can see it and quotes can be recorded.</li></ol>
+<p>Lines can only be added or removed while the request is a Draft. Once it is sent, both the <strong>Add line</strong> button and the per-line delete disappear, and the server refuses the change with <em>RFQ RFQ-10001 is SENT — lines can only be edited in draft</em>. The same applies to the header: <strong>Edit</strong> is a Draft-only action.</p>
+<p>A part can appear only once on a request. A second line for the same part is refused with <em>Part is already on this RFQ</em> — if you want two quantities priced, that is two requests, or a note on the one line.</p>
+<aside class="callout warn">A request with no lines cannot be sent: <em>Add at least one line before sending</em>. The <strong>Send to suppliers</strong> button is disabled until there is at least one, with a tooltip saying so.</aside>
+<h2 id="inviting-suppliers">Inviting suppliers</h2>
+<p>The <code>Suppliers invited</code> card lists who has been asked, whether they can actually sign in, and whether they have responded. Pick a supplier from the dropdown and choose <strong>Invite</strong>. Only active suppliers are offered, and only those not already invited.</p>
+<ul><li>Invitations can be added while the request is Draft or Sent. Once it is Closed, Awarded or Cancelled the server refuses with &quot;…is CLOSED and cannot take new invitations&quot;.</li><li>While the request is still a Draft the card carries a reminder that invited suppliers see it only once it is sent. Preparing the invitation list before sending is the normal way round.</li><li>The Portal access column shows how many accounts that supplier has that can sign in. A &quot;No portal account&quot; tag means the invitation exists but nobody can act on it — add an account on the Suppliers page first.</li><li>Responded flips to Quoted, with a date, the moment that supplier submits a price through the portal.</li></ul>
+<aside class="callout warn">An invitation cannot be withdrawn once that supplier has quoted: <em>This supplier has already quoted — delete their quotes first</em>. Removing it would leave the quote with nothing to say where it came from. Delete the quotes on the line first if you genuinely need to undo the invitation.</aside>
+<h2 id="collecting-quotes">Collecting quotes</h2>
+<p>Prices reach the request one of two ways, and they mix freely.</p>
+<ol><li><strong>You record them.</strong> Once the request is Sent, each line grows an <strong>Add quote</strong> action. Fill in the supplier, unit price, currency, and optionally lead time in days, minimum order quantity and notes. This is the path for a price that arrived by email or over the phone.</li><li><strong>The supplier enters it.</strong> A supplier with a portal account signs in separately, sees only the requests they were invited to, and submits a price per line. Their submission lands as a normal quote on this page.</li></ol>
+<p>Quotes cannot be recorded before the request is sent — the server answers <em>Send the RFQ before recording quotes</em> — and not at all once it is Cancelled.</p>
+<p>One quote per supplier per line. Recording a second internally is refused with <em>This supplier has already quoted this line</em>; if the price has moved, delete the old quote and record the new one. A supplier replacing their own quote through the portal is different and needs no intervention: their re-submission overwrites their previous price, which is the expected behaviour when a quote is revised.</p>
+<aside class="callout note"><strong>Close for quotes</strong> moves a Sent request to Closed. That stops the portal accepting new or withdrawn quotes, but you can still record quotes internally and still award. Use it when the deadline has passed and you want the prices to stop moving underneath the comparison.</aside>
+<h2 id="comparing-what-came-back">Comparing what came back</h2>
+<p>The line table shows how many quotes each line has and its best price. Expand a line (the arrow at the start of the row, available once it has at least one quote) to get the comparison table: supplier, unit price, extended price for the line quantity, lead time, minimum order quantity and notes, ordered cheapest first.</p>
+<p>The cheapest quote on each line is highlighted and tagged <strong>lowest</strong>. Where two or more suppliers quote exactly the same unit price, <strong>all</strong> of them are tagged — nothing invents a winner. Extended price is simply unit price multiplied by the line quantity, so a low unit price with a punishing minimum order quantity still reads as cheap in that column; the MOQ and lead time columns are there because price alone rarely decides it.</p>
+<h2 id="awarding">Awarding</h2>
+<p>Award is per line, not per request. In the expanded comparison, <strong>Award</strong> next to a quote gives that line to that supplier and stamps the date. The line then shows a gold tag with the winning supplier's name.</p>
+<ul><li>You can only award to a supplier that has actually quoted that line. Anything else is refused with &quot;That supplier has not quoted this line&quot;.</li><li>The request must be Sent or Closed to award. A Draft or Cancelled request cannot be awarded.</li><li>When every line has been awarded, the request moves to Awarded on its own — and is stamped closed at the same time if it was still open.</li><li>Awarding is not reversible from this screen: once a line is awarded, its Award and delete actions are gone.</li></ul>
+<aside class="callout warn">A quote cannot be deleted once its line is awarded: <em>This line is already awarded — quotes are locked</em>. The prices you compared are the evidence for the decision, so they are frozen with it.</aside>
+<h3>Cancelling</h3>
+<p><strong>Cancel RFQ</strong> is available from Draft, Sent or Closed and is final — a cancelled request cannot be sent, quoted or awarded, and cannot be moved back. Use it when the requirement goes away, not to correct a mistake in a draft.</p>
+<h2 id="who-can-do-what">Who can do what</h2>
+<p>Everything above needs at least <strong>ENGINEER</strong>. A <strong>VIEWER</strong> sees the request, its lines and the full comparison — including who was invited, who quoted and who won — but gets a read-only notice at the top of the page and no action buttons.</p>
+<p>Requests are listed on <a href="https://saas.turboplm.com/rfqs" rel="noopener">the Requests for quote page</a>, filterable by status, with the line and quote counts on each row.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a></li><li><a href="../product/working-with-parts.html">Working with parts</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

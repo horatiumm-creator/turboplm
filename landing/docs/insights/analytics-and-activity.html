@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Analytics and the activity log · TurboPLM documentation</title>
+<meta name="description" content="Two read-only screens: one says how change is flowing and where the data is thin, the other says who did what." />
+<link rel="canonical" href="https://turboplm.com/docs/insights/analytics-and-activity.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Analytics and the activity log · TurboPLM documentation" />
+<meta property="og:description" content="Two read-only screens: one says how change is flowing and where the data is thin, the other says who did what." />
+<meta property="og:url" content="https://turboplm.com/docs/insights/analytics-and-activity.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html" class="on">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Insights</div><h1>Analytics and the activity log</h1><p class="lede">Two read-only screens: one says how change is flowing and where the data is thin, the other says who did what.</p><p class="approutes">In the app: <code>/analytics</code>, <code>/activity</code></p><p>Both screens live under <code>Insights</code> in the navigation rail: <a href="https://saas.turboplm.com/analytics" rel="noopener">Analytics</a> and <a href="https://saas.turboplm.com/activity" rel="noopener">Activity</a>. Neither changes anything, and both are open to every role, <strong>VIEWER</strong> included.</p>
+<p>What they SHOW depends on your role, most visibly on Activity. An <strong>ADMIN</strong> sees the whole workspace&amp;rsquo;s trail; everyone else sees their own actions. (Analytics is role-dependent too, but less starkly &amp;mdash; every figure is counted over the items you may read, which is why your numbers can differ from a colleague&amp;rsquo;s. See &amp;ldquo;Why your figures may differ from a colleague&amp;rsquo;s&amp;rdquo; below.) That is not a permission tier so much as a consequence of what the trail records: each entry keeps the request that made the change, so a workspace-wide feed would have described parts and documents whose access was deliberately restricted &amp;mdash; including ones you are not meant to know exist. Your own entries cannot tell you anything you did not already know, which is why they stay. If you need to know who else changed something, ask an administrator, or open the part itself &amp;mdash; a part carries its own history tab, which shows every change to it whoever made them.</p>
+<p>Either way you can expand an entry to the values that were sent with the change. Values stored under a sensitive field name &amp;mdash; a password, a token, a secret &amp;mdash; are kept as &quot;[redacted]&quot;; nothing else is held back.</p>
+<p>They answer different questions. Analytics is about the programme: how long changes take, how many are stuck, where the part data is incomplete. The activity log is about a single event: who edited that part, and when. Reach for the first when someone asks how the month went, and for the second when someone asks who moved the quantity to four.</p>
+<h2 id="analytics">Analytics</h2>
+<p>The whole screen loads once when you open it. There is no date picker, no filter and no export — every figure is fixed by the definitions below, and every figure covers the whole workspace. To refresh it, reload the page. If the figures cannot be loaded, an error message appears at the top of the app and the screen reads &quot;No analytics available&quot; rather than showing a half-drawn set of numbers.</p>
+<h3>The four figures across the top</h3>
+<ul><li><code>Released last 90 days</code> — change orders released in the last ninety days. It is a rolling ninety days counted back from now, not the last three calendar months, so it moves every day.</li><li><code>Avg draft &amp;rarr; release</code> — the average time from a change order being created to it being released, over every released change order in the workspace, to one decimal place. This is total elapsed time, so a change that was raised in January and left in Draft until June counts all five idle months.</li><li><code>Avg review time</code> — the average time from a change order being created to it being approved, over every change order that has ever been approved. Note the starting point: it is creation, not submission. A change order that sat in Draft before anyone was asked to look at it inflates this number, which is usually the first thing worth checking when review time looks worse than the review actually felt.</li><li><code>Open changes</code> — change orders that are still live: Draft, In Review and Approved added together. Released and Cancelled are not open and are not counted here.</li></ul>
+<p>Either average shows a dash when there is nothing to average — no change order has been released yet, or none has been approved yet. A dash means no data, not zero days.</p>
+<aside class="callout note">The two averages cover all of history, not the last ninety days. They will move slowly once you have a year of changes behind you, which is what makes them useful as a baseline and useless as a weekly signal. Use <code>Throughput (last 6 months)</code> for the weekly signal.</aside>
+<h3>Change pipeline</h3>
+<p>A count against each of the five change-order statuses — Draft, In Review, Approved, Released, Cancelled — in lifecycle order. It counts every change order in the workspace, not only the open ones: the Released and Cancelled columns are lifetime totals, so they grow and never fall. The note in the card's top right repeats how many are open.</p>
+<p>A tall Draft column and a short In Review one usually means changes are being raised and not submitted. A tall Approved column means changes are being approved and not released, which is the more expensive of the two: an approved change order still counts as active, so its parts cannot be put on a second change order — attempting it is refused with &quot;Part &amp;lt;number&amp;gt; is already on active ECN &amp;lt;number&amp;gt;&quot; — and the revisions it manages can only be released through it.</p>
+<h3>BOM health</h3>
+<p>Four counts of data that is not finished yet, out of the total number of parts shown in the card's top right. Any count above zero is coloured amber and gains a line of explanation underneath it.</p>
+<ul><li><code>Parts never released</code> — parts with no released revision at all. An assembly cannot be released cleanly while it still uses one of these.</li><li><code>Parts missing cost</code> — parts with no unit cost recorded. Every cost roll-up that passes through one of them is incomplete, which is why this count and the <code>Top cost drivers</code> table below tend to move together.</li><li><code>Revisions in work</code> — revisions still in the In Work state, across every part. Work in progress, not an error.</li><li><code>Released assemblies with unreleased children</code> — released revisions whose bill of materials contains at least one part that has no released revision anywhere. This is the one to act on: the structure has been signed off, but something inside it has not been.</li></ul>
+<h3>Requirement coverage</h3>
+<p>How much of the requirement set has been connected to a part. The circle is <code>Covered by a part</code> as a percentage of <code>Requirements</code>, rounded to a whole number.</p>
+<ul><li><code>Requirements</code> — every requirement in the workspace, whatever its status.</li><li><code>Covered by a part</code> — requirements with at least one link to a part. Counted once each, however many parts are linked. A requirement linked only to a document does not count as covered.</li><li><code>Approved</code> — requirements whose own status is Approved. This is independent of coverage: a requirement can be approved and uncovered, or covered and still in draft.</li><li><code>Uncovered</code> — the remainder, coloured amber when it is above zero.</li></ul>
+<h3>Throughput (last 6 months)</h3>
+<p>Six rows, one per calendar month, oldest first, ending with the current month — which is still in progress and will always look short until it closes. Months are counted in UTC, not in your local time, so work done within a few hours of midnight at the turn of a month can land in the neighbouring row.</p>
+<ul><li><code>Created</code> — change orders created that month, whatever became of them. Cancelled ones still count as created.</li><li><code>Released</code> — change orders released that month, whenever they were created. A change created in March and released in June appears in both rows, once in each column.</li></ul>
+<p>The <code>Volume</code> column draws the same two numbers as bars, scaled to the largest value in the table. The legend in the card's top right says which bar is which. If there is no change history at all the table reads &quot;No change history yet&quot;.</p>
+<h3>Top cost drivers</h3>
+<p>The five parts with the highest rolled-up cost, most expensive first, with ties broken by part number. Each row links to the part and shows its category. Costs are shown in US dollars. Five is the whole table — there is no way to see the sixth.</p>
+<p>The roll-up follows the same rule as the cost roll-up on a revision. A part's rolled cost is its own unit cost when one is set; only when it has none does the calculation descend into its bill of materials and add up its children. That order matters: if you record a unit cost on an assembly, that figure is used and the children below it are never priced. Each child is priced through its <strong>resolved revision</strong> — the latest released revision, or the latest revision of any kind when nothing is released yet. The walk stops at fifteen levels deep and stops again if a structure loops back on itself.</p>
+<aside class="callout warn">A part whose cost cannot be fully worked out is left out of this table entirely — it is not shown with a partial figure. One child with no unit cost anywhere beneath it is enough to remove the whole assembly above it from the ranking. So an empty or short table is a statement about missing unit costs, not about cheap parts. The table says &quot;No rolled-up costs yet — add unit costs to your parts&quot; when nothing can be priced at all, and <code>Parts missing cost</code> in the BOM health card tells you how much work that is.</aside>
+<h3>Why your figures may differ from a colleague's</h3>
+<p>Every total on this screen is calculated over the items you are allowed to see. If some parts or change orders in the workspace are restricted to an access group you are not in, they are not in your counts, your averages or your ranking. Two people can therefore open Analytics at the same moment and read different numbers, and neither is wrong.</p>
+<p>Restricted parts are not quietly dropped out of a total, which would understate it. A part you cannot see makes the cost of every assembly above it unknown, and an unknown cost keeps that assembly out of <code>Top cost drivers</code> — the same treatment a part with no unit cost gets. Requirement coverage behaves the same way: a requirement covered only by a part you cannot see is counted as uncovered for you, because saying otherwise would confirm that a hidden part exists and what it is for.</p>
+<h2 id="the-activity-log">The activity log</h2>
+<p><a href="https://saas.turboplm.com/activity" rel="noopener">Activity</a> is the audit trail, headed &quot;Activity log&quot;. It is written automatically — nobody types an entry, and nobody can edit or delete one. Every successful change made through the application is RECORDED as one row, newest first; which of those rows you are shown is the role question above.</p>
+<h3>What a row tells you</h3>
+<ul><li><code>When</code> — the date and time the change completed.</li><li><code>User</code> — who made it. A row with no user attached shows as &quot;system&quot;.</li><li><code>Method</code> — the kind of change: POST created something, PATCH or PUT edited something, DELETE removed something.</li><li><code>Path</code> — the address of what was changed, which is the most precise thing in the row. <code>/parts/42</code> is part 42 itself; <code>/bom-lines/91</code> is a single line on a bill of materials.</li><li><code>Entity</code> — the record the path was recognised as, with its id, for example &quot;PART #42&quot;. A dash means the path did not match any of the known patterns; the path column still tells you what happened.</li></ul>
+<p>Most rows expand: use the control at the start of the row to see the values that were sent with the change. A delete usually expands to an empty set, because there was nothing to send. Passwords, tokens and secrets are stored as &quot;[redacted]&quot;, so the trail never becomes somewhere to read a credential.</p>
+<p>A row identifies what was touched by number, not by name: it says &quot;PART #42&quot;, never the part number or the title, and nothing in the row is a link. That number is the one in the address bar when the item is open, so a row reading <code>/parts/42</code> is the part you reach at /parts/42 from <a href="https://saas.turboplm.com/parts" rel="noopener">the parts list</a>.</p>
+<h3>Narrowing it down</h3>
+<p>Two filters sit above the table. <code>Entity type</code> restricts to one kind of record, and <code>Search path</code> matches anywhere inside the path, ignoring case. The search runs when you press Enter or click the search button — typing alone does not filter. Empty the box and press Enter to go back to everything. Changing either filter returns you to page one. The pager reports the total as a count of entries and lets you change how many appear on a page.</p>
+<aside class="callout note">The <code>Entity type</code> list is shorter than the set of things actually recorded. Process plans, operations, alternates, review decisions, document links and manufacturer parts all produce entries, but have no option in the dropdown. Use <code>Search path</code> for those — searching for &quot;process-plans&quot; or &quot;operations&quot; finds them. Records that have no entity pattern at all, such as projects, RFQs and quality records, are also only reachable by path search.</aside>
+<p>To follow one item, search for its path. Searching <code>/parts/42</code> finds changes to part 42 itself and to the things addressed underneath it, such as its revisions and its attributes. It is a plain text match, not a path match, so it also finds <code>/parts/420</code> — read the Path column rather than trusting the count.</p>
+<h3>What is not in the log</h3>
+<p>This is the part that surprises people, and it is worth knowing before you go looking for something that was never recorded.</p>
+<ul><li>Reading is not recorded. Only changes are. The log cannot tell you who looked at a drawing.</li><li>Failed attempts are not recorded. A change refused because a revision was released, because a number was already taken, or because your role does not allow it, leaves no row. If something you tried is missing from the log, the most likely explanation is that it did not happen.</li><li>Sign-ins and sign-outs are not recorded. The log covers work done on the data, not sessions.</li><li>Work a supplier does in the supplier portal is not recorded here. A quote arriving against one of your RFQs leaves no row; the quote itself, on the RFQ, is the record of it.</li></ul>
+<p>Work done by an integration through an API key is attributed to the person who created that key: a key acts as its creator and never has more authority than they do. Nothing in the row marks it as machine-made, so if a colleague's name appears against a run of changes made at three in the morning, look for an integration before you ask them about it.</p>
+<aside class="callout warn">The log records the request that made a change, not a before-and-after picture of the record. It answers &quot;who changed this part, and when&quot;, not &quot;what did the description say last week&quot;. For the shape of a design at a point in time, take a baseline; to compare two revisions, use BOM Compare.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../product/working-with-parts.html">Working with parts</a></li><li><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a></li><li><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a></li><li><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

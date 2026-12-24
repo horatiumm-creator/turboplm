@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lifecycle, and why a revision stops being editable · TurboPLM documentation</title>
+<meta name="description" content="The four states a revision moves through, what each one allows, and the checks that can refuse a release." />
+<link rel="canonical" href="https://turboplm.com/docs/concepts/lifecycle-and-the-edit-gate.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Lifecycle, and why a revision stops being editable · TurboPLM documentation" />
+<meta property="og:description" content="The four states a revision moves through, what each one allows, and the checks that can refuse a release." />
+<meta property="og:url" content="https://turboplm.com/docs/concepts/lifecycle-and-the-edit-gate.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html" class="on">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Concepts</div><h1>Lifecycle, and why a revision stops being editable</h1><p class="lede">The four states a revision moves through, what each one allows, and the checks that can refuse a release.</p><p class="approutes">In the app: <code>/parts/:id</code>, <code>/ecns/:id</code></p><p>A lifecycle state belongs to a revision, not to a part. One part can hold a Released rev A, an Obsolete rev B and an In Work rev C at the same time, and the tag beside the <code>Revision</code> selector always refers to the revision you have selected.</p>
+<h2 id="the-four-states">The four states</h2>
+<ul><li><strong>In Work</strong> — the design is being changed. This is the only state in which the eBOM, the process plan and the change note can be edited.</li><li><strong>In Review</strong> — it has been handed over for a decision. Editing is already closed. The revision either goes forward to Released or back to In Work.</li><li><strong>Released</strong> — this is the design of record. It is what other BOMs resolve to, what production is built against, and it cannot be edited again.</li><li><strong>Obsolete</strong> — superseded, and kept. Nothing is deleted; the revision simply stops being the one other BOMs pick up.</li></ul>
+<p>The buttons that move between them sit to the right of the <code>Revision</code> selector and change with the state: <strong>Submit for review</strong> in In Work, <strong>Approve &amp;amp; release</strong> and <strong>Reject</strong> in In Review, <strong>Mark obsolete</strong> once Released. Reject sends the revision back to In Work with nothing lost. Once a revision is Released there is no way back to In Work — changing the design again means a new revision.</p>
+<h2 id="the-edit-gate">The edit gate</h2>
+<p>The moment a revision leaves In Work, everything that describes the design of that version becomes read-only:</p>
+<ul><li>eBOM lines — adding, editing, removing, and the alternates hanging off a line.</li><li>The change note on the Overview tab.</li><li>The process plan: the plan itself, its operations, and the materials each operation consumes.</li></ul>
+<p>Attempting any of them anyway answers &quot;Revision B is RELEASED and cannot be modified&quot;, quoting the revision and the state it is actually in. Seeing that message usually means the page was open while somebody else advanced the revision — reload, and the buttons will be gone.</p>
+<aside class="callout note">Part-level information is not gated: the part name, description, category, unit of measure, unit cost, attributes, documents and the approved manufacturer list stay editable no matter what state any revision is in. They describe the part, not one version of its design.</aside>
+<h2 id="what-can-refuse-a-release">What can refuse a release</h2>
+<h3>Child parts without a released revision</h3>
+<p><strong>Approve &amp;amp; release</strong> is refused when any component on the revision's eBOM has no Released revision of its own: &quot;Cannot release: child parts without a released revision: P-10004, P-10007&quot;. The message names the offenders, and the same parts carry an amber warning triangle in the <code>Rev</code> column of the eBOM.</p>
+<p>There are two ways out, and which one you want depends on the change:</p>
+<ul><li>Release the children first, bottom up, then release the parent.</li><li>Put the parent and the children on the same change order. A change order releases every affected revision in one transaction, so a child released in the same batch satisfies the gate.</li></ul>
+<h3>Outstanding signatures</h3>
+<p>Where an administrator has configured signature requirements, releasing a revision is also refused until they hold valid signatures: &quot;Cannot release: signatures outstanding for: APPROVED&quot;. With no requirements configured, nothing is gated and this never appears.</p>
+<h3>Somebody got there first</h3>
+<p>Every transition is written conditionally on the state it expected to find. Two people pressing at once produce &quot;Cannot approve: revision B was changed concurrently — reload and try again&quot; for the loser, rather than two transitions both appearing to succeed.</p>
+<h2 id="revisions-driven-by-a-change-order">Revisions driven by a change order</h2>
+<p>When a revision is the target of an active change order, the part page shows a banner reading &quot;This revision is managed by ECN-10021 (In Review) — progress the change through the ECN&quot;, linking to the change order, and the submit, approve, reject and obsolete buttons are hidden.</p>
+<p>This is not a display trick. The transition is refused underneath too, with &quot;Revision is managed by ECN-10021 (IN_REVIEW) — progress the change through the ECN&quot;. The change order owns the timing: it is what releases every affected revision together, and letting one of them be released on its own beforehand would defeat that.</p>
+<aside class="callout warn">Editing is a separate question from transitioning. A managed revision that is still In Work can have its eBOM and process plan edited normally — that is the work the change order exists to carry. Only the lifecycle buttons move to the change order.</aside>
+<h2 id="obsolete-is-not-delete">Obsolete is not delete</h2>
+<p><strong>Mark obsolete</strong> is available on a Released revision and is how a design is withdrawn. The revision, its eBOM, its process plan and its release date all stay. Other BOMs stop resolving to it, because they prefer the latest Released revision — so obsoleting the only released revision of a part will make every parent that uses it fail its own release gate until a newer revision is released.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/parts-and-revisions.html">Parts and revisions</a></li><li><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a></li><li><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

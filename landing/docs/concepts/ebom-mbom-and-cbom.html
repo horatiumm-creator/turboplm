@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>eBOM, mBOM and cBOM: three structures, one product · TurboPLM documentation</title>
+<meta name="description" content="This tool keeps the CAD structure, the engineering structure and the manufacturing structure as three separate lists, and gives you two views that compare them." />
+<link rel="canonical" href="https://turboplm.com/docs/concepts/ebom-mbom-and-cbom.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="eBOM, mBOM and cBOM: three structures, one product · TurboPLM documentation" />
+<meta property="og:description" content="This tool keeps the CAD structure, the engineering structure and the manufacturing structure as three separate lists, and gives you two views that compare them." />
+<meta property="og:url" content="https://turboplm.com/docs/concepts/ebom-mbom-and-cbom.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html" class="on">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Concepts</div><h1>eBOM, mBOM and cBOM: three structures, one product</h1><p class="lede">This tool keeps the CAD structure, the engineering structure and the manufacturing structure as three separate lists, and gives you two views that compare them.</p><p class="approutes">In the app: <code>/parts/:id</code></p><p>Most disagreements about a product structure are not disagreements at all: they are two people reading two different lists. This tool keeps three, names them separately, and never quietly merges them. The tabs on a part page run in the order the information is produced — <code>cBOM</code>, then <code>eBOM</code>, then <code>mBOM / Manufacturing</code>.</p>
+<ul><li><strong>cBOM</strong> — the assembly structure read out of a CAD file. Design drew it; nobody typed it.</li><li><strong>eBOM</strong> — what engineering designed. These are the BOM lines on the revision you have selected — the structure that gets released.</li><li><strong>mBOM</strong> — what manufacturing consumes, and where. The process plan's operations, and the materials each operation uses.</li></ul>
+<p>They are separate because they genuinely differ. The mBOM knows that four fasteners go on at operation 30 and that two per hundred are lost to stripped threads; the eBOM only knows there are four. The mBOM carries thread-lock, which no engineer would put on a drawing parts list. The cBOM contains whatever the modeller called the product in the CAD file, which may not yet be a part at all.</p>
+<h2 id="the-cbom-what-the-cad-file-says">The cBOM: what the CAD file says</h2>
+<p>The <code>cBOM</code> tab reads the assembly out of a CAD file attached to this part or revision on the <code>Documents</code> tab. It reads STEP, IGES and BREP files — the extensions .step, .stp, .iges, .igs, .brep and .brp. With nothing readable attached, the tab says &quot;No readable CAD model is linked to this part&quot;.</p>
+<p>The structure is extracted once and stored against that document version, not re-read on every page view. A document version never changes, so its cBOM cannot drift away from the file it came from. The selector in the <code>CAD structure</code> card picks which version you are looking at, and <strong>Re-read</strong> runs the extraction again for that version.</p>
+<p>Two things the card may say instead of a tree:</p>
+<ul><li>&quot;The CAD kernel could not read this file&quot; — the extraction failed, and the reason is printed underneath.</li><li>&quot;This file carries no readable product structure&quot; — the file was read but holds no assembly, which is the normal answer for a single solid part or a drawing.</li></ul>
+<p>Where a CAD assembly places the same component several times, the rows collapse into one line with the number of instances as its quantity — a STEP file repeats an instanced part once per placement, and a BOM wants four, not four rows.</p>
+<aside class="callout note">Matching a CAD product name to a part happens every time you look at the tab, and is never stored. The name is matched against part numbers first, then against part names, both ignoring case. A name that matches more than one part stays unmatched rather than guessing, and shows the <code>No part</code> tag. Because nothing is stored, a part you create after the upload starts matching immediately.</aside>
+<h2 id="the-ebom">The eBOM</h2>
+<p>The <code>eBOM</code> tab is the structure of the revision you have selected. <strong>Add component</strong> adds a line; the first level is editable and deeper levels come from each child's own resolved revision, so to change them you open the child part.</p>
+<p><strong>Import from CAD</strong> opens <code>Import eBOM from CAD</code>. The proposal table tags every row <code>Add</code>, <code>Quantity</code>, <code>Remove</code>, <code>No part</code> or <code>Unchanged</code>, and nothing is written until you press the button in the corner, which counts what it is about to do — <strong>Apply 6 changes</strong>. Three checkboxes decide what that count includes:</p>
+<ul><li>&quot;Import every level — each sub-assembly into its own part's In Work revision&quot;. Left off, only the immediate children of the CAD root are imported, and the count of deeper nodes is reported as a note rather than an error.</li><li>&quot;Create parts for the N unmatched product(s) and add them&quot;, which creates a part per unmatched CAD name and then adds it.</li><li>&quot;Remove the N eBOM line(s) absent from the CAD assembly&quot;. Off by default, and deliberately so: a partial CAD export must not be able to strip your eBOM.</li></ul>
+<h2 id="the-mbom">The mBOM</h2>
+<p>The <code>mBOM / Manufacturing</code> tab holds one process plan per revision: <strong>Add operation</strong> for a step, and <strong>Add material</strong> inside an operation for what that step consumes. Two fields on a material are what make the mBOM more than a copy of the eBOM:</p>
+<ul><li><code>Scrap %</code> — expected process loss on that material at that operation.</li><li><code>Consumable</code> — a manufacturing-only material such as adhesive, solder or thread-lock. It is tagged <code>Consumable</code> in the materials table instead of <code>Component</code>.</li></ul>
+<p><strong>Generate from eBOM</strong> creates the plan if there is not one, then appends a single operation named &quot;Assembly&quot; consuming every eBOM line that no operation already consumes. It is safe to press twice: with nothing left to add it refuses with &quot;Every eBOM line is already consumed by an operation&quot; rather than creating an empty operation. With an empty eBOM it refuses with &quot;Add eBOM lines before generating a manufacturing plan&quot;.</p>
+<h2 id="the-two-reconciliation-views">The two reconciliation views</h2>
+<p>Comparing the three structures is the point of keeping them apart. Each comparison lives next to the structure it is checking.</p>
+<h3>cBOM against eBOM</h3>
+<p>The <code>cBOM &amp;harr; eBOM</code> card sits under the CAD tree. It compares the top level of the CAD assembly — the immediate children of the root product — against this revision's eBOM lines, one row per part or per unmatched CAD name:</p>
+<ul><li><code>Aligned</code> — the model and the eBOM agree.</li><li><code>Quantity differs</code> — both have it, with different quantities.</li><li><code>Not on eBOM</code> — modelled in CAD, never released to the eBOM.</li><li><code>Not in model</code> — on the eBOM but absent from the CAD assembly.</li><li><code>No part</code> — a CAD product with no part behind it, so there is nothing to compare.</li></ul>
+<p>Below it, <code>Compare CAD versions</code> diffs this CAD version against another one of the same document, tagging each occurrence <code>Added</code>, <code>Removed</code>, <code>Quantity</code> or <code>Unchanged</code>. Rows are keyed by the full path through the tree, so a part used in two places is two rows. Both versions need a readable structure for the comparison to run.</p>
+<h3>eBOM against mBOM</h3>
+<p>The <code>eBOM &amp;harr; mBOM</code> card sits above the operations list. One row per part appearing in either structure, worst first, with the eBOM quantity, the mBOM quantity, a separate <code>With scrap</code> figure, and the operations that consume it:</p>
+<ul><li><code>Aligned</code> — the quantities agree.</li><li><code>Quantity differs</code> — the eBOM and the mBOM disagree on how many are used.</li><li><code>Not consumed</code> — on the eBOM, but no operation consumes it. The plan is incomplete, and this is the one to fix first.</li><li><code>Not on eBOM</code> — consumed by an operation, absent from the eBOM, and not flagged as a consumable.</li><li><code>Consumable</code> — manufacturing-only material, expected to be absent from the eBOM.</li></ul>
+<h2 id="two-things-that-look-like-defects-and-are-not">Two things that look like defects and are not</h2>
+<p>The status of a row is decided on the nominal quantity, before any scrap is applied. A material set to 2 % scrap reads as <code>Aligned</code> against an eBOM quantity of 100, and the scrapped-up 102 appears in the <code>With scrap</code> column for planning. Scrap is expected process loss, not a disagreement about the design.</p>
+<p>A material flagged <code>Consumable</code> gets its own status rather than reading as an mBOM-only defect. The count of consumables is reported separately, so a plan whose only mBOM-only entries are adhesive and solder still reports &quot;The manufacturing plan covers the eBOM&quot;.</p>
+<aside class="callout warn">The eBOM and the process plan belong to the revision, so both are editable only while it is In Work. Once it is In Review or Released, <strong>Add component</strong>, <strong>Add operation</strong>, <strong>Import from CAD</strong> and <strong>Generate from eBOM</strong> disappear and the server refuses the write with &quot;Revision B is RELEASED and cannot be modified&quot;. The cBOM is unaffected — it belongs to the CAD file, not the revision.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/parts-and-revisions.html">Parts and revisions</a></li><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a></li><li><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

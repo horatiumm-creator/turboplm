@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Find numbers, effectivity and alternates · TurboPLM documentation</title>
+<meta name="description" content="The three things on a BOM line that are not the quantity — what each one controls, and what it does not." />
+<link rel="canonical" href="https://turboplm.com/docs/concepts/effectivity-alternates-and-find-numbers.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Find numbers, effectivity and alternates · TurboPLM documentation" />
+<meta property="og:description" content="The three things on a BOM line that are not the quantity — what each one controls, and what it does not." />
+<meta property="og:url" content="https://turboplm.com/docs/concepts/effectivity-alternates-and-find-numbers.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html" class="on">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Concepts</div><h1>Find numbers, effectivity and alternates</h1><p class="lede">The three things on a BOM line that are not the quantity — what each one controls, and what it does not.</p><p class="approutes">In the app: <code>/parts/:id</code></p><p>A line on the <code>eBOM</code> tab says which part is used and how many. Three other fields on it are easy to skip past and change what the structure means: the find number, the effectivity dates and the alternates. This article is what each of them actually does.</p>
+<h2 id="find-numbers">Find numbers</h2>
+<p><strong>Find number</strong> — the position of a component on its parent's list, in the <code>Find #</code> column.  It is the number a drawing balloon points at and the number a shop floor packet is picked against, so it needs to stay put when the list is re-sorted.</p>
+<p>Leave <code>Find #</code> empty when you add a component and it is assigned automatically: the next multiple of ten above the highest one already on this revision, so a new BOM numbers itself 10, 20, 30 and there is room to insert a line at 15 later. The eBOM always displays in find-number order.</p>
+<ul><li>A find number must be unique within one parent revision. Reusing one is refused with &quot;Find number already used&quot;.</li><li>A part may appear only once on a given BOM. Adding it twice is refused with &quot;Part is already on this BOM&quot; — if you need four in two places, that is one line with a quantity of four and reference designators telling them apart.</li></ul>
+<aside class="callout note">Find numbers travel with the structure. They are the <code>Find</code> column of the CSV export, and in the STEP structure export the find number is written as the identifier of the assembly usage, which is where a receiving PDM system looks for an item number.</aside>
+<h2 id="reference-designators">Reference designators</h2>
+<p><code>Reference designators</code> is free text — &quot;R1, R2, C4&quot; — shown in the <code>RefDes</code> column. Nothing parses it, counts it or checks it against the quantity. It is there to say which instances the line covers, and it travels through both exports: as the <code>RefDes</code> column in the CSV, and in the STEP structure export as the name of the assembly usage.</p>
+<aside class="callout note">The STEP export deliberately leaves the format's own single-designator slot empty and carries the text as the usage name instead. A slot the schema says holds one designator would misrepresent a list like &quot;R1, R2, R5&quot; to any system that splits assemblies by designator.</aside>
+<h2 id="effectivity">Effectivity</h2>
+<p>A line can carry a date range in the <code>Effective</code> field of the add or edit dialog. Either end can be left empty, and an empty end is open — a line with only a start date is effective from then onwards, and a line with neither is effective always. The <code>Effectivity</code> column reads &quot;from 2026-03-03&quot;, &quot;until 2026-06-01&quot; or &quot;2026-03-03 &amp;rarr; 2026-06-01&quot;.</p>
+<p>The <code>As of</code> date picker above the table is what those dates are for. Pick a date and the structure is filtered to the lines that were effective at that instant, at every level of the tree, and an <code>effectivity filter active</code> tag appears so you cannot mistake a filtered structure for the whole one. A line's start date is inclusive and its end date is exclusive: a line ending on 1 June is out of the structure from the first moment of 1 June.</p>
+<aside class="callout warn">Effectivity is a filter you apply, not a rule the tool enforces. It does not gate a release, it is not applied to the cost roll-up, and the CSV and STEP exports contain every line regardless — the CSV carries the two dates in its own columns so the receiving system can apply them. A line that has gone out of effect is still on the revision.</aside>
+<p>Effective dates are also refused if they are the wrong way round: &quot;effectiveFrom must be before effectiveTo&quot;.</p>
+<h2 id="alternates">Alternates</h2>
+<p><strong>Alternate</strong> — an approved substitute recorded against one BOM line. It is the answer to &quot;the specified capacitor is on eight weeks' lead, may we fit the other one&quot; — recorded once, against the line, rather than in an email.</p>
+<ol><li><strong>Open the line for editing on the eBOM tab</strong> In the tree view, the edit action is on any line whose owning assembly is itself In Work — the revision on this page for a first-level line, the sub-assembly above it for a deeper one — and only while the revision on this page is In Work and your role allows writing. A released revision on screen locks every row, however In Work a sub-assembly below it is; open that sub-assembly on its own page to edit its lines.</li><li><strong>Scroll to the Alternates section of the dialog</strong> Search for the part, add an optional note, and add it.</li><li><strong>Check the eBOM row</strong> The line now carries a &quot;+1 alt&quot; tag beside the part name; hovering it lists the alternate part numbers.</li></ol>
+<p>Two refusals worth knowing:</p>
+<ul><li>&quot;Alternate cannot be the same as the BOM line part&quot; — a part cannot be its own substitute.</li><li>&quot;Part is already an alternate on this BOM line&quot; — it is already recorded.</li></ul>
+<p>Alternates belong to the revision, like the rest of the eBOM, so they can only be added or removed while it is In Work — and they are copied forward when you create the next revision, along with the line itself.</p>
+<aside class="callout note">The reason to record an alternate before the swap happens is what it does to the as-built record. When a build unit is recorded as consuming a part against a BOM line, the deviation report asks whether that part is an approved alternate of the line. If it is, the row reads <code>Substituted</code> and the quantity counts against the planned line. If it is not, the same swap becomes two defects: the planned part reads <code>Missing</code> and the fitted one <code>Unplanned</code>. A short build is still a <code>Qty mismatch</code> either way — an approved alternate does not hide a shortfall.</aside>
+<h2 id="a-change-order-s-effectivity-is-a-different-thing">A change order's effectivity is a different thing</h2>
+<p>A change order carries one <code>Effectivity date</code> for the whole change. It is editable only while the change order is a draft, and the release confirmation shows what will be recorded as &quot;Effectivity date: …&quot; — reading &quot;today&quot; when the field is empty, because releasing stamps the day it was released. It is a recorded statement of when the change takes effect — it does not filter any structure, and the <code>As of</code>  picker does not read it.</p>
+<aside class="callout note">The change-order record can hold a serial-number cut-in (&quot;from S/N 0042&quot;) instead of a date, and the two are mutually exclusive — setting both is refused with &quot;Set either effectivityDate or effectiveFromSerial, not both&quot;, because a cut-in that is both a date and a unit is ambiguous. A change order carrying a serial cut-in is not date-stamped at release, so the two never collide. The change order screen offers only the date field; the serial cut-in is reachable through the API, and it stays editable through review rather than only in draft, because the serial a change starts at is often pinned down late.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/parts-and-revisions.html">Parts and revisions</a></li><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a></li><li><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a></li><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

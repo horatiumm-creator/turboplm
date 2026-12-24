@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Documents, versions and the vault · TurboPLM documentation</title>
+<meta name="description" content="Uploading drawings, specs and CAD files, the check-out lock that stops two people overwriting each other, the 3D viewer, and marking up a model for review." />
+<link rel="canonical" href="https://turboplm.com/docs/product/documents-and-the-vault.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Documents, versions and the vault · TurboPLM documentation" />
+<meta property="og:description" content="Uploading drawings, specs and CAD files, the check-out lock that stops two people overwriting each other, the 3D viewer, and marking up a model for review." />
+<meta property="og:url" content="https://turboplm.com/docs/product/documents-and-the-vault.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html" class="on">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Product</div><h1>Documents, versions and the vault</h1><p class="lede">Uploading drawings, specs and CAD files, the check-out lock that stops two people overwriting each other, the 3D viewer, and marking up a model for review.</p><p class="approutes">In the app: <code>/documents</code>, <code>/documents/:id</code></p><p><a href="https://saas.turboplm.com/documents" rel="noopener">Documents</a> holds the files: drawings, specifications, datasheets, CAD models, photographs. Each document has a number, a title, a category and a stack of versions, and it can be linked to the parts, revisions and change orders it belongs to.</p>
+<p>The <strong>vault</strong> is the discipline on top of that. Before you can put up a new version of a document you have to check it out, which reserves the right to produce that version and tells everyone else you are working on it. Without that, two engineers upload minutes apart and the second one silently wins.</p>
+<h2 id="creating-a-document">Creating a document</h2>
+<ol><li><strong>Press New document</strong> Top right of the documents list.</li><li><strong>Choose a file</strong> A file is required — the server refuses a document with no file. This becomes version 1.</li><li><strong>Give it a title and a category</strong> Title is required, up to 200 characters. The categories are Drawing, Specification, Datasheet, CAD model, Image and Other.</li><li><strong>Press Create</strong> The document is numbered automatically — DOC-10001 upwards — and you land on its page.</li></ol>
+<p>The list searches on number or title and filters by category. Its <code>Vault</code>  column shows who is holding what across the whole workspace: <code>Available</code>, <code>Checked out by you</code>, <code>Checked out by &amp;lt;name&amp;gt;</code> or <code>Lock expired</code>.</p>
+<h2 id="linking-a-document-to-something">Linking a document to something</h2>
+<p>A link points a document at exactly one thing: a part, a specific part revision, or a change order. Attach from the other end — the <strong>Documents</strong> tab of a part carries two cards, <code>Part documents</code> and <code>Rev &amp;lt;letter&amp;gt; documents</code>, each with <strong>Attach existing</strong> and <strong>Upload new</strong>. A change order page has the same card.</p>
+<p>Use a part link for something that stays true across revisions (a datasheet, a material certificate) and a revision link for something that describes that revision only (the drawing at rev C). The same document cannot be linked to the same target twice. The <code>Linked to</code> card on the document page lists every link and takes one off with <strong>Remove</strong>; from the part side the same action is called <strong>Unlink</strong>.</p>
+<h2 id="the-vault-check-out-check-in">The vault: check out, check in</h2>
+<p>The lock bar sits under the header on a document page and always says what state the document is in and what you can do about it.</p>
+<ol><li><strong>Check out</strong> Takes the lock. The optional Note tells colleagues what you are editing (&quot;Reworking the mounting holes&quot;), and it is shown beside the lock.</li><li><strong>Do the work in your CAD system</strong> The lock does not stop anyone reading or downloading the file — only uploading over it.</li><li><strong>Check in</strong> Choose the file and an optional version note. The new version is created and the lock is released in one step; a check-in that stored the file but left the lock held would be worse than either outcome alone.</li></ol>
+<p><strong>Cancel check-out</strong> releases the lock without creating a version, for when the work came to nothing. <strong>Refresh check-out</strong> appears when the lock is already yours: checking out your own document again is not an error, it just pushes the expiry out. A user who lost their browser tab should not be stuck.</p>
+<aside class="callout warn">Uploading a version without holding the lock is refused with 409 <code>Check out DOC-10003 before uploading a new version</code>. On screen you meet this earlier and more kindly: <strong>Upload new version</strong> is disabled with the reason in a tooltip, so you do not choose a file and then fail.</aside>
+<h3>When someone else is holding it</h3>
+<ul><li>The bar reads &amp;ldquo;Checked out by &amp;lt;name&amp;gt; since &amp;lt;date&amp;gt;&amp;rdquo;. Your upload is refused with <code>&amp;lt;number&amp;gt; is checked out by &amp;lt;name&amp;gt;</code>.</li><li>Locks expire after seven days. An expired lock is shown as <code>Lock expired</code> and anyone may take it; when you do, the message names whose lock you broke, so a takeover is never silent.</li><li>An <strong>ADMIN</strong> can take a live lock with <strong>Break lock</strong>, but a reason is required and it is written into the audit trail and shown as the new lock note. Everyone else is told an administrator can break the lock if it is blocking them.</li></ul>
+<p>Deleting a document does not need the lock — a delete is not an edit of content — but it is refused while somebody else holds one, so a delete cannot pull a file out from under whoever is editing it. Only the document&amp;rsquo;s creator or an <strong>ADMIN</strong> can delete it, and it takes every version and link with it.</p>
+<p>A <strong>VIEWER</strong> can read the vault state but cannot check documents out.</p>
+<h2 id="versions">Versions</h2>
+<p>The <code>Versions</code> card lists every version with its file name, size, note, who uploaded it and when, and a <strong>Download</strong> action. Versions are numbered upwards and are never replaced — the previous file stays exactly as it was, which is the point of keeping them.</p>
+<h2 id="cad-files-and-the-viewer">CAD files and the viewer</h2>
+<p>Upload a STEP, IGES or BREP file and TurboPLM converts it in the background for the viewer. The upload itself never waits for that and never fails because of it. The <code>CAD</code> column on each version, and the <code>Preview &amp;amp; design review</code> card, show where the conversion got to:</p>
+<ul><li><code>Converting…</code> — running. The page polls and updates itself.</li><li><code>Derivative ready</code> — done. The card also shows the triangle count and the bounding-box size in millimetres, which are the two numbers that tell you whether a model is going to be slow.</li><li><code>Not converted</code> — the format was skipped.</li><li><code>Conversion failed</code> — the kernel could not read the file; the error is shown next to the tag.</li></ul>
+<p>For the last two, a <strong>Convert now</strong> button runs the conversion again there and then and reports what happened. Where a document has several versions, the selector on the preview card switches which one you are looking at.</p>
+<h2 id="design-review-markup">Design review markup</h2>
+<p>A markup is a comment anchored to a place in a specific version, with a thread under it. It belongs to the version and not to the document, so a comment about a hole in the wrong place does not silently follow a new upload.</p>
+<h3>Anchors</h3>
+<p>The <code>Anchor</code> control offers only the kinds that make sense for the file in front of you:</p>
+<ul><li><code>2D point</code> and <code>2D box</code> — on an image. Place them with <strong>Place 2D point</strong> or <strong>Place 2D box</strong> and click, or drag a box. They are stored against a page number and in proportional coordinates, so they stay put when the window is resized.</li><li><code>3D pin</code> — a point on a model with the camera that framed it stored alongside, so &amp;ldquo;look at what I was looking at&amp;rdquo; works. Existing pins are listed in the thread and tagged <code>3D anchor</code>.</li><li><code>Note</code> — no position at all, a remark about the version as a whole. This is the only kind offered for a PDF drawing.</li></ul>
+<aside class="callout note">New 3D pins cannot yet be placed from this panel — the panel says so where it applies. A pin needs a model-space point and the camera, which only the 3D viewer can supply. Use <strong>Add note</strong> in the meantime; existing pins still show and are still discussable.</aside>
+<h3>The thread</h3>
+<p>Every markup opens with a comment, which is required — an anchor with nothing said is noise. Anyone with a write role can <strong>Reply</strong>. The author or an <strong>ADMIN</strong>  can <strong>Edit</strong> the opening comment or <strong>Delete</strong> the whole thread, which cannot be undone.</p>
+<p>Close a point with <strong>Resolve</strong> or <strong>Won&amp;apos;t fix</strong>, or bring it back with <strong>Reopen</strong>. Settled markups are hidden until you turn on <code>Show resolved</code>, because an old review should not clutter a current one. Commenting notifies the markup&amp;rsquo;s author and everyone who commented before you; resolving notifies the author.</p>
+<h3>Turning a markup into a change</h3>
+<p><strong>Raise ECR</strong> opens a change request from the markup, carrying the thread and a link back, and tags the markup with the ECR number. That is the path from &amp;ldquo;that hole is in the wrong place&amp;rdquo; to a governed change. A markup can only be escalated once, and the markup keeps its own status afterwards.</p>
+<p>A <strong>VIEWER</strong> can read markups but cannot create, comment or resolve.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/working-with-parts.html">Working with parts</a></li><li><a href="../product/building-the-ebom.html">Building the eBOM</a></li><li><a href="../changes/change-requests.html">Change requests</a></li><li><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a></li><li><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

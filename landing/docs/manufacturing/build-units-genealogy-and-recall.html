@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Build units, as-built records and recall · TurboPLM documentation</title>
+<meta name="description" content="Record what was actually built — serials and lots — what went into each one, how it differs from the design, and which shipped units contain a suspect lot." />
+<link rel="canonical" href="https://turboplm.com/docs/manufacturing/build-units-genealogy-and-recall.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Build units, as-built records and recall · TurboPLM documentation" />
+<meta property="og:description" content="Record what was actually built — serials and lots — what went into each one, how it differs from the design, and which shipped units contain a suspect lot." />
+<meta property="og:url" content="https://turboplm.com/docs/manufacturing/build-units-genealogy-and-recall.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html" class="on">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Manufacturing</div><h1>Build units, as-built records and recall</h1><p class="lede">Record what was actually built — serials and lots — what went into each one, how it differs from the design, and which shipped units contain a suspect lot.</p><p class="approutes">In the app: <code>/build-units</code>, <code>/build-units/:id</code>, <code>/traceability</code></p><p>The eBOM says what should be built. A build unit says what was. Everything under <code>Manufacturing &amp;rsaquo; Build Units</code> is a record of real hardware: the serial or lot code on it, the revision it was built to, and the units that went inside it.</p>
+<p>There are two kinds, and they are the same sort of record:</p>
+<ul><li><strong>Serial</strong> — one physical object. Its quantity is exactly 1 and the field is locked to it .</li><li><strong>Lot</strong> — a batch, with a quantity greater than zero. A lot can be split across several parents until it is used up .</li></ul>
+<p>Because both are one kind of record, a trace does not care which it walks through: a lot of cells inside a pack inside a vehicle is one chain.</p>
+<h2 id="creating-a-build-unit">Creating a build unit</h2>
+<p><strong>New build unit</strong> on <a href="https://saas.turboplm.com/build-units" rel="noopener">the build units list</a> opens the form.</p>
+<ol><li><strong>Pick the kind, and the quantity if it is a lot</strong> A serial is fixed at quantity 1. A lot needs a quantity — that is the size of the batch, and it is the ceiling on how much of it can be consumed later.</li><li><strong>Leave Identifier blank unless you have one to type</strong> Blank generates the next number: SN-10001 upwards for serials, LOT-10001 upwards for lots. Serials and lots draw from separate runs. A typed identifier must be unique — a clash is refused with &quot;Identifier SN-10042 is already in use&quot;.</li><li><strong>Choose the part, then the revision it is built to</strong> Only released revisions are offered. If the picker says the part has no released revision yet, that part cannot be built to yet — release a revision first.</li><li><strong>Add notes if they are worth keeping</strong> Work order, cell, operator. Free text.</li></ol>
+<aside class="callout note">The revision you choose is not decoration. It is the baseline the deviation report compares the finished unit against, so building to the wrong revision makes every later comparison wrong. Building to an unreleased revision is refused outright, with &amp;ldquo;Cannot build to C: it is IN_WORK&amp;rdquo;.</aside>
+<h2 id="the-status-of-a-unit">The status of a unit</h2>
+<p>A unit moves through these states, using the buttons on its own page:</p>
+<ul><li><strong>In Progress</strong> — the unit is being built. This is the only state in which its as-built record can be changed .</li><li><strong>Completed</strong> — <strong>Complete</strong> stamps the built date and freezes the as-built record .</li><li><strong>Shipped</strong> — <strong>Ship</strong> stamps the shipped date. A shipped unit can no longer be edited at all .</li><li><strong>Scrapped</strong> — <strong>Scrap</strong>, available from In Progress or Completed .</li></ul>
+<p><strong>Reopen</strong> takes a Completed unit back to In Progress and clears its built date, which is how you correct an as-built record you have already closed.</p>
+<aside class="callout warn">Two refusals to know about. Reopening is refused once a parent has consumed the unit — &amp;ldquo;Cannot reopen: SN-10005 is already built into SN-10011&amp;rdquo; — because changing what is inside it would invalidate that parent&amp;rsquo;s record. And scrapping cannot be undone through the app: there is no transition out of Scrapped, so a mistake there is permanent data.</aside>
+<p>Editing the identifier, quantity or notes stops once the unit is Shipped or Scrapped; the <strong>Edit</strong> button disappears and the server answers &amp;ldquo;SN-10005 is SHIPPED and cannot be modified&amp;rdquo;. Reducing a lot&amp;rsquo;s quantity below what parents have already drawn from it is refused too, and the message says how much is already consumed.</p>
+<h2 id="recording-what-went-into-it">Recording what went into it</h2>
+<p>The <code>As-built record</code> card is the list of units consumed by this one. <strong>Add consumed unit</strong> appears only while the parent is In Progress.</p>
+<ul><li><code>Unit consumed</code> — search by serial or lot code. Only Completed and Shipped units are offered: you cannot build something into a product before it is itself finished. Forced through anyway, the server answers &amp;ldquo;LOT-10004 is IN_PROGRESS and cannot be consumed&amp;rdquo;.</li><li><code>Quantity consumed</code> — how much of it went in. For a lot this draws down its remaining balance.</li><li><code>eBOM line satisfied</code> — which line of the design this consumption covers. Leave it blank to record an unplanned consumption.</li></ul>
+<p>These are the refusals you will meet, and what each one means:</p>
+<ul><li>&amp;ldquo;SN-10011 is COMPLETED — reopen it to change the as-built record&amp;rdquo;. The parent is finished. Reopen it, add the line, complete it again.</li><li>&amp;ldquo;SN-10004 is already built into SN-10009&amp;rdquo;. One physical object is in one place. If it really came back out, remove it from the other parent first — or record the removal as a service part swap.</li><li>&amp;ldquo;Cannot consume 5 of LOT-10002: only 3 of 10 remains&amp;rdquo;. A lot can be split across many parents, but not beyond its own quantity.</li><li>&amp;ldquo;LOT-10002 is already recorded on SN-10011 — remove that line first&amp;rdquo;. One line per child on a parent; change the existing line rather than adding a second.</li><li>&amp;ldquo;Recording this consumption would create a genealogy cycle&amp;rdquo;. The unit you are consuming already contains this one, somewhere further down.</li></ul>
+<aside class="callout note">Leaving <code>eBOM line satisfied</code> blank is allowed on purpose. What is being recorded is reality, and reality sometimes includes a part nobody planned. It shows in the table as an unplanned line, and in the deviation report as Unplanned.</aside>
+<h3>Substitutions are worked out for you</h3>
+<p>If the unit you picked is of a different part from the one on the eBOM line you pointed at, the line is flagged as a substitution automatically — you never set that flag yourself. The modal warns before you save (&amp;ldquo;Recorded as a substitution: P-10044 in place of P-10012&amp;rdquo;) so the tag is not a surprise afterwards.</p>
+<h2 id="genealogy">Genealogy</h2>
+<p>The <code>Genealogy</code> card shows what went into this unit, several levels down, as an expandable tree. Each row is a consumed unit with its part, the quantity consumed and its current status. The walk stops at fifteen levels; a row that has more underneath it than the walk reached is tagged &amp;ldquo;depth limit — not expanded&amp;rdquo;.</p>
+<p>The reverse view is on the unit&amp;rsquo;s header, under <code>Consumed by</code>: the parents this unit went into.</p>
+<h2 id="as-built-versus-as-designed">As-built versus as-designed</h2>
+<p>The <code>As-built vs as-designed</code> card compares the as-built record against the eBOM of the revision the unit was built to. One row per part, worst first:</p>
+<aside class="callout note">The <code>Planned</code> figure is the eBOM quantity multiplied by the unit&amp;rsquo;s own quantity. For a serial that multiplier is 1, so nothing changes; for a lot of 10 assemblies a line of 4 per assembly is expected to have drawn 40. Record what the whole lot consumed, not what one of them did, or every row reads Qty mismatch.</aside>
+<ul><li><strong>Qty mismatch</strong> — planned and built quantities differ. A shortfall counts here even when an alternate was involved, so a short build cannot hide behind a substitution .</li><li><strong>Missing</strong> — on the eBOM, never consumed.</li><li><strong>Unplanned</strong> — consumed, not on the eBOM.</li><li><strong>Substituted</strong> — an approved alternate of the planned part was used. Reported distinctly, not as a defect — the plan was met, just not with the first-choice part .</li><li><strong>Match</strong> — planned and built agree.</li></ul>
+<p>Only an approved alternate of the planned part reads as Substituted. A swap to anything else reads as two rows — the planned part Missing, the fitted part Unplanned — with the <code>Stood in for</code> column naming the link between them, so the pair reads as one event rather than two unrelated defects.</p>
+<p>The <code>Nonconformances</code> card at the foot of the page lists quality records raised against this unit, so its build history and its quality history sit on one screen.</p>
+<h2 id="tracing-forward-the-recall-question">Tracing forward: the recall question</h2>
+<p>Genealogy answers &amp;ldquo;what is in this unit&amp;rdquo;. <a href="https://saas.turboplm.com/traceability" rel="noopener">Traceability</a> answers the opposite question, which is the one that matters when a lot turns out to be bad: what did this end up inside, and how much of it has left the building.</p>
+<ol><li><strong>Pick the suspect serial or lot</strong> One search box at the top of the page, by identifier.</li><li><strong>Read the shipped count first</strong> Shipped units containing this one is the large figure. Red means those units are out of your hands and someone has to act on them; green means nothing has left. The three tiles beside it — Units affected, Still in-house, Already scrapped — break the same set down into what you can still stop and what is already written off.</li><li><strong>Work from the Shipped units to act on table</strong> Copy identifiers puts the whole list on your clipboard, ready to paste into a recall or customer notice.</li><li><strong>Use the full forward trace for the rest</strong> Every unit the suspect one ended up in, nearest first. Levels up is how many consumptions away it is; How it got in spells out the chain, and top level marks the units nothing else contains.</li></ol>
+<p>Two answers that are not tables, and are easy to misread:</p>
+<ul><li>A unit that was shipped without ever being built into anything gets a warning rather than a trace — it went out on its own, so the recall set is that unit itself.</li><li>A unit that has not been consumed anywhere and has not shipped gets an empty state, which means exactly what it says: nothing to chase.</li></ul>
+<h2 id="who-can-do-this">Who can do this</h2>
+<p>A <strong>VIEWER</strong> can read every screen here but cannot create a unit, record a consumption or change a status. On a unit&amp;rsquo;s own page the reason is written out (&amp;ldquo;An engineer account is needed to build or change this unit&amp;rdquo;); on the list the <strong>New build unit</strong> button is not shown at all. Where item-level access has been applied to a unit, someone without write access to that unit is refused with &amp;ldquo;You do not have write access to this build unit&amp;rdquo; even though they can see it.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a></li><li><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a></li><li><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

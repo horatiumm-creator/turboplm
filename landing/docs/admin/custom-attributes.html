@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Custom attributes per part category · TurboPLM documentation</title>
+<meta name="description" content="Adding the fields your parts actually need — thickness, finish, voltage — to one category at a time, and what each field type accepts." />
+<link rel="canonical" href="https://turboplm.com/docs/admin/custom-attributes.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Custom attributes per part category · TurboPLM documentation" />
+<meta property="og:description" content="Adding the fields your parts actually need — thickness, finish, voltage — to one category at a time, and what each field type accepts." />
+<meta property="og:url" content="https://turboplm.com/docs/admin/custom-attributes.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html" class="on">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Administration</div><h1>Custom attributes per part category</h1><p class="lede">Adding the fields your parts actually need — thickness, finish, voltage — to one category at a time, and what each field type accepts.</p><p class="approutes">In the app: <code>/admin/attributes</code>, <code>/parts/:id</code></p><p>A part in TurboPLM carries a fixed set of fields out of the box: part number, name, description, category, unit of measure and unit cost. Everything else your trade needs to record about a part — sheet thickness, plating, operating voltage, RoHS status — is a <strong>custom attribute</strong> — a field you define, attached to one part category.</p>
+<p>Attributes belong to a category, not to the whole workspace. A thickness defined on Mechanical never appears on a Software part, and never has to be left blank there. That is the whole reason the definitions are filed by category rather than kept in one long list.</p>
+<h2 id="who-does-what">Who does what</h2>
+<p>Only an <strong>ADMIN</strong> creates, changes or deletes a definition, at <a href="https://saas.turboplm.com/admin/attributes" rel="noopener">Admin &amp;rsaquo; Attributes</a>. The Admin menu is not shown to anyone else, and typing the address directly sends a non-admin back to the dashboard.</p>
+<p>Filling the values in needs an <strong>ENGINEER</strong> or <strong>ADMIN</strong> role. A <strong>VIEWER</strong> sees the values but gets no <strong>Edit attributes</strong> button.</p>
+<h2 id="defining-an-attribute">Defining an attribute</h2>
+<ol><li><strong>Pick the category first</strong> The <code>Part category</code> selector at the top of <code>Admin &amp;rsaquo; Attributes</code> decides which definitions you are looking at and which category a new one lands on. The choices are Assembly, Mechanical, Electrical, Purchased, Raw material and Software.</li><li><strong>Click New attribute</strong> The dialog is titled &quot;New attribute&quot; and has five fields.</li><li><strong>Name — the internal identifier</strong> Lower case letters, digits and underscores, starting with a letter, at most 40 characters: finish_colour, wall_thickness_mm. It must be unique within its category. This is the only field you cannot change later, so pick it deliberately.</li><li><strong>Label — what people read</strong> The text shown on the part page. This one can be reworded whenever you like: &quot;Wall thickness (mm)&quot;.</li><li><strong>Type, and Choices if the type is a list</strong> Text, Number, Date, Yes/No or List of choices. Choosing List of choices reveals a Choices field — type each allowed value and press Enter. A list with no choices is refused.</li><li><strong>Required and Sort order, then Create</strong> Sort order is a plain integer; definitions appear on the part in sort order, then alphabetically by label, so leaving everything at 0 gives you alphabetical order. Required is explained below.</li></ol>
+<aside class="callout note">The <code>Name</code> field is greyed out when you reopen a definition with <strong>Edit</strong>. Label, type, choices, required and sort order can all be changed; the internal name is fixed once the definition exists. If you need a different name, create a new definition and delete the old one — and read the warning about deleting first.</aside>
+<h3>What each type accepts</h3>
+<p>Values are checked against the definition&amp;apos;s type when the part is saved, and a value that does not fit is refused with a message naming the label.</p>
+<ul><li><code>Text</code> — anything. No validation at all.</li><li><code>Number</code> — must parse as a finite number, otherwise <em>&amp;ldquo;Wall thickness&amp;rdquo; must be a number</em>. The part page gives you a numeric field.</li><li><code>Date</code> — a date picker on the part page; a value that is not a readable date is refused with <em>must be a valid date</em>.</li><li><code>Yes/No</code> — a switch. It reads back as Yes or No on the part.</li><li><code>List of choices</code> — a dropdown limited to the choices you supplied. Anything else is refused with <em>must be one of:</em> followed by the list, which is also the quickest way to see what the choices currently are.</li></ul>
+<h3>What &amp;ldquo;Required&amp;rdquo; actually does</h3>
+<p>It marks the attribute. In the definitions table the row gets a red <code>required</code> tag, and on a part where the value is still empty the value column shows a red <code>required</code> tag instead of a dash — so the gap is visible to whoever opens the part.</p>
+<aside class="callout warn">Nothing refuses a save because a required attribute is blank. There is no gate on releasing a revision, on a change order, or anywhere else. Treat it as a prompt to the person filling the part in, not as a rule the system enforces.</aside>
+<h2 id="filling-values-in-on-a-part">Filling values in on a part</h2>
+<ol><li><strong>Open the part and go to the Attributes tab</strong> The tab appears when the part’s category has at least one definition. An administrator sees the tab on every part, empty when the category has none — which is a quick way to check whether you defined the attribute on the category you meant.</li><li><strong>Click Edit attributes</strong> The dialog lists every definition for the category, in sort order, with the field type it was defined as.</li><li><strong>Fill in what you know and click Save</strong> Leaving a field empty is fine — it is stored as no value, and the part page shows a dash. Clearing a field that had a value removes the value.</li></ol>
+<aside class="callout note">Attribute values are part data, not revision data. They are not versioned, they are not frozen when a revision is released, and changing one does not create a revision. If a value has to be controlled — a tested breakdown voltage, say — it belongs in a released document or on the drawing, not only here.</aside>
+<h2 id="changing-a-part-apos-s-category">Changing a part&amp;apos;s category</h2>
+<p>A part&amp;apos;s category is editable from <strong>Edit</strong> on the part page. Move a part to a different category and it immediately shows that category&amp;apos;s attributes instead. The values recorded under the old category are not shown any more, but they are not thrown away either: move the part back and they reappear.</p>
+<h2 id="changing-or-deleting-a-definition">Changing or deleting a definition</h2>
+<p><strong>Edit</strong> reopens the dialog. Two changes are worth thinking about before you make them, because neither goes back and re-checks the values already stored:</p>
+<ul><li>Changing the type. A Text attribute holding &quot;approx 3&quot; that you switch to Number keeps that value. It is only re-validated the next time someone saves that part, and then it is refused until they fix it.</li><li>Removing a choice from a list. Parts already carrying the removed value keep it, and it stays visible on the part page — but the dropdown no longer offers it, so nobody can set it again.</li><li>Switching a List of choices to any other type discards the choices. Switching back means typing them in again.</li></ul>
+<aside class="callout warn"><strong>Delete</strong> removes the definition and every value stored against it on every part, in one step. The confirmation says so — <em>All values stored on parts for this attribute will be deleted too</em> — and there is no undo and no export of what was lost. If you only want the field to stop being used, rename its label to say so, or clear the values you care about into a document first.</aside>
+<h2 id="when-something-is-refused">When something is refused</h2>
+<ul><li><em>Attribute &amp;ldquo;wall_thickness&amp;rdquo; already exists for category MECHANICAL</em> (409) — that internal name is taken on this category. The same name on a different category is fine; uniqueness is per category, not workspace-wide.</li><li><em>name must be lowercase letters, digits and underscores (starting with a letter), at most 40 characters</em> — a capital letter, a space, a hyphen or a leading digit. The dialog catches most of these before it sends.</li><li><em>options are required for a LIST attribute</em> — a list type with no choices. Add at least one.</li><li><em>&amp;ldquo;Finish&amp;rdquo; does not apply to SOFTWARE parts</em> (400) — a value was sent for a definition belonging to a different category than the part. From the screen this only happens if somebody changed the part&amp;apos;s category in another tab while your dialog was open; reload the part.</li><li>No <strong>New attribute</strong> button, or the address bounces you to the dashboard — you are not an <strong>ADMIN</strong>. Ask an administrator to add the definition; you can still fill the values in once it exists.</li></ul>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/working-with-parts.html">Working with parts</a></li><li><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

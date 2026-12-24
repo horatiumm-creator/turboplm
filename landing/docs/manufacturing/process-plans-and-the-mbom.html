@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Process plans and the mBOM · TurboPLM documentation</title>
+<meta name="description" content="Turn an eBOM into a sequence of operations that consume material, with scrap allowances, and read the comparison that shows where the two structures disagree." />
+<link rel="canonical" href="https://turboplm.com/docs/manufacturing/process-plans-and-the-mbom.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Process plans and the mBOM · TurboPLM documentation" />
+<meta property="og:description" content="Turn an eBOM into a sequence of operations that consume material, with scrap allowances, and read the comparison that shows where the two structures disagree." />
+<meta property="og:url" content="https://turboplm.com/docs/manufacturing/process-plans-and-the-mbom.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html" class="on">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Manufacturing</div><h1>Process plans and the mBOM</h1><p class="lede">Turn an eBOM into a sequence of operations that consume material, with scrap allowances, and read the comparison that shows where the two structures disagree.</p><p class="approutes">In the app: <code>/parts/:id</code></p><p>A part carries two parts lists in this tool, and they are separate structures on purpose.</p>
+<ul><li><strong>eBOM</strong> — what engineering designed. It lives on the <code>eBOM</code> tab: one line per child part, with a find number and a quantity.</li><li><strong>mBOM</strong> — what manufacturing consumes, and at which operation. It lives on the <code>mBOM / Manufacturing</code> tab as a process plan holding a sequence of operations, each of which consumes materials.</li></ul>
+<p>The mBOM is not the eBOM with extra columns. It says where each part goes in, it can consume the same part at two different operations, and it carries material the eBOM never mentions — adhesive, solder, thread-lock. That is why the two are compared rather than merged, and the comparison sits at the top of the tab.</p>
+<aside class="callout warn">Everything on this tab follows the same edit gate as the eBOM: the plan, its operations and their materials can only be changed while the revision you are looking at is In Work. Once it is In Review, Released or Obsolete the buttons are gone, and the server refuses with &amp;ldquo;Revision B is RELEASED and cannot be modified&amp;rdquo;. To change a released process, take a new revision of the part — the new revision starts with a copy of the previous plan, operations and materials included.</aside>
+<h2 id="creating-the-plan">Creating the plan</h2>
+<p>Open the part, select the In Work revision, then the <code>mBOM / Manufacturing</code> tab. With no plan yet you get <strong>Create process plan</strong>, which makes an empty plan named Manufacturing Process. <strong>Edit</strong> in the plan header renames it and adds a description.</p>
+<p>The faster start is <strong>Generate from eBOM</strong>, described below. It creates the plan for you if there is not one.</p>
+<h2 id="operations">Operations</h2>
+<p><strong>Add operation</strong> opens a form with these fields:</p>
+<ul><li><code>Name</code> — required. The operation as the floor knows it: Kitting, Press fit, Final assembly, Test.</li><li><code>Seq</code> — the order operations run in. Leave it blank and the next multiple of ten is assigned (10, 20, 30 and so on), which leaves room to insert an operation later without renumbering everything after it. Type a number that is already used and the save is refused with &amp;ldquo;Sequence number already used&amp;rdquo;.</li><li><code>Work center</code> — free text: the cell, the bench or the machine.</li><li><code>Description</code> — what the operator does.</li><li><code>Setup minutes</code> and <code>Run minutes</code> — the tool stores both and sums them into the totals line above the table. It does not multiply run time by a build quantity, so record them the way your own costing expects to read them.</li></ul>
+<p>The operations table is ordered by sequence. Expand a row to see the materials that operation consumes. Deleting an operation also removes its materials, which the confirmation says before you agree to it.</p>
+<h2 id="materials-on-an-operation">Materials on an operation</h2>
+<p><strong>Add material</strong> inside an expanded operation attaches a part to that operation. Search by part number or name, then set:</p>
+<ul><li><code>Quantity</code> and <code>UoM</code> — how much this operation draws per assembly.</li><li><code>Scrap %</code> — expected process loss, entered as a percentage. Two per cent is typed as 2 and stored as 0.02. The field accepts 0 to 99.</li><li><code>Consumable</code> — a switch. Turn it on for material that is legitimately absent from the eBOM: adhesive, solder, thread-lock, masking tape.</li><li><code>Notes</code> — anything the planner needs to say about that draw.</li></ul>
+<p>In the materials table the allowance shows in the <code>Scrap</code> column, and <code>Type</code> shows either Component or Consumable. The part itself cannot be changed once the material is saved — remove the line and add the right part instead.</p>
+<aside class="callout note">A scrap factor is a planning figure, not a discrepancy. A material with quantity 4 and 2 % scrap still counts as four per assembly in the comparison below; the scrapped-up figure of 4.08 is reported alongside it so a buyer can plan against the real draw.</aside>
+<h2 id="generate-from-ebom">Generate from eBOM</h2>
+<p><strong>Generate from eBOM</strong>, in the header of the <code>eBOM ↔ mBOM</code> card, does the mechanical part of the job.</p>
+<ol><li><strong>It creates the process plan if there is not one</strong> Named Manufacturing Process, the same as the manual button.</li><li><strong>It adds one operation called Assembly</strong> Its sequence number is one above the highest already in the plan, so a generated operation lands after your existing ones rather than on a tens boundary. Rename and renumber it afterwards if you want to.</li><li><strong>That operation consumes every eBOM line nothing has consumed yet</strong> Quantity and unit of measure are copied from the eBOM line. Any part already consumed somewhere in the plan is left alone.</li></ol>
+<p>Because it only picks up what is not yet consumed, the button is safe to press twice. The second press changes nothing and says &amp;ldquo;Every eBOM line is already consumed by an operation&amp;rdquo;. With an empty eBOM it refuses with &amp;ldquo;Add eBOM lines before generating a manufacturing plan&amp;rdquo; — build the eBOM first.</p>
+<p>Treat the result as a starting point. One Assembly operation that consumes everything is rarely how the part is really built: split it into real operations and move each material on to the operation that actually draws it.</p>
+<h2 id="reading-the-ebom-mbom-comparison">Reading the eBOM ↔ mBOM comparison</h2>
+<p>The card above the operations compares the two structures, one row per part appearing in either of them. A banner summarises: green when the plan covers the eBOM, amber with a count of discrepancies when it does not. <strong>Refresh</strong> re-reads it, and it also refreshes itself after any change you make on the tab.</p>
+<p>Rows are sorted worst first, then by part number. The statuses are:</p>
+<ul><li><strong>Quantity differs</strong> — the part is on both sides, but the eBOM quantity and the total the operations consume do not agree. Either the plan is wrong, or the design moved and the plan has not caught up .</li><li><strong>Not consumed</strong> — on the eBOM, but no operation consumes it. The plan is incomplete: somebody has to decide where that part goes in .</li><li><strong>Not on eBOM</strong> — an operation consumes it, the eBOM does not list it, and it is not flagged as a consumable. Either it belongs on the eBOM, or the material needs the consumable switch turned on .</li><li><strong>Consumable</strong> — consumed only by materials flagged consumable. Expected, not a defect; it is listed so you can see what the process draws that the design does not .</li><li><strong>Aligned</strong> — the quantities agree.</li></ul>
+<h3>The columns</h3>
+<ul><li><code>eBOM</code> — the quantity on the engineering line.</li><li><code>mBOM</code> — the total nominal quantity across every operation that consumes the part. This is the figure the status compares.</li><li><code>With scrap</code> — the same total with each material&amp;rsquo;s scrap factor applied, highlighted when it differs from the nominal figure. Nothing is wrong when these two disagree; that is what a scrap allowance is for.</li><li><code>Consumed by</code> — which operations draw the part, with the quantity and scrap percentage on each. This is how you find the one operation with the wrong quantity when a part is consumed at three of them.</li></ul>
+<h2 id="material-requirements">Material requirements</h2>
+<p>Below the plan, the <code>Material requirements</code> card answers the buying question: for the number in <code>Build qty</code>, how much raw material does this assembly need. It walks the BOM tree, totals each material net and gross of scrap, and lists the parts that have no material specified — those are the holes in material planning, reported rather than silently skipped. <strong>CSV</strong> exports the table.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a></li><li><a href="../product/building-the-ebom.html">Building the eBOM</a></li><li><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a></li><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

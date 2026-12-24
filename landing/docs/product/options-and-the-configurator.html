@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Product options and the configurator · TurboPLM documentation</title>
+<meta name="description" content="Carrying several product variants on one BOM by putting conditions on lines, then resolving a chosen configuration into the list of parts it actually needs." />
+<link rel="canonical" href="https://turboplm.com/docs/product/options-and-the-configurator.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Product options and the configurator · TurboPLM documentation" />
+<meta property="og:description" content="Carrying several product variants on one BOM by putting conditions on lines, then resolving a chosen configuration into the list of parts it actually needs." />
+<meta property="og:url" content="https://turboplm.com/docs/product/options-and-the-configurator.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html" class="on">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Product</div><h1>Product options and the configurator</h1><p class="lede">Carrying several product variants on one BOM by putting conditions on lines, then resolving a chosen configuration into the list of parts it actually needs.</p><p class="approutes">In the app: <code>/configure</code>, <code>/parts/:id</code></p><p>Most products ship in more than one flavour, and maintaining a separate assembly for each one is how BOMs get out of step with each other. TurboPLM lets one BOM carry every variant: lines are tagged with the option values they belong to, and the <a href="https://saas.turboplm.com/configure" rel="noopener">Configurator</a> resolves a chosen set of answers into the list of parts that configuration actually needs.</p>
+<p>Three pieces, in order: option groups on the part, conditions on the BOM lines, then a resolution.</p>
+<h2 id="option-groups-and-values">Option groups and values</h2>
+<p>The <strong>Options</strong> tab on a part page is where the choices live. A group is one question — Battery, Housing colour, Cable length — and its values are the answers.</p>
+<ol><li><strong>Press Add option group</strong> On the Options tab of the part that is the configurable product.</li><li><strong>Give it a Code and a Name</strong> The code is the short identifier used when resolving — up to 20 characters of letters, digits, underscore and hyphen, e.g. BATTERY. The name is what people read, e.g. Battery pack. A code already used on this part is refused.</li><li><strong>Decide Required and Multi-select</strong> Required means a variant cannot be resolved without an answer to this group. Multi-select means more than one value may be chosen at once — leave it off and the group takes exactly one.</li><li><strong>Add the values</strong> Add value on the group card. Each value has its own code and name (6S — 6-cell pack). Turn on Default to have it preselected on the Configurator page.</li></ol>
+<p>Each value shows how many BOM lines currently depend on it, so you can see what deleting one would affect. A group with no values cannot be configured, and the table says so.</p>
+<h2 id="putting-conditions-on-bom-lines">Putting conditions on BOM lines</h2>
+<p>Conditions are set from the eBOM, not from the Options tab. Open a line with <strong>Edit</strong> on the <strong>eBOM</strong> tab and an <code>Options</code> field appears at the foot of the form, grouped by option group. It only appears once the part has at least one option group.</p>
+<ul><li>Leave it empty and the line is <em>always</em> included, whatever is chosen.</li><li>Pick one or more values and the line is included only for configurations that selected at least one of them.</li></ul>
+<aside class="callout note">On an existing line, selecting values <em>replaces</em> that line&amp;rsquo;s conditions rather than adding to them. Leave the field untouched and the conditions stay as they are.</aside>
+<p>The values offered are only the ones belonging to this part&amp;rsquo;s own option groups. Conditioning a line on another part&amp;rsquo;s option is refused with <code>Option values must belong to an option group of this part</code>. Like every other BOM edit, this needs the revision to be In Work.</p>
+<h3>The rule that decides what is in</h3>
+<p>There is only one, and it is worth stating plainly:</p>
+<ul><li>A line with no conditions is always included.</li><li>A line with conditions is included when at least one of its condition values has been selected.</li></ul>
+<p>So conditions on a line are an <em>or</em>, not an <em>and</em>. A line tagged with both <code>4S</code> and <code>6S</code> is in for either battery, not only for both.</p>
+<h2 id="resolving-a-configuration">Resolving a configuration</h2>
+<p><a href="https://saas.turboplm.com/configure" rel="noopener">Configurator</a> is in the sidebar. Pick the product and the revision, answer the groups, and press <strong>Resolve</strong>.</p>
+<p>Each group gets one control: a single-select where the group takes one answer, a multi-select where it takes several. Values marked default come preselected. Required groups are tagged <code>Required</code> in red. A part with no option groups says so — every line of that revision is unconditional.</p>
+<h3>What comes back</h3>
+<ul><li>Three tiles: <code>Included lines</code>, <code>Excluded lines</code> and <code>Always included</code>, the last being how many lines carry no conditions at all.</li><li>The included lines in a table — find number, part, category, quantity, resolved revision, and a <code>Conditions</code> column showing either the option codes that let the line in, or <code>always</code>.</li><li>The excluded lines behind an <code>Excluded lines</code> panel you can open. They are worth a look: a line you expected in the build appearing here usually means its conditions are wrong, not that your answers were.</li></ul>
+<p>The card header repeats the part, the revision and the selections you made, so a screenshot of the result says what it was a result of.</p>
+<aside class="callout warn">Two things are refused rather than guessed at, both by name. Leaving a required group unanswered gives <code>Select an option for Battery pack</code>. Giving two values to a group that is not multi-select gives <code>Battery pack accepts a single option</code>. In both cases the message names the group, so you know which control to go back to.</aside>
+<p>Resolution is a read. It works on any revision, released or not, and it changes nothing — it does not create a variant part, and it does not write to the BOM. What you get is the answer to &amp;ldquo;what does this configuration need?&amp;rdquo;, which is the question a build or a quote actually asks.</p>
+<p>Deleting an option value, or a whole group, removes the conditions built on it from every BOM line — the confirmation tells you how many lines that is. A line left with no conditions at all afterwards is unconditional, which means it starts appearing in every configuration. Read the count before you confirm.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/building-the-ebom.html">Building the eBOM</a></li><li><a href="../product/working-with-parts.html">Working with parts</a></li><li><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

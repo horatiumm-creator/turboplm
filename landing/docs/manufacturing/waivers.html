@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Waivers · TurboPLM documentation</title>
+<meta name="description" content="Bounded permission, granted in advance by a named person, to ship something that does not match its released design — and how that differs from a deviation report." />
+<link rel="canonical" href="https://turboplm.com/docs/manufacturing/waivers.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Waivers · TurboPLM documentation" />
+<meta property="og:description" content="Bounded permission, granted in advance by a named person, to ship something that does not match its released design — and how that differs from a deviation report." />
+<meta property="og:url" content="https://turboplm.com/docs/manufacturing/waivers.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html" class="on">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Manufacturing</div><h1>Waivers</h1><p class="lede">Bounded permission, granted in advance by a named person, to ship something that does not match its released design — and how that differs from a deviation report.</p><p class="approutes">In the app: <code>/waivers</code></p><p><strong>waiver</strong> — bounded permission, granted in advance by a named person, to ship something that does not match its released design. It names the part, says why the departure is acceptable, and — this is the part that makes it a waiver rather than a note — says over how much production: a quantity, a date, or both.</p>
+<p>It is <em>not</em> a deviation report. The <code>As-built vs as-designed</code> card on a build unit compares what was actually consumed against the eBOM it was meant to be built to. That is an observation, after the fact, and it carries no approval and no authority — nobody signed it, and it permits nothing. A waiver is the opposite kind of document: a decision taken <strong>before</strong> the units ship, by somebody other than the person asking, for a measured amount of production.</p>
+<aside class="callout warn">The two must never be read for each other. A deviation on a unit tells you something happened; it does not tell you anybody agreed to it. A pile of deviations with no waiver behind them is not a set of approved departures, it is a set of unapproved ones that nobody has decided about yet.</aside>
+<p>The register is at <code>Manufacturing &amp;rsaquo; Waivers</code>. Waivers are numbered <code>WVR-10001</code> upward from your organisation&amp;rsquo;s own sequence.</p>
+<h2 id="who-can-do-what">Who can do what</h2>
+<p>A waiver is not one of the access-controlled item types; the <em>part</em> it waives is. Requesting, approving, rejecting, closing and recording usage are all treated as writing that part&amp;rsquo;s engineering record, because granting or consuming permission to depart from a design is exactly that. So the gate is the part&amp;rsquo;s own write access: a part you cannot read answers 404 as though the waiver were not there, and one you can read but not change answers 403.</p>
+<p>A <strong>VIEWER</strong> can read the register and open any waiver, but sees none of the action buttons — no <strong>Request a waiver</strong>, no <strong>Approve</strong>, no <strong>Record a usage</strong>.</p>
+<h2 id="requesting-one">Requesting one</h2>
+<ol><li><strong>Press Request a waiver</strong> Top right of the register.</li><li><strong>Say what departure is being permitted</strong> Title is the one-line version. Justification is why this departure is acceptable and over what production — it is the field an auditor reads first, and it survives a rejection.</li><li><strong>Pick the part</strong> Search by part number or name. This cannot be changed afterwards, so get it right now.</li><li><strong>Link an ECN if there is one</strong> Optional. Use it when the waiver covers production while a change is in flight.</li><li><strong>Set the bound — a quantity, a date, or both</strong> Quantity limit is a positive whole number of units. Expires at is a date and time. At least one is required.</li><li><strong>Press Create</strong> The waiver is created as a Draft and its detail opens. A draft permits nothing yet.</li></ol>
+<h3>Why it has to be bounded</h3>
+<p>Both bounds are optional and at least one is required. Submit neither and the server refuses with <code>A waiver must be bounded: set a quantityLimit, an expiresAt, or both</code>.</p>
+<p>That is not form validation being fussy. A waiver with no quantity and no date is permanent, unmeasured permission to ship something that does not match its drawing — which is not a waiver at all, it is a quiet amendment to the design that never went through a change order. The bound is the whole difference between &amp;ldquo;we accepted forty of these&amp;rdquo; and &amp;ldquo;we stopped building to the drawing&amp;rdquo;.</p>
+<p>A quantity that is not a positive whole number is refused with <code>quantityLimit must be a positive whole number of units</code>. Both bounds are also enforced by the database; the route checks them first so that a plain bad request comes back as one rather than as a server fault.</p>
+<aside class="callout note">On an edit, the bound is re-checked against the <em>merged</em> result, not just the fields you sent. Clearing <code>Quantity limit</code> on a waiver that has no date is therefore refused with the same sentence — the edit would have left it unbounded.</aside>
+<h3>A past expiry date is accepted on purpose</h3>
+<p>Nothing stops you setting <code>Expires at</code> to a date that has already gone, and there is no warning. A retrospective waiver is a real document: it records that a departure which already happened was reviewed and accepted. Refusing to let anyone write that down would not make the departure go away, it would just leave it undocumented.</p>
+<p>What a retrospective waiver cannot do is permit a future shipment, and it does not — it reports as <code>Expired</code> the moment it is approved, and recording a usage against it is refused.</p>
+<h2 id="the-lifecycle">The lifecycle</h2>
+<p>Draft &amp;rarr; Pending &amp;rarr; Approved, with Rejected and Closed as the two ends, and Expired computed rather than chosen.</p>
+<ul><li><strong>Draft</strong> — yours to edit or delete. <strong>Submit for approval</strong> moves it on. A draft permits nothing: recording a usage against it is refused with <code>Waiver WVR-10001 is DRAFT and permits nothing until it is approved</code>.</li><li><strong>Pending</strong> — somebody has been asked to decide. Still editable, and <strong>Approve</strong> and <strong>Reject</strong> both appear.</li><li><strong>Approved</strong> — the only state that permits anything. Usage can be recorded against it, and <strong>Close</strong> ends it early.</li><li><strong>Rejected</strong> and <strong>Closed</strong> — terminal. Neither permits anything, and the refusal names which it is: <code>Waiver WVR-10001 was rejected</code> or <code>Waiver WVR-10001 was closed on 14 Oct 2026</code>.</li></ul>
+<p>Every action checks the state it expects and says what it found: <code>Cannot approve: waiver WVR-10001 is DRAFT (requires PENDING)</code>. Only a Draft can be deleted — once submitted, the waiver is a record, and an approved one has units recorded against it whose rows would go with it, deleting the answer to &amp;ldquo;what shipped under this exception&amp;rdquo; along with the exception.</p>
+<aside class="callout warn">The part cannot be re-pointed after creation. <code>Part</code> is disabled on an edit, and sending it anyway is refused with <code>A waiver&amp;rsquo;s part cannot be changed — raise a waiver against the other part instead</code>. Re-pointing would carry this waiver&amp;rsquo;s number, its justification and its place in somebody&amp;rsquo;s approval queue onto a different design.</aside>
+<h3>You cannot approve your own</h3>
+<p>If you requested it, <strong>Approve</strong> is refused with <code>You requested waiver WVR-10001, so you cannot approve it — a waiver must be approved by somebody other than the requester</code>. A bounded exception somebody granted themselves is not a control, it is a note to file; this record&amp;rsquo;s entire value is that a second person looked at the departure and accepted it.</p>
+<p>An <strong>ADMIN</strong> is exempt, and that is deliberate rather than an oversight. A great many installations are one or two people, and they would otherwise have no way to approve any waiver at all — the practical alternative is not better separation of duties, it is somebody editing the row in the database, where nothing records who did it. The control the exemption keeps is <strong>attribution</strong>: the approver is stamped with the admin&amp;rsquo;s own identity, the request is audited, and the register shows plainly in <code>Requested by</code> and <code>Approved by</code> that the same person asked and granted.</p>
+<p>Approving a waiver whose window has already closed is refused, naming the date: <code>Cannot approve waiver WVR-10001: it expired on 14 Oct 2026. Re-date it before approving.</code> Writing Approved onto a permission that permits nothing would leave a row in the register reading as live until somebody tried to use it.</p>
+<h3>A rejection keeps its reason</h3>
+<p><strong>Reject</strong> asks for a <code>Reason</code> and will not proceed without one. The reason is <strong>appended to the waiver&amp;rsquo;s notes</strong> with its author and date — <code>Rejected by Dana Ruiz on 14 Oct 2026: the clearance is load-bearing on this bracket</code> — and the notes are shown on the detail drawer.</p>
+<p>There is no separate rejection-reason field, and that is the point: why a bounded exception was refused is the one fact a rejected waiver has to keep. It is what stops the same request coming back next week, and it is what an auditor asks for. Appended rather than overwritten, so the justification the requester wrote survives beside the answer.</p>
+<h2 id="recording-what-shipped-under-it">Recording what shipped under it</h2>
+<p>An approved waiver permits a measured amount of production, and the measurement is the list of units. <strong>Record a usage</strong> on the detail drawer adds one, under <code>Units shipped under this waiver</code>.</p>
+<ol><li><strong>Press Record a usage</strong> Beside the Units shipped under this waiver heading.</li><li><strong>Find the build unit</strong> Search by serial or lot identifier. The list shows each unit with its part number and status.</li><li><strong>Add a note if it helps</strong> Optional, and the place to say which batch or work order this was.</li><li><strong>Press Record</strong> Used goes up by one and Remaining comes down by one.</li></ol>
+<p>One unit per waiver, and the unit has to be the right kind of unit. The refusals are:</p>
+<ul><li><code>SN-0042 is already recorded against waiver WVR-10001</code> — one unit cannot spend the allowance twice, and two rows would double it in anything that counts them.</li><li><code>SN-0042 is a unit of BRK-220, which neither is nor uses BRK-114 — waiver WVR-10001 can only be consumed by a unit of that part or of an assembly that uses it</code>. The check walks upward through the structure; the unit&amp;rsquo;s part is named only if you may see it, and if the walk hit its depth cap the message says so rather than claiming a structural conclusion it cannot support.</li><li><code>Waiver WVR-10001 expired on 14 Oct 2026</code> or <code>Waiver WVR-10001 is fully consumed: all 50 units of its allowance have already been recorded</code> — each branch names the specific bound that stopped it, because &amp;ldquo;cannot be used&amp;rdquo; tells a planner nothing they can act on.</li></ul>
+<h3>Remaining is computed, never stored</h3>
+<p><code>Remaining</code> is the quantity limit minus the number of usage rows, worked out on every read. There is no counter column anywhere — one drifts the first time a row is deleted or two requests race, and the question actually asked when a unit comes back from the field, <em>which units went out under this waiver</em>, is one a counter cannot answer at all.</p>
+<aside class="callout note">Because it is computed, a usage recorded in error can be undone. <strong>Delete</strong> on a usage row gives the allowance back: a fully consumed waiver that was reporting Expired goes back to Approved with one unit left. A stored terminal status would have made that unrecoverable, which is why it is not stored.</aside>
+<p>A waiver with no quantity bound shows <code>&amp;mdash;</code> under Limit and Remaining, never <code>0</code> — zero reads as fully consumed, and no bound is not the same thing.</p>
+<p><code>Used</code> and <code>Remaining</code> count <em>every</em> usage row, including ones whose build unit you may not read. A unit nobody here can name still spent a unit of the allowance.</p>
+<h2 id="expiry-bites-with-nobody-acting">Expiry bites with nobody acting</h2>
+<p>There is no background job in this product, and no refusal depends on one having run. Every read works out what the waiver <em>is</em> from its expiry date against the clock, and the consumption check does the same inside the transaction that would have written the row. The register is truthful the moment you open it, not the moment some overnight task last succeeded.</p>
+<p>Expiry overrides <strong>Approved only</strong>. Approved is the only state that permits anything, so it is the only one where a passed date changes what the record means. A Draft whose date has slipped stays a Draft — collapsing it to Expired would be actively harmful, because only a Draft or a Pending waiver can be edited, so the one repair it needs (re-date it) would be the one thing refused.</p>
+<h2 id="reading-the-register">Reading the register</h2>
+<h3>Status is what the waiver is, not what the column says</h3>
+<p>The <code>Status</code> column shows the effective status — what the waiver is right now. An approved waiver whose date has passed, or whose allowance is spent, reads <code>Expired</code>. Where that differs from the value stored on the row, the stored one is shown quietly beside it as <code>recorded: Approved</code>, so the screen is not hiding a fact either. When a waiver cannot take one more unit, the reason appears under its status — the same sentence the refusal would give you.</p>
+<h3>The status filter applies expiry but not the quantity</h3>
+<p>Filtering by <code>Approved</code> can still return a fully consumed waiver, and the text beside the filter says so: <em>Expiry is applied by this filter; a spent quantity is not.</em> Deciding otherwise would need a count for every row, which the query cannot express, and filtering afterwards would make the total a lie. <code>Remaining</code> and the note under each status answer it exactly, per row.</p>
+<h3>A restricted row stays, and still counts</h3>
+<aside class="callout warn">A waiver against a part you have no access to is redacted in place — shown as <code>Restricted</code> — and still counted. It is never dropped. A register that silently dropped the rows you hold no grant for would answer &amp;ldquo;no outstanding exceptions&amp;rdquo; when there are three, which is a dangerous situation reported as a safe one. The same applies to a restricted ECN on a waiver, and to a usage row whose build unit you cannot read.</aside>
+<p>The count under the table is the number of waivers <em>matching the filter</em>, not the number of rows on the page, so a short page is never mistaken for a short register. Paging and redaction answer different questions: a redacted row still occupies its place in the total, which is what stops &amp;ldquo;no outstanding exceptions&amp;rdquo; being inferred from a page that simply ended.</p>
+<p>Open the <a href="https://saas.turboplm.com/waivers" rel="noopener">waiver register</a> to see where your organisation stands. A live waiver also surfaces as an advisory when somebody checks whether a revision of that part is ready to release — the person about to release it is the right person to be reminded that a departure is permitted and to check it still describes what they are releasing.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a></li><li><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a></li><li><a href="../product/releasing-an-assembly.html">Releasing an assembly</a></li><li><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

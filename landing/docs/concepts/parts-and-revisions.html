@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Parts and revisions · TurboPLM documentation</title>
+<meta name="description" content="A part is a permanent identity; a revision is one version of its design, and almost every rule in this tool applies to the revision rather than the part." />
+<link rel="canonical" href="https://turboplm.com/docs/concepts/parts-and-revisions.html" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Parts and revisions · TurboPLM documentation" />
+<meta property="og:description" content="A part is a permanent identity; a revision is one version of its design, and almost every rule in this tool applies to the revision rather than the part." />
+<meta property="og:url" content="https://turboplm.com/docs/concepts/parts-and-revisions.html" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="../index.html">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../index.html">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows.html">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around.html">Finding your way around</a><a href="../getting-started/signing-in-and-your-account.html">Signing in and your account</a><a href="../getting-started/using-help.html">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures.html">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions.html" class="on">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom.html">Building the eBOM</a><a href="../product/baselines-and-bom-compare.html">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault.html">Documents, versions and the vault</a><a href="../product/finding-duplicate-parts.html">Finding duplicate parts</a><a href="../product/managing-a-release.html">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy.html">Materials and what a build needs</a><a href="../product/options-and-the-configurator.html">Product options and the configurator</a><a href="../product/projects-and-phase-gates.html">Projects and phase gates</a><a href="../product/releasing-an-assembly.html">Releasing an assembly</a><a href="../product/requirements-and-traceability.html">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom.html">Reworking a BOM</a><a href="../product/substance-compliance.html">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea.html">The risk register and FMEA</a><a href="../product/working-with-parts.html">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders.html">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests.html">Change requests</a><a href="../changes/reviews-and-approval-workflows.html">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall.html">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas.html">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom.html">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained.html">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers.html">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence.html">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes.html">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification.html">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers.html">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity.html">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access.html">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email.html">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes.html">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../index.html">Documentation</a> › Concepts</div><h1>Parts and revisions</h1><p class="lede">A part is a permanent identity; a revision is one version of its design, and almost every rule in this tool applies to the revision rather than the part.</p><p class="approutes">In the app: <code>/parts</code>, <code>/parts/:id</code></p><p>A part page shows two different objects stacked on top of each other, and telling them apart explains most of what the tool will and will not let you do.</p>
+<ul><li><strong>Part</strong> — the permanent identity of the thing. It owns the part number, name, description, category, unit of measure and unit cost. It is created once and it never becomes a different part.</li><li><strong>Revision</strong> — one version of that part's design. It owns the eBOM, the process plan, the change note and the lifecycle state. Revisions are lettered A, B, C and so on.</li></ul>
+<p>The header card at the top of the page is the part. Below the <code>Revision</code>  selector the tabs are a mix of the two, and knowing which is which saves a lot of confusion:</p>
+<ul><li><strong>Follow the selected revision</strong> — eBOM, cBOM, Manufacturing and Cost. Switch revision and these change with it, because a bill of materials and a process plan describe one version of the design.</li><li><strong>Belong to the part</strong> — Where Used, Materials, Options, Sourcing and Requirements. These do not change when you switch revision. Which suppliers can make this part, and which requirements it satisfies, are facts about the part itself rather than about any one version of it — so do not expect a different supplier list on rev B.</li></ul>
+<h2 id="creating-a-part">Creating a part</h2>
+<p><strong>New part</strong> on <a href="https://saas.turboplm.com/parts" rel="noopener">the parts list</a> opens the <code>New part</code> dialog. Only <code>Name</code>, <code>Category</code> and <code>Unit of measure</code> are required.</p>
+<ol><li><strong>Leave Part number empty unless you have one</strong> Left blank, the number is generated in P-10001 style, counting up from the highest P- number already in use and starting at P-10001. Numbers are allocated once and never reused, so a create that fails leaves a gap — that gap is auditable and a reused number would not be.</li><li><strong>Or type your own</strong> A supplied number may use letters, digits, full stop, underscore and hyphen only, up to 40 characters. A duplicate is refused with &quot;Part number \&lt;number\&gt; already exists&quot;.</li><li><strong>The part opens with revision A already there</strong> Creating a part also creates revision A in In Work. There is no separate step to start the first design.</li></ol>
+<h2 id="editing-the-part-itself">Editing the part itself</h2>
+<p><strong>Edit</strong> in the header changes <code>Name</code>, <code>Description</code>, <code>Category</code> and <code>Unit of measure</code>. Unit cost is edited on the <code>Sourcing</code> tab, beside <code>Unit cost:</code>, because that is where the rest of the buy-side information lives.</p>
+<p>None of these are gated by the lifecycle. They describe the part, not a version of its design, so they stay editable after every revision has been released. The same is true of attributes, documents and the approved manufacturer list.</p>
+<h2 id="creating-the-next-revision">Creating the next revision</h2>
+<p><strong>New revision</strong> only appears once the newest revision of the part is Released or Obsolete. A part therefore has at most one open revision at a time: two people cannot each start a B and then argue about which one is the real B.</p>
+<p>The new revision is not empty. It is a deep copy of the one before it — every eBOM line with its find number, quantity, unit of measure, effectivity dates, alternates and variant option conditions, plus the whole process plan with its operations and their materials. You start from what was released and change what needs changing.</p>
+<p>Labels run A to Z and then AA, AB and onwards, so a long-lived part does not run out.</p>
+<aside class="callout note">Asking for a new revision while the latest one is still open is refused with &quot;Cannot revise: latest revision B is IN_WORK (must be RELEASED or OBSOLETE)&quot;. Finish or abandon the open revision first. If the revision is being driven by a change order, the change order is where it gets finished.</aside>
+<h2 id="which-revision-a-bom-shows-you">Which revision a BOM shows you</h2>
+<p>When a part appears as a component on someone else's eBOM, the tool has to decide which of its revisions to display. The rule is the same everywhere — the BOM tree, the exports, the cost roll-up, baselines:</p>
+<ul><li>The latest Released revision of that child part, if it has one.</li><li>Otherwise its latest revision, marked with an amber warning triangle reading &quot;This part has no released revision; showing its latest revision.&quot;</li></ul>
+<p>That triangle is worth acting on. A child with no released revision is exactly what will block the parent from being released.</p>
+<h2 id="deleting-a-part">Deleting a part</h2>
+<p><strong>Delete</strong> removes the part and everything under it — every revision, BOM line and process plan. It is refused outright while anything else still points at the part, with one of four messages:</p>
+<ul><li>&quot;Part is used in a BOM / process plan and cannot be deleted&quot; — it is a component on some revision, or a material on some operation.</li><li>&quot;Part is referenced as a BOM alternate and cannot be deleted&quot; — it is listed as an approved substitute on a line.</li><li>&quot;Part is referenced by an ECN and cannot be deleted&quot; — it is an affected item on a change order.</li><li>&quot;Part is referenced by a baseline and cannot be deleted&quot; — it appears in a saved snapshot of a structure.</li></ul>
+<p>The <code>Where Used</code> tab finds the BOM half of the first case — every line where this part is a component. It does not list process plans, so a part refused with that first message and nothing in <code>Where Used</code> is being consumed by an operation somewhere. For the other three, the reference has to be removed from the BOM line, change order or baseline before the part will go.</p>
+<aside class="callout note">A part that is genuinely no longer used, but is referenced by history you want to keep, is better marked obsolete than deleted: obsolete the revisions and the part stops being offered as a sensible choice while the record survives.</aside>
+<h2 id="who-can-do-what">Who can do what</h2>
+<p><strong>ADMIN</strong> and <strong>ENGINEER</strong> may create, edit and delete parts. <strong>VIEWER</strong> accounts see the same pages without the buttons; the server refuses the write regardless with &quot;Viewers have read-only access&quot;.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/lifecycle-and-the-edit-gate.html">Lifecycle, and why a revision stops being editable</a></li><li><a href="../concepts/ebom-mbom-and-cbom.html">eBOM, mBOM and cBOM: three structures, one product</a></li><li><a href="../concepts/effectivity-alternates-and-find-numbers.html">Find numbers, effectivity and alternates</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>
