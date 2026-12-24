@@ -32,7 +32,11 @@ function inline(s) {
   s = esc(s)
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) => {
     const external = /^https?:/.test(href)
-    const to = external ? href : href.replace(/\.md$/, '.html').replace(/^\.\.\//, '../')
+    // Extensionless: Cloudflare Pages serves /docs/x and 308-redirects /docs/x.html to it.
+    // Emitting .html would make every internal link a redirect — slower, and it splits the
+    // ranking signals across two URLs for one page, which is the same reason landing's
+    // sitemap.xml lists extensionless URLs only.
+    const to = external ? href : href.replace(/\.md$/, '')
     return `<a href="${esc(to)}"${external ? ' rel="noopener"' : ''}>${text}</a>`
   })
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -153,14 +157,14 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var
 
 function sidebar(currentGroup, currentSlug, depth) {
   const up = '../'.repeat(depth)
-  let h = `<a href="${up}index.html"${!currentSlug ? ' class="on"' : ''}>Documentation home</a>`
+  let h = `<a href="${up}${up ? '' : './'}"${!currentSlug ? ' class="on"' : ''}>Documentation home</a>`
   for (const [g, label] of GROUPS) {
     const list = pages.filter((p) => p.group === g).sort((a, b) => a.title.localeCompare(b.title))
     if (!list.length) continue
     h += `<h4>${esc(label)}</h4>`
     for (const p of list) {
       const on = p.group === currentGroup && p.slug === currentSlug ? ' class="on"' : ''
-      h += `<a href="${up}${p.group}/${p.slug}.html"${on}>${esc(p.title)}</a>`
+      h += `<a href="${up}${p.group}/${p.slug}"${on}>${esc(p.title)}</a>`
     }
   }
   return h
@@ -190,7 +194,7 @@ function shell({ title, description, canonical, depth, group, slug, body }) {
 <header><div class="nav">
   <a class="brand" href="${SITE}/"><span class="mark">T</span> TurboPLM</a>
   <nav class="nav-links">
-    <a href="${up}index.html">Docs</a>
+    <a href="${SITE}/docs/">Docs</a>
     <a href="${SITE}/#pricing">Pricing</a>
     <a href="${SITE}/#selfhosted">Self-hosted</a>
     <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
@@ -215,7 +219,7 @@ let n = 0
 for (const p of pages) {
   const groupLabel = (GROUPS.find(([g]) => g === p.group) || [, p.group])[1]
   const body =
-    `<div class="crumb"><a href="../index.html">Documentation</a> › ${esc(groupLabel)}</div>` +
+    `<div class="crumb"><a href="../">Documentation</a> › ${esc(groupLabel)}</div>` +
     `<h1>${esc(p.title)}</h1>` +
     (p.summary ? `<p class="lede">${inline(p.summary)}</p>` : '') +
     (p.appRoutes ? `<p class="approutes">In the app: ${inline(p.appRoutes)}</p>` : '') +
@@ -224,7 +228,7 @@ for (const p of pages) {
   mkdirSync(dirname(out), { recursive: true })
   writeFileSync(out, shell({
     title: p.title, description: p.summary || p.title,
-    canonical: `${SITE}/docs/${p.group}/${p.slug}.html`,
+    canonical: `${SITE}/docs/${p.group}/${p.slug}`,
     depth: 1, group: p.group, slug: p.slug, body,
   }))
   n++
@@ -240,7 +244,7 @@ for (const [g, label, blurb] of GROUPS) {
   if (!list.length) continue
   idx += `<h2 id="${g}">${esc(label)}</h2><p>${esc(blurb)}</p><div class="cards">`
   for (const p of list) {
-    idx += `<div class="card"><a href="${p.group}/${p.slug}.html">${esc(p.title)}</a><p>${esc(p.summary)}</p></div>`
+    idx += `<div class="card"><a href="${p.group}/${p.slug}">${esc(p.title)}</a><p>${esc(p.summary)}</p></div>`
   }
   idx += `</div>`
 }
