@@ -257,17 +257,26 @@ function tableFromRecords(records: string[][]): { columns: string[]; rows: Recor
   return { columns, rows };
 }
 
-function parseDelimitedFile(buffer: Buffer): ParsedCatalogFile {
-  let text = decodeText(buffer);
-  const directive = SEP_DIRECTIVE.exec(text);
-  let delimiter: string;
+/**
+ * Records out of delimited text whose delimiter nobody declared — for callers that already
+ * hold a string rather than an upload, which is the ERP exchange paste box.
+ *
+ * Exported so that path answers "which character separates the columns?" with this answer and
+ * not a second one of its own; see the note on `parseDelimitedTable` below, which is the same
+ * argument about the XLSX message.
+ */
+export function parseDelimitedText(text: string): string[][] {
+  // Pasted text has not been through decodeText, so the UTF-8 BOM may still be on the front.
+  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const directive = SEP_DIRECTIVE.exec(source);
   if (directive) {
-    delimiter = directive[1];
-    text = text.slice(directive[0].length);
-  } else {
-    delimiter = sniffDelimiter(text);
+    return parseDelimitedRecords(source.slice(directive[0].length), directive[1]);
   }
-  const { columns, rows } = tableFromRecords(parseDelimitedRecords(text, delimiter));
+  return parseDelimitedRecords(source, sniffDelimiter(source));
+}
+
+function parseDelimitedFile(buffer: Buffer): ParsedCatalogFile {
+  const { columns, rows } = tableFromRecords(parseDelimitedText(decodeText(buffer)));
   return { format: CatalogFormat.CSV, columns, rows };
 }
 
@@ -555,6 +564,33 @@ function fileExtension(fileName: string): string {
   return dot === -1 ? '' : fileName.slice(dot + 1).toLowerCase();
 }
 
+/**
+ * A delimited table, for importers that are not the vendor catalog.
+ *
+ * Same reader, same encoding sniffing, same `sep=` directive handling and the same XLSX
+ * message as `parseCatalogFile` — deliberately, because "open the workbook and save it as
+ * CSV" is already the house answer and a second importer inventing a second answer to the
+ * same question is how a product starts contradicting itself. Narrower in one way: XML is
+ * refused, because BMEcat is a vendor catalog format and means nothing as a bill of
+ * materials.
+ */
+export function parseDelimitedTable(
+  buffer: Buffer,
+  fileName: string
+): { columns: string[]; rows: Record<string, string>[] } {
+  switch (fileExtension(fileName)) {
+    case 'csv':
+    case 'tsv': {
+      const { columns, rows } = parseDelimitedFile(buffer);
+      return { columns, rows };
+    }
+    case 'xlsx':
+      throw new HttpError(400, XLSX_UNSUPPORTED);
+    default:
+      throw new HttpError(400, 'Unsupported file type');
+  }
+}
+
 export function parseCatalogFile(buffer: Buffer, fileName: string): ParsedCatalogFile {
   switch (fileExtension(fileName)) {
     case 'csv':
@@ -677,7 +713,7 @@ export const BUILT_IN_MAPPINGS: BuiltInMapping[] = [
  * Number" vs "DigiKey Part Number", "Mfr. Part Number" vs "Mfr Part Number" — and failing
  * to detect a vendor over a missing hyphen would make auto-detection useless.
  */
-function normalizeColumnKey(value: string): string {
+export function normalizeColumnKey(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
@@ -780,12 +816,12 @@ function normalizeUomKey(value: string): string {
 }
 
 /** Canonical unit, or null when the value is not one this PLM knows. */
-function canonicalUom(value: string): string | null {
+export function canonicalUom(value: string): string | null {
   return UOM_BY_ALIAS.get(normalizeUomKey(value)) ?? null;
 }
 
 /** Catalogs spell enums loosely — "raw material" and "Raw-Material" are RAW_MATERIAL. */
-function canonicalCategory(value: string): string | null {
+export function canonicalCategory(value: string): string | null {
   const key = value.toUpperCase().replace(/[\s-]+/g, '_');
   return (Object.values(PartCategory) as string[]).includes(key) ? key : null;
 }

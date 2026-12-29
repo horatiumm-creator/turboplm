@@ -28,6 +28,7 @@ import {
   ColumnWidthOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  UploadOutlined,
   EditOutlined,
   OrderedListOutlined,
   PartitionOutlined,
@@ -48,6 +49,7 @@ import type {
   RevisionRef,
 } from '../../api/types';
 import { CATEGORY_OPTIONS, CategoryTag, LIFECYCLE_META, LifecycleTag } from '../meta';
+import BomImportModal from './BomImportModal';
 import CadImportModal from './CadImportModal';
 import EditableBomCell from './EditableBomCell';
 import SummarizedBomTable from './SummarizedBomTable';
@@ -329,6 +331,7 @@ export default function BomTab({
 }): JSX.Element {
   const { message, modal } = AntdApp.useApp();
   const [cadOpen, setCadOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [treeRows, setTreeRows] = useState<TreeRow[]>([]);
   const [renumbering, setRenumbering] = useState(false);
@@ -1298,6 +1301,11 @@ export default function BomTab({
                   Import from CAD
                 </Button>
               )}
+              {editable && (
+                <Button icon={<UploadOutlined />} onClick={() => setSheetOpen(true)}>
+                  Import from spreadsheet
+                </Button>
+              )}
               {/*
                 `bomLineCount`, not `treeRows.length`: the count of direct children on the
                 REVISION, which the As-of filter does not touch. Keyed off the rendered rows,
@@ -1686,6 +1694,24 @@ export default function BomTab({
           </Typography.Text>
         </Form>
       </Modal>
+
+      <BomImportModal
+        revisionId={revision.id}
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        /*
+         * `load()` as well as `onChanged()`, the same as the CAD import beside it.
+         *
+         * `onChanged` refetches the REVISION, and this tab's `load` is a useCallback keyed on
+         * `revision.id`, which an import does not change. The parent's refetch therefore never
+         * recreates it, the effect that calls it never re-runs, and the table went on showing
+         * the BOM from before the import until the page was left and come back to.
+         */
+        onImported={() => {
+          void load();
+          onChanged();
+        }}
+      />
 
       <CadImportModal
         revision={revision}

@@ -1363,6 +1363,225 @@ membership.
   visible only to a LEAD or global ADMIN. (Item visibility is governed separately by the
   X-rules' grants.)
 
+## Spreadsheet BOM import (`backend/src/lib/bomImport.ts`, `backend/src/routes/bomImport.ts`)
+
+A multi-level bill of materials read out of a CSV export, previewed before anything is
+written. Distinct from the ERP exchange import (`POST /erp/import/bom/:revisionId`) and
+**the two must not be merged**: that one is a machine round-trip — a fixed
+`childPartNumber,quantity` contract posted as raw CSV text, paired with the matching export,
+single level, and it UPDATES the quantity on a line that already exists. This one is for a
+person holding a spreadsheet: a file upload with column mapping, several levels at once,
+parts it may create, and all-or-nothing. Same noun, two different jobs.
+
+### B1 — The file is read by one pure function (`lib/bomImport.ts`)
+- `planBomImport(rows, fieldMap, {targetPartNumber, profile})` is the only thing that interprets the
+  file. It reports every problem the file has on its own and returns the edges it wants; it
+  never claims they are legal.
+- Two shapes are **detected, not asked for**: `PARENT_CHILD` when a parent column is mapped,
+  otherwise `INDENTED` from a level column. A stated parent wins over an implied one. Neither
+  → refused with "a list of parts with no parent is a catalog import, not a BOM". A third shape,
+  `FLAT`, exists but is never detected — it is reachable only by the user naming the tool that
+  wrote the file (rule B4), which is what makes it a statement rather than a guess.
+- **The level convention is a property of the COLUMN, not the cell.** `OUTLINE` as soon as any
+  cell carries a separator, else `PLAIN`. In an outline column `2` is the second top-level
+  item (depth 1); in a plain column `2` is depth 2. Read per cell it is unanswerable, and
+  reading it wrong puts a top-level sub-assembly one level down — saved, plausible, and wrong
+  with nothing logged.
+- `1.1.2` is depth 3 by segment count, never the number 1.12.
+- **A first row naming the target is consumed as the root.** A CAD export lists the assembly
+  itself at level 1 with components at level 2; imported naively the assembly becomes a
+  component of itself and the cycle check reports a loop for an ordinary file. Consumed only
+  when exactly one row sits at the shallowest depth, it is the first row, and it matches the
+  target's part number — a lone shallowest row naming anything else is a sub-assembly with
+  children, and guessing would silently drop a level.
+- Header detection: `detectBomFieldMap(columns, rows?)`. **No spelling appears under two
+  fields**, which is what keeps "Parent Part Number" from being claimed as the child and the
+  whole BOM from importing inverted; the invariant is asserted in the tests, and the field
+  resolution order is only a deterministic tiebreak. A lone `Item`/`Pos` column is
+  reclassified from find number to level **only when its own values hold at least TWO outline
+  codes**. Plain 1, 2, 3 is equally a find number and a flat BOM; and one hyphenated position
+  (`3-1`, an ordinary find number) used to promote the whole column, after which every bare
+  integer read as depth 1 and a flat parts list silently acquired a structure nobody asked
+  for. Any real outline column has two multi-segment codes. A one-code outline column stays a
+  find number and is recovered by mapping it by hand — the direction that fails loudly.
+- **The decimal separator is a property of the COLUMN**, like the level convention and for the
+  same reason: `1.500` is fifteen hundred or one and a half and the cell cannot say which.
+  `detectNumberConvention` reads the column and lets only unambiguous cells vote — a cell with
+  BOTH separators settles it (the last is the decimal), as does any lone separator NOT followed
+  by exactly three digits. When nothing settles it, an ambiguous cell is **refused with both
+  readings named**, never guessed: reading a German `1.500` as 1.5 understates every rollup
+  that touches the line by a factor of a thousand, silently.
+- An unreadable cell is a problem on its row, never a silent 1.
+- Refused per row: no part number, no quantity, zero or negative quantity, an unparseable
+  level, a level that skips a generation, a part listed inside itself, and a loop the file
+  closes on its own.
+- **The same child twice under one parent is two different things.** An indented export prints
+  the tree depth-first and expands a sub-assembly's contents at EVERY place it is used, so a
+  sub-assembly used twice restates its children identically — that is the format, not a
+  mistake. A restatement (same parent, child and quantity) is dropped silently; a
+  CONTRADICTION (different quantity) is a problem naming both numbers. Refusing the
+  restatement rejected the commonest multi-level export there is, and the old advice ("add the
+  quantities together") would have doubled the BOM.
+- **A part is described by its own row, or by nothing.** In a parent/child file the parent is
+  named on the CHILD's row, where Name, Description, UoM and Category all describe the child —
+  so taking a new part's spec from the first row that merely mentioned it created the
+  sub-assembly with the bolt's name and category, uncorrectable by its own later row. A parent
+  the file never describes falls back to its part number (and still picks up the ASSEMBLY
+  inference, since it has children). A row whose quantity is unusable is
+  still kept as a structural position, so the rows below it keep the right parent instead of
+  each reporting an invented second problem.
+- Problems are collected, all of them, not thrown on the first — a user fixing a spreadsheet
+  wants every bad row in one pass.
+- Cap: 5,000 data rows.
+
+### B2 — `POST /revisions/:id/bom-import` (multipart, field `file`, 2 MB)
+- One endpoint, called twice: `dryRun=true` to preview, without it to apply. **No staging
+  table** — the browser already holds the file, so re-posting to change a mapping costs the
+  user nothing and saves two tables, a status machine and the gap between staged rows and the
+  file they came from.
+- Fields: `fieldMap` (JSON, **merged** field-by-field over the detected map so correcting one
+  column does not discard the nine that were right), `createMissing`, `mode` = `ADD` |
+  `REPLACE`, `dryRun`.
+- 404 / 403 / 409 in rule X3 order on the target; 409 unless the target revision is IN_WORK.
+- .csv/.tsv only. An .xlsx gets the same "open the workbook and save it as CSV" sentence as
+  the catalog importer, because a second importer inventing a second answer to the same
+  question is how a product starts contradicting itself.
+- **The 2 MB cap is measured on the buffer, not on `req.file.size`.** Uploads are stored on
+  local disk in this edition, so reading the file is correct; the cap is what would go wrong if
+  that ever changed. An engine that streams the upload elsewhere leaves `size` undefined, and
+  `undefined > MAX_BOM_BYTES` is silently false — a cap that does not exist rather than one that
+  fails. A buffer's length is true either way, and it is the bytes this route actually parses.
+  multer's 50 MB `limits.fileSize` is still the first-line cap; note it bounds what reaches
+  storage, so a 50 MB upload is written to disk before the 2 MB rule rejects it.
+- Four things the file does not get to decide, all answered here:
+  1. **Does the part exist, and may this caller read it?** Resolved through `aclFilter('PART')`
+     — never hand-written — so a restricted part answers exactly like an absent one. It must
+     not report "already exists" either: that confirms a part number to somebody not entitled
+     to know it.
+  2. **May a missing part be created?** Only on explicit `createMissing`. Never implied: a
+     typo in a part number must be reported as the typo it is, not quietly added as a part.
+     Created as IN_WORK rev A, named from Name then Description then the part number, and unit
+     to `ea`. A supplied number in the generated space needs no reservation here, because
+     `generatePartNumber` allocates by scanning `MAX(partNumber)` rather than from a sequence,
+     so a part this import creates is already counted the next time a number is generated.
+     **Category: a part the file gives children to is an ASSEMBLY**, whatever its own row
+     said is absent — being somebody's parent is not a guess about a part, it is the
+     definition of the word. Applied only where the file stated no category, so it never
+     overrides the user. Everything else defaults to PURCHASED. Without the inference a
+     three-level import creates every new sub-assembly as PURCHASED, and the part master
+     comes out of its first import claiming the input shaft assembly is bought in.
+  3. **Can each PARENT take children?** A multi-level file writes onto sub-assemblies too.
+     A parent whose own latest revision is not IN_WORK is refused **by name** — revising
+     somebody's released part because a spreadsheet mentioned it is not a decision an importer
+     makes. A released part is still fine as a leaf.
+  4. **Would an edge close a cycle?** Checked against existing structure AND against the edges
+     this same import has already accepted, over an adjacency map read once (`wouldCycle` /
+     `addEdge`). `routes/bom.ts`'s `assertNoCycle` re-reads every BomLine per call, which is
+     quadratic for an import and would not see the import's own earlier edges. Parts being
+     created get placeholder negative ids, so a loop running through a new part is caught in
+     the preview without writing anything.
+
+  **Write access is checked on EVERY parent, not only the URL's revision.** This route writes
+  lines onto any part the file names as a parent, and in the PARENT_CHILD shape that column is
+  verbatim — so the parent need not be under the target or related to it at all. Checking only
+  the target made the target revision a key that got past the one check at the top, and a
+  caller holding READ on a part they were denied WRITE on could rebuild its BOM by naming it
+  in a spreadsheet. `aclFilter` matches on ANY grant including read-only; only
+  `assertCanWrite` narrows to WRITE. The rule is the house's, already stated in `routes/bom.ts`
+  where the CAD import checks each sub-assembly: **WRITE on the top assembly does not extend
+  downward.** Reported as a `problem` so it appears in the dry-run preview, named part by part.
+
+- **The structure lock is `pg_advisory_xact_lock(hashtext('turboplm-bom-structure'))`** — the
+  one-argument form, identical to `routes/bom.ts`. The two-argument form is a different lock
+  space, so a lock taken that way round would serialise imports against each other and against
+  nothing else, leaving them unsynchronised with the hand BOM edits the lock exists to serialise
+  against. Worst of both.
+- **The commit re-checks cycles and duplicates under that lock, on `tx`.** The preview's
+  checks are read outside the transaction and are a snapshot — right to show a user, wrong to
+  write on. Without the re-check two imports, or an import and a hand edit, can each read a
+  graph in which their own edge is fine and both commit a cycle. A failure is a plain 409
+  saying the structure moved, not a per-row problem: the preview the user approved was about
+  something else. Note this is pinned structurally, not behaviourally — a single-threaded
+  suite cannot interleave a competing write into the window.
+- **`removing` redacts children the caller cannot read** ("A part you do not have access to"),
+  and counts them. It is built by revision id, so without redaction the REPLACE preview is an
+  existence oracle for restricted part numbers. Rule X4: redact, never omit.
+- **Find numbers are tracked as a set of what is taken, per revision, not a high-water
+  counter.** A counter cannot see the numbers the file supplies, so it re-issues one and the
+  unique index aborts the whole import with a database error instead of a sentence.
+- **The already-on-BOM check covers every revision written to**, not only the target. REPLACE
+  clears the target alone, so a component already on a sub-assembly is still a duplicate in
+  both modes — reported by name rather than hitting the unique index as a 500.
+- `ADD` refuses a child already on the target BOM, naming it; `REPLACE` deletes the target
+  revision's lines first and rebuilds. **A dry run in REPLACE mode returns `removing`** — the
+  lines about to be deleted, each flagged `inFile` when the file lists it again and so rebuilds
+  it. A preview that showed only what ARRIVES would invite the reader to approve deletions
+  they were never shown.
+- A row naming the target part is consumed as the root when it is first (see B1) and
+  otherwise refused **by name** — "this would create a loop" is true and tells the reader
+  nothing, while "ASM-1000 is the assembly this bill of materials belongs to" names the row
+  and the mistake. A find number supplied by the file is used when free
+  and **silently replaced when taken** — it orders a printed BOM and carries nothing the
+  structure depends on, so failing a whole import over one would be the importer breaking on
+  its least important column.
+- **All or nothing.** One transaction, and any problem refuses the whole import with 422 and
+  the full preview in the body — even when the caller asked to apply it. Importing "the good
+  rows" leaves a structure that is neither the file nor what was there before, with nothing
+  saying which level stopped and a second attempt that collides with the first.
+- 200 for a dry run, 201 with `applied: {partsCreated, linesCreated}` on success, 422 with
+  `problems` otherwise. Audited as `entityType: 'BOM_IMPORT'`.
+
+### B3 — Frontend
+- "Import from spreadsheet" on the BOM tab, beside "Import from CAD", editable revisions only.
+- The preview table IS the server's answer about the file that is about to be applied, not a
+  client-side rehearsal of it — same request, `dryRun` the only difference.
+- Import is **disabled** while any problem stands, with the reason on the hover. Changing the
+  mapping, `createMissing` or the mode re-previews immediately.
+- The client reads this endpoint's 422 body instead of throwing it away (`alsoOk` on
+  `requestForm`), because the problem list is the most useful thing it returns.
+
+### B4 — ECAD profiles: reading a KiCad or Altium export (`BomImportProfile`)
+- Three profiles — `GENERIC`, `KICAD`, `ALTIUM` — **chosen by the user, never detected.** An
+  unknown value on the wire reads as `GENERIC`, the strictest behaviour, not as a profile nobody
+  implemented. `GENERIC` is the server default and travels as the absence of the field.
+- A chosen profile is the ONLY way to reach the third shape, `FLAT`. B1's refusal of a file with
+  no structure column stands for every generic file and is not weakened: what changes is that a
+  schematic tool exports one level by construction, and the parent is not being guessed at all —
+  it is the revision in the URL. A parent or level column still wins if the file has one.
+- **In a `FLAT` file the same part again is another placement, and quantities are ADDED.** This
+  is the exact opposite of B1's restatement rule, so the shape decides and never the row. An
+  ungrouped export writes one row per designator — R1, R2, R3, quantity 1 each — which the
+  restatement rule drops as two identical repeats, leaving an assembly needing one resistor
+  instead of three, silently. Designators are merged onto the surviving line; no contradiction is
+  reported, because two rows naming the same part is what the format is.
+- **Quantity comes from the designator cell only when no quantity column is mapped.** A file that
+  has the column and left a cell empty has a hole in it, and inventing a quantity would hide it.
+  A cell naming nothing counts as 1.
+- **Designator ranges expand.** `C13-C15` is three components. `countDesignators` must stay in
+  step with `countRefDesignators` in `frontend/src/components/part/BomTab.tsx`: if the importer
+  read a range as one and the BOM table read it as three, the table would warn about a line the
+  importer had just written.
+- **Profile header overrides live outside `BOM_HEADER_ALIASES`** and win over it for that run.
+  The alias table carries one meaning per spelling, asserted by test, so a spelling whose meaning
+  depends on the writing tool cannot live there. Altium's `Comment` and KiCad's `Value` hold the
+  component value, not a remark, and map to `name`; a `Description` column still wins for
+  `description`. Overridden spellings are also WITHHELD from the generic pass — claiming first is
+  not enough, because `notes` resolves before `name` and would take `Comment` anyway.
+- **Rows the file marks as not populated are left out and counted**, surfaced as
+  `notFittedSkipped`. Two polarities, because the tools chose opposite ones: KiCad's `DNP` cell
+  means do-not-place when it has a value, Altium's `Fitted` means the opposite, and a cell that
+  names itself (`DNP`, `Not Fitted`, `Fitted`) is read as what it says whatever the column is
+  called. A blank or unreadable cell reads as fitted. Fitment is read for `FLAT` only.
+- A BOM line has **no fitment column**, which is why those rows are left out rather than imported:
+  importing one asserts the assembly needs the part, so it would be costed and chased. Out
+  understates the BOM where the user can see it; in overstates it where nothing surfaces.
+- **No part number, no import.** A schematic export identifies a component by designator and
+  value, neither of which says which part it is, and a part number is never inferred from a value.
+  Under a profile the refusal says what to add to the schematic rather than only that it is
+  missing.
+- Assembly variants and `Qty@<Variant>` columns are **not** imported; options (rule I4) are the
+  mechanism for a line present only in some builds.
+
 ## Vendor catalog import
 
 Bringing a vendor's parts catalog into the PLM. The hard part is not reading files — it is

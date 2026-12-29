@@ -170,6 +170,7 @@ export const article: HelpArticle = {
       <SeeAlso
         slugs={[
           'ebom-mbom-and-cbom',
+          'kicad-and-altium-boms',
           'building-the-ebom',
           'documents-and-the-vault',
           'working-with-parts',

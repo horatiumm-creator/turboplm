@@ -58,6 +58,7 @@ TurboPLM is not a file vault and does not try to be one. It will not lock a file
 ## See also
 
 - [eBOM, mBOM and cBOM: three structures, one product](../concepts/ebom-mbom-and-cbom.md)
+- [Electronics: importing a KiCad or Altium BOM](../product/kicad-and-altium-boms.md)
 - [Building the eBOM](../product/building-the-ebom.md)
 - [Documents, versions and the vault](../product/documents-and-the-vault.md)
 - [Working with parts](../product/working-with-parts.md)

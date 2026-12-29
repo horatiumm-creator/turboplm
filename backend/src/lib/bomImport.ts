@@ -1,0 +1,1321 @@
+/**
+ * Reading a bill of materials out of a spreadsheet.
+ *
+ * This file is the part that has to be right: everything in it is pure, and everything the
+ * importer DECIDES happens here. The routes around it add parts and BOM lines; they do not
+ * get to re-interpret the file. A BOM import that quietly mis-reads one row does not fail —
+ * it produces a product structure that is wrong in a way nobody notices until something is
+ * built from it, so the whole design is "refuse, and say which line".
+ *
+ * TWO SHAPES, because real exports come in two and the difference is not cosmetic:
+ *
+ *   INDENTED      a level column, each row a child of the nearest row one level above it.
+ *                 This is what CAD and other PLM systems export, and it is the only shape
+ *                 that carries a multi-level structure in a flat file. Levels may be plain
+ *                 depths (1, 2, 2, 3) or outline codes (1, 1.1, 1.2, 1.2.1); the outline
+ *                 form is just a depth written with dots, so it reduces to the same thing.
+ *   PARENT_CHILD  an explicit parent column. Unambiguous, order-independent, and what you
+ *                 get out of a database rather than a drawing.
+ *
+ * The shape is DETECTED rather than asked for, because the person holding the file knows
+ * what their BOM is, not what shape their exporter chose. When both a parent column and a
+ * level column are present, parent wins: it states the structure instead of implying it.
+ *
+ * WHY THE FIRST ROW IS SPECIAL. A CAD export of an assembly's BOM usually includes the
+ * assembly itself as row 1, at level 1, with the components at level 2. Import that naively
+ * and the assembly becomes a component of itself — which the cycle check then refuses, so
+ * the user sees "cyclic structure" for a file that is perfectly ordinary. `targetPartNumber`
+ * exists so that row can be recognised and consumed as the root. It is matched on the part
+ * number and nothing else: a single shallowest row that does NOT match is a component with
+ * children, which is also perfectly ordinary, and guessing between the two would be worse
+ * than either.
+ *
+ * WHAT IS NOT DECIDED HERE: whether a part number exists in this organisation, whether a
+ * part may be read or written by this user, and whether an edge would close a cycle through
+ * structure that is already in the database. All three need the database, and all three are
+ * the caller's job. `planBomImport` reports the file's own problems and hands back the edges
+ * it wants; it never claims they are legal.
+ */
+import { PartCategory } from '@prisma/client';
+import { canonicalCategory, canonicalUom, normalizeColumnKey } from './catalogParse';
+
+// ---------------------------------------------------------------------------
+// Fields and mapping
+// ---------------------------------------------------------------------------
+
+export type BomImportField =
+  | 'level'
+  | 'parentPartNumber'
+  | 'childPartNumber'
+  | 'quantity'
+  | 'uom'
+  | 'findNumber'
+  | 'refDesignators'
+  | 'notes'
+  | 'name'
+  | 'description'
+  | 'category';
+
+export const BOM_IMPORT_FIELDS: BomImportField[] = [
+  'level',
+  'parentPartNumber',
+  'childPartNumber',
+  'quantity',
+  'uom',
+  'findNumber',
+  'refDesignators',
+  'notes',
+  'name',
+  'description',
+  'category',
+];
+
+export type BomImportFieldMap = Partial<Record<BomImportField, string>>;
+
+/**
+ * Header spellings, most specific first within each field.
+ *
+ * The keys are already normalised — lower-case, punctuation and whitespace removed, the same
+ * way `normalizeColumnKey` normalises a file's own headers — so "Mfr. Part No" and
+ * "mfr part no" are one spelling.
+ *
+ * THE INVARIANT THAT KEEPS A FILE FROM BEING READ INSIDE OUT is that no spelling appears
+ * under two fields. "Parent Part Number" normalises to `parentpartnumber`, which only
+ * `parentPartNumber` claims, so it cannot be taken by `childPartNumber` no matter what order
+ * the fields are resolved in — and a parent column read as the child inverts the entire BOM
+ * with no error anywhere. The disjointness is asserted directly in the tests rather than
+ * argued here, because it is a property of this table that a later addition could break by
+ * accident; the resolution order below is then only a deterministic tiebreak, and would
+ * become load-bearing the moment the lists did overlap.
+ */
+export const BOM_HEADER_ALIASES: Record<BomImportField, string[]> = {
+  // "item" and "pos" are outline/position columns in European exports, and both carry the
+  // level when written as 1.1.2. Listed after the explicit level words.
+  level: ['level', 'lvl', 'bomlevel', 'indentlevel', 'indent', 'depth', 'stufe', 'niveau'],
+  parentPartNumber: [
+    'parentpartnumber',
+    'parentpart',
+    'parentnumber',
+    'parentpn',
+    'parent',
+    'assembly',
+    'assemblypartnumber',
+    'parentitem',
+    'usedin',
+  ],
+  childPartNumber: [
+    'childpartnumber',
+    'childpart',
+    'componentpartnumber',
+    'component',
+    'componentnumber',
+    'childpn',
+    'partnumber',
+    'partno',
+    'partnum',
+    'pn',
+    'itemnumber',
+    'number',
+    'part',
+    'sku',
+    'artikelnummer',
+    'teilenummer',
+  ],
+  // 'qnty' is bom_csv_grouped_by_value_with_fp.py, which spells it differently from the other
+  // scripts in the same KiCad directory.
+  quantity: [
+    'quantity',
+    'qty',
+    'qnty',
+    'qtyper',
+    'qtyperassembly',
+    'quantityper',
+    'menge',
+    'anzahl',
+    'qte',
+  ],
+  uom: ['uom', 'um', 'unit', 'units', 'unitofmeasure', 'measure', 'einheit'],
+  findNumber: ['findnumber', 'findno', 'find', 'itemno', 'item', 'position', 'pos', 'seq', 'line'],
+  refDesignators: [
+    'refdesignators',
+    'referencedesignators',
+    'referencedesignator',
+    'refdes',
+    'designators',
+    'designator',
+    'reference',
+    // Schematic capture spells this four ways, and one tool accounts for all four: KiCad's CLI
+    // labels the column "Refs", its GUI presets "Reference", and the python scripts it still
+    // ships write "Reference(s)" or "Ref". Altium's "Designator" is already above.
+    'references',
+    'refs',
+    'ref',
+  ],
+  notes: ['notes', 'note', 'comment', 'comments', 'remark', 'remarks', 'bemerkung'],
+  name: ['name', 'partname', 'title', 'bezeichnung'],
+  description: ['description', 'desc', 'descr', 'partdescription', 'beschreibung'],
+  category: ['category', 'type', 'parttype', 'class', 'classification'],
+};
+
+/**
+ * Spellings a chosen profile reads differently from everybody else.
+ *
+ * These are NOT in `BOM_HEADER_ALIASES`, and that is the point. The alias table carries one
+ * meaning per spelling — a test asserts no spelling appears under two fields, because a column
+ * read as two different things is how a file gets imported inside out — so a spelling whose
+ * meaning depends on which tool wrote the file cannot live there at all. It lives here, is
+ * applied only when the user has named the tool, and wins over the generic table for that run.
+ *
+ * ALTIUM'S "Comment" IS THE COMPONENT VALUE, NOT A REMARK. It holds "10k", "100nF", "STM32F407".
+ * Read generically it lands in `notes`, which is where `comment` points for every spreadsheet
+ * that ever used the word in its ordinary sense — so every Altium import silently filed the one
+ * column that says what the component IS as a free-text note, and the created part was left
+ * named after its part number with nothing describing it. Mapped to `name` it is what the part
+ * is called, which for a passive is exactly its value.
+ *
+ * KICAD'S "Value" is the same field under a different label, and is likewise not a price.
+ *
+ * `Description`, where a file has one, still wins for `description` through the generic table:
+ * an Altium export carries both, and "Resistor 10k 1% 0603" is the better description while
+ * "10k" is the better name.
+ */
+export const PROFILE_HEADER_OVERRIDES: Record<
+  BomImportProfile,
+  Partial<Record<BomImportField, string[]>>
+> = {
+  GENERIC: {},
+  KICAD: { name: ['value'] },
+  ALTIUM: { name: ['comment'] },
+};
+
+/**
+ * Guess which column is which.
+ *
+ * A field is only claimed by a column no earlier field has taken, so the specific-before-
+ * general ordering inside `HEADER_ALIASES` is what keeps "Parent Part Number" out of
+ * `childPartNumber` — and `parentPartNumber` is therefore resolved BEFORE it in the field
+ * order below. The caller can override any of it; this only has to be right often enough
+ * that the mapping screen is a confirmation rather than a form.
+ */
+export function detectBomFieldMap(
+  columns: string[],
+  rows?: BomImportSourceRow[],
+  profile: BomImportProfile = 'GENERIC'
+): BomImportFieldMap {
+  const byKey = new Map<string, string>();
+  for (const column of columns) {
+    const key = normalizeColumnKey(column);
+    if (key !== '' && !byKey.has(key)) byKey.set(key, column);
+  }
+
+  const map: BomImportFieldMap = {};
+  const taken = new Set<string>();
+  /*
+   * The profile's spellings are claimed first, and are then WITHHELD from the generic pass.
+   *
+   * Claiming first is not enough on its own. `comment` mapped to `name` still leaves the same
+   * column sitting in `notes`'s alias list, and `notes` is resolved before `name` — so without
+   * the withholding set, `notes` takes the column, `taken` blocks `name` from it, and the
+   * override silently does nothing at all. Both halves are load-bearing.
+   */
+  const withheld = new Set<string>();
+  for (const [field, spellings] of Object.entries(PROFILE_HEADER_OVERRIDES[profile])) {
+    for (const alias of spellings) {
+      withheld.add(alias);
+      const column = byKey.get(alias);
+      if (column === undefined || taken.has(column)) continue;
+      if (map[field as BomImportField] !== undefined) continue;
+      map[field as BomImportField] = column;
+      taken.add(column);
+    }
+  }
+  // A fixed order so the result is deterministic, specific fields first. It is a tiebreak,
+  // not a guard: see the disjointness invariant on BOM_HEADER_ALIASES.
+  const order: BomImportField[] = [
+    'level',
+    'parentPartNumber',
+    'childPartNumber',
+    'quantity',
+    'uom',
+    'findNumber',
+    'refDesignators',
+    'notes',
+    'description',
+    'name',
+    'category',
+  ];
+  for (const field of order) {
+    if (map[field] !== undefined) continue;
+    for (const alias of BOM_HEADER_ALIASES[field]) {
+      if (withheld.has(alias)) continue;
+      const column = byKey.get(alias);
+      if (column !== undefined && !taken.has(column)) {
+        map[field] = column;
+        taken.add(column);
+        break;
+      }
+    }
+  }
+
+  /*
+   * "Item" and "Pos" are a find number in one export and the outline level in another, and
+   * the header alone cannot tell you which — so when no level column was found, the COLUMN'S
+   * OWN VALUES decide. An outline code is the only unambiguous evidence there is, and it is
+   * required: a column of plain 1, 2, 3 is equally a find number and a flat one-level BOM,
+   * and reclassifying on that would turn every parts list with an Item column into a BOM
+   * whose every row hangs off the target. Left alone, shape detection finds no structure and
+   * the user maps the column themselves, which is the recoverable half of the ambiguity.
+   */
+  if (map.level === undefined && map.findNumber !== undefined && rows && rows.length > 0) {
+    const column = map.findNumber;
+    /*
+     * TWO outline-shaped cells, not one.
+     *
+     * A find-number column legitimately holds a hyphenated position — "3-1" for the first
+     * sub-position of item 3 — and a single one of those used to be enough to promote the
+     * whole column to `level`, at which point `detectLevelConvention` read every bare integer
+     * as depth 1 and the flat parts list silently acquired a parent/child structure that
+     * nobody asked for and nothing reported. A genuine outline column has at least two
+     * multi-segment codes, because any assembly with two children at depth two produces them.
+     * A real outline column with exactly one such code stays a find number here and is
+     * recovered by mapping the column by hand, which is the direction that fails loudly.
+     */
+    const outlineCells = rows.filter((row) =>
+      /^\d+(?:[.\-]\d+)+[.\-]?$/.test((cell(row, { level: column }, 'level') ?? '').trim())
+    ).length;
+    if (outlineCells >= 2) {
+      map.level = column;
+      delete map.findNumber;
+    }
+  }
+
+  return map;
+}
+
+/**
+ * Which tool wrote the file.
+ *
+ * `GENERIC` is every mechanical BOM and the only value the detector may reach on its own. The
+ * ECAD profiles are CHOSEN by the user in the import dialog, and that is the whole reason they
+ * are allowed to do things the detector refuses to guess — see `detectBomShape` for the one
+ * that matters. A profile changes two things and nothing else: which column spellings mean
+ * what, and that a file with no structure column is read as one flat level under the target.
+ */
+export type BomImportProfile = 'GENERIC' | 'KICAD' | 'ALTIUM';
+
+export type BomImportShape = 'INDENTED' | 'PARENT_CHILD' | 'FLAT';
+
+/**
+ * Which shape the mapping describes.
+ *
+ * Parent beats level when both are mapped: a stated parent cannot be misread, while a level
+ * has to be interpreted against the rows around it. A file with neither is not a structure
+ * at all, which the caller reports rather than guessing a flat one-level BOM — a list of
+ * parts with no parent is what the CATALOG importer is for.
+ */
+export function detectBomShape(
+  map: BomImportFieldMap,
+  profile: BomImportProfile = 'GENERIC'
+): BomImportShape | null {
+  if (map.parentPartNumber) return 'PARENT_CHILD';
+  if (map.level) return 'INDENTED';
+  /*
+   * FLAT IS ASKED FOR, NEVER INFERRED, and that distinction is the whole reason the profile is
+   * a parameter here rather than another thing read off the columns.
+   *
+   * The refusal above is deliberate and argued at length: a parts list with no parent could be
+   * a flat one-level BOM or a catalog, the file cannot say which, and guessing wrong gives
+   * every row a parent nobody asked for. None of that changes. What changes is who is asking.
+   * A schematic capture tool exports exactly one level by construction — there is no deeper
+   * structure in a netlist to lose — and the parent is not being guessed at all: it is the
+   * revision in the URL. So the ambiguity the refusal protects against does not exist once the
+   * user has said "this came out of KiCad", and the cost of the refusal is that the commonest
+   * BOM in electronics cannot be imported at all.
+   *
+   * A parent or level column still wins, on the chance that someone has added one by hand.
+   */
+  if (profile !== 'GENERIC') return 'FLAT';
+  return null;
+}
+
+/**
+ * How many placements a reference designator cell describes.
+ *
+ * `"R1, R2, R3"` is three resistors, and in an export with no quantity column it is the only
+ * statement of quantity the row makes. Separators are comma, semicolon and whitespace, because
+ * all three occur: KiCad's grouped CSV writes `"R1,R2,R3"`, its XSL variants write `"R1, R2"`,
+ * and Altium's default is comma-space. Returns 0 for a cell that names nothing, so the caller
+ * can tell "no designators" from "one designator" rather than defaulting a blank to 1.
+ */
+/**
+ * The column that says a placement is not to be populated, and which way round it reads.
+ *
+ * Two polarities, because the two tools chose opposite ones. KiCad writes a `DNP` column whose
+ * cell is the literal string "DNP" when set and empty otherwise, so a value means do-not-place.
+ * Altium's term is "Not Fitted" and its default export simply OMITS those rows — the column only
+ * appears when the user turns on "Show Not Fitted", and then it is called `Fitted` and a value
+ * means the opposite. Reading one with the other's polarity inverts the whole file: every part
+ * that should be placed is dropped and every part that should not is kept.
+ */
+const FITMENT_COLUMNS: { alias: string; skipWhenTruthy: boolean }[] = [
+  { alias: 'dnp', skipWhenTruthy: true },
+  { alias: 'donotplace', skipWhenTruthy: true },
+  { alias: 'donotpopulate', skipWhenTruthy: true },
+  { alias: 'dnf', skipWhenTruthy: true },
+  { alias: 'notfitted', skipWhenTruthy: true },
+  { alias: 'excludefrombom', skipWhenTruthy: true },
+  { alias: 'fitted', skipWhenTruthy: false },
+];
+
+/** The file's fitment column, if it has one. First match wins, in the order above. */
+export function findFitmentColumn(
+  columns: string[]
+): { column: string; skipWhenTruthy: boolean } | null {
+  const byKey = new Map<string, string>();
+  for (const column of columns) {
+    const key = normalizeColumnKey(column);
+    if (key !== '' && !byKey.has(key)) byKey.set(key, column);
+  }
+  for (const { alias, skipWhenTruthy } of FITMENT_COLUMNS) {
+    const column = byKey.get(alias);
+    if (column !== undefined) return { column, skipWhenTruthy };
+  }
+  return null;
+}
+
+/** Cells that state fitment outright, whatever the column is called. */
+const SAYS_NOT_FITTED = new Set(['dnp', 'dnf', 'notfitted', 'donotplace', 'donotpopulate']);
+const SAYS_YES = new Set(['yes', 'y', 'true', '1', 'x']);
+const SAYS_NO = new Set(['no', 'n', 'false', '0']);
+
+/**
+ * Does this cell say the placement is not populated?
+ *
+ * A cell that states its own meaning — "DNP", "Not Fitted", "Fitted" — is read as what it says
+ * and the column's polarity is not consulted, because a value that names itself cannot be
+ * inverted by a header. Only a bare yes/no falls back to polarity.
+ *
+ * An empty or unrecognised cell reads as FITTED. That is the conservative direction: keeping a
+ * row the file did not clearly exclude leaves a visible line the user can delete, while
+ * dropping one leaves nothing to notice. KiCad's fitted rows are blank in this column, so blank
+ * is also the common case rather than an edge.
+ */
+export function isNotFittedCell(value: string, skipWhenTruthy: boolean): boolean {
+  const key = normalizeColumnKey(value);
+  if (key === '') return false;
+  if (SAYS_NOT_FITTED.has(key)) return true;
+  if (key === 'fitted') return false;
+  if (SAYS_YES.has(key)) return skipWhenTruthy;
+  if (SAYS_NO.has(key)) return !skipWhenTruthy;
+  return false;
+}
+
+/**
+ * A designator range, as EDA tools print it: `R1-R4`, `C13..C15`, `C29–C31`.
+ *
+ * MUST STAY IN STEP WITH `countRefDesignators` in frontend/src/components/part/BomTab.tsx, which
+ * is the same algorithm for the BOM table's quantity-versus-designators warning. If this counter
+ * read `C13-C15` as one component and that one read it as three, the importer would write a line
+ * whose own quantity the UI then warns about — a complaint about a line the importer just made,
+ * which is not a disagreement the user can act on. The KiCad CLI collapses runs with a `-` by
+ * default, so range cells are the common input here, not an exotic one.
+ */
+const DESIGNATOR_RANGE = /^([A-Za-z]+)(\d+)(?:-|\.\.|–)([A-Za-z]+)?(\d+)$/;
+
+/**
+ * The designators in a cell, as written.
+ *
+ * Dash forms are normalised BEFORE splitting so `R1 - R4` stays one token instead of becoming
+ * three. Comma, semicolon and whitespace all separate, because all three occur: the KiCad CLI
+ * writes `"C3,C5,C7"`, its python scripts `", ".join(...)`, and Altium comma-space.
+ */
+function splitDesignators(value: string): string[] {
+  return value
+    .replace(/\s*(-|\.\.|–)\s*/g, '$1')
+    .split(/[,;\s]+/)
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+}
+
+/**
+ * Merge the designators of two rows that turned out to be the same part.
+ *
+ * Order is the file's, because the file's order is the schematic's and sorting "R1, R2, R10"
+ * into "R1, R10, R2" helps nobody. Repeats are dropped case-insensitively: a designator names
+ * one placement on one board, so the same one twice is a fault in the export rather than two
+ * components, and silently doubling it would make the designator list disagree with the
+ * quantity beside it. Comparison is case-insensitive but the FIRST spelling is what is kept.
+ */
+export function joinDesignators(a: string | null, b: string | null): string | null {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const value of [a, b]) {
+    if (value === null) continue;
+    for (const trimmed of splitDesignators(value)) {
+      const key = trimmed.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(trimmed);
+    }
+  }
+  return out.length === 0 ? null : out.join(', ');
+}
+
+export function countDesignators(value: string | null): number {
+  if (value === null) return 0;
+  let total = 0;
+  for (const token of splitDesignators(value)) {
+    const match = DESIGNATOR_RANGE.exec(token);
+    if (match) {
+      const [, prefix, startText, endPrefix, endText] = match;
+      const start = Number(startText);
+      const end = Number(endText);
+      // Both ends must name the same series and run forwards, or it is not a range.
+      if ((!endPrefix || endPrefix.toUpperCase() === prefix.toUpperCase()) && end > start) {
+        total += end - start + 1;
+        continue;
+      }
+    }
+    total += 1;
+  }
+  return total;
+}
+
+// ---------------------------------------------------------------------------
+// Cell readers
+// ---------------------------------------------------------------------------
+
+/**
+ * How a level column spells its depths.
+ *
+ * A PROPERTY OF THE COLUMN, not of the cell, and that distinction is the whole reason this
+ * type exists. In an outline column the second top-level item is written `2` — one segment,
+ * depth 1 — while in a plain column `2` is depth 2. Read cell by cell, `2` is unanswerable;
+ * read column by column it is never in doubt, because a file does not mix the two.
+ *
+ * Getting it wrong is silent and total: a top-level sub-assembly read as depth 2 becomes a
+ * child of the assembly above it, the import succeeds, and the BOM is wrong by one whole
+ * level with nothing logged.
+ */
+export type LevelConvention = 'PLAIN' | 'OUTLINE';
+
+const OUTLINE_CELL = /^\d+(?:[.\-]\d+)+[.\-]?$/;
+
+/** OUTLINE as soon as any cell carries a separator; a file does not mix the two. */
+export function detectLevelConvention(values: string[]): LevelConvention {
+  return values.some((value) => OUTLINE_CELL.test(value.trim())) ? 'OUTLINE' : 'PLAIN';
+}
+
+/**
+ * A depth from a level cell, read in the column's own convention.
+ *
+ * `1.1.2` is depth 3 because it is three segments, not because of its value — reading it as
+ * the number 1.12 would order the whole BOM wrongly and raise nothing. A trailing separator
+ * ("1.1.") is tolerated; exporters emit it.
+ */
+export function parseLevel(raw: string, convention: LevelConvention): number | null {
+  const text = raw.trim();
+  if (text === '') return null;
+  if (convention === 'OUTLINE') {
+    if (!/^\d+(?:[.\-]\d+)*[.\-]?$/.test(text)) return null;
+    return text.replace(/[.\-]$/, '').split(/[.\-]/).length;
+  }
+  if (/^\d+$/.test(text)) {
+    const value = Number(text);
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  }
+  // A separator in a column detected as PLAIN cannot happen via `detectLevelConvention`,
+  // but a caller-supplied convention can be wrong; an outline code still reads as one.
+  if (OUTLINE_CELL.test(text)) return text.replace(/[.\-]$/, '').split(/[.\-]/).length;
+  return null;
+}
+
+/**
+ * A quantity from a human-written cell.
+ *
+ * Thousands separators are stripped and a comma decimal is accepted, because a European
+ * export writes 1.234,5 for what a US one writes as 1,234.5 — but only when the two cannot
+ * both be read as the same number. A cell this cannot resolve is a problem on its row, never
+ * a silent 1: a BOM whose quantities default to 1 is worse than one that fails to import.
+ */
+export type NumberConvention = 'DOT_DECIMAL' | 'COMMA_DECIMAL' | 'UNKNOWN';
+
+/** A lone separator with exactly three digits after it. 1.500 is 1500 or 1.5 and nothing else. */
+const AMBIGUOUS_GROUP = /^-?\d{1,3}[.,]\d{3}$/;
+
+/**
+ * Which separator this column uses for the decimal point.
+ *
+ * A PROPERTY OF THE COLUMN, for the same reason the level convention is: `1.500` alone is
+ * genuinely two numbers, and no rule applied to it in isolation can be right. Read across the
+ * column it is almost always settled, because a real file contains at least one quantity that
+ * can only be read one way — `2,5` or `0.75` or `1.234,5`.
+ *
+ * Only unambiguous cells vote. A lone separator followed by exactly three digits is the
+ * ambiguous shape itself and is evidence of nothing.
+ */
+export function detectNumberConvention(values: string[]): NumberConvention {
+  let dot = 0;
+  let comma = 0;
+  for (const raw of values) {
+    const text = raw.trim().replace(/\s|\u00a0/g, '');
+    if (text === '') continue;
+    const hasComma = text.includes(',');
+    const hasDot = text.includes('.');
+    if (hasComma && hasDot) {
+      // Both present: the last one is the decimal point, and that settles the file.
+      if (text.lastIndexOf(',') > text.lastIndexOf('.')) comma += 1;
+      else dot += 1;
+      continue;
+    }
+    if (AMBIGUOUS_GROUP.test(text)) continue;
+    if (hasComma) comma += 1;
+    else if (hasDot) dot += 1;
+  }
+  if (dot > comma) return 'DOT_DECIMAL';
+  if (comma > dot) return 'COMMA_DECIMAL';
+  return 'UNKNOWN';
+}
+
+/**
+ * True when this cell cannot be read without knowing the column's convention.
+ *
+ * The caller reports these rather than guessing, which is what the contract below promises:
+ * an unresolvable cell is a problem on its row, never a silent number. Silently reading a
+ * German `1.500` as 1.5 understates a purchased-part rollup by a factor of a thousand and
+ * nothing anywhere says so.
+ */
+export function isAmbiguousQuantity(raw: string, convention: NumberConvention): boolean {
+  if (convention !== 'UNKNOWN') return false;
+  return AMBIGUOUS_GROUP.test(raw.trim().replace(/\s|\u00a0/g, ''));
+}
+
+/**
+ * A quantity from a human-written cell, read in the column's convention.
+ *
+ * Thousands separators are stripped and a decimal comma accepted. With both separators
+ * present the LAST is the decimal one, which needs no convention. With one separator and
+ * exactly three digits after it, the convention decides — and when the column never settled
+ * on one, `isAmbiguousQuantity` tells the caller to refuse the row instead of picking.
+ */
+export function parseQuantity(
+  raw: string,
+  convention: NumberConvention = 'UNKNOWN'
+): number | null {
+  let text = raw.trim();
+  if (text === '') return null;
+  text = text.replace(/\s|\u00a0/g, '');
+  const hasComma = text.includes(',');
+  const hasDot = text.includes('.');
+  if (hasComma && hasDot) {
+    // The LAST separator is the decimal one; the other is grouping.
+    text =
+      text.lastIndexOf(',') > text.lastIndexOf('.')
+        ? text.replace(/\./g, '').replace(',', '.')
+        : text.replace(/,/g, '');
+  } else if (hasComma) {
+    // Grouping if the column reads commas as thousands, or — with no convention — if it has
+    // exactly three digits after it, which is what an exporter writing "1,000" meant.
+    const grouping =
+      convention === 'DOT_DECIMAL' || (convention === 'UNKNOWN' && AMBIGUOUS_GROUP.test(text));
+    text = grouping ? text.replace(/,/g, '') : text.replace(',', '.');
+  } else if (hasDot && convention === 'COMMA_DECIMAL') {
+    // A European column: the dot is grouping, so 1.500 is fifteen hundred.
+    text = text.replace(/\./g, '');
+  }
+  // A leading minus is READ rather than rejected, so a negative cell is reported as the
+  // number it is ("-2 is not a usage") instead of as unparseable text.
+  if (!/^-?\d*\.?\d+$/.test(text)) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
+}
+
+function parseFindNumber(raw: string): number | null {
+  const text = raw.trim();
+  if (!/^\d+$/.test(text)) return null;
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+// ---------------------------------------------------------------------------
+// Normalising a row
+// ---------------------------------------------------------------------------
+
+export interface BomImportSourceRow {
+  /** The row's line number in the file, 1-based and counting the header. For messages. */
+  line: number;
+  values: Record<string, string>;
+}
+
+export interface BomImportProblem {
+  line: number | null;
+  message: string;
+}
+
+export interface BomImportEdge {
+  line: number;
+  parentPartNumber: string | null;
+  childPartNumber: string;
+  quantity: number;
+  uom: string | null;
+  findNumber: number | null;
+  refDesignators: string | null;
+  notes: string | null;
+}
+
+/** What a part number referenced by the file should become if it has to be created. */
+export interface BomImportNewPart {
+  partNumber: string;
+  name: string;
+  description: string | null;
+  category: PartCategory | null;
+  uom: string | null;
+  /** The first line that referenced it, for the message when creating it is refused. */
+  line: number;
+}
+
+export interface BomImportPlan {
+  shape: BomImportShape;
+  /**
+   * How many rows the file marked as not populated, and this plan therefore leaves out. Zero
+   * for every shape but FLAT. Reported in the preview so the count is the user's to accept.
+   */
+  notFittedSkipped: number;
+  /** How the level column was read. Surfaced so the preview can state the assumption. */
+  levelConvention: LevelConvention;
+  /** How the quantity column's decimal separator was read. */
+  numberConvention: NumberConvention;
+  /** Every edge the file asks for, in file order. `parentPartNumber: null` means the target. */
+  edges: BomImportEdge[];
+  /** Every part number the file references, deduplicated, in first-seen order. */
+  partNumbers: string[];
+  /** Per part number, what to create it as — only consulted for numbers that do not exist. */
+  newParts: Map<string, BomImportNewPart>;
+  /** The row consumed as the file's own root, when one was recognised. */
+  rootLine: number | null;
+  problems: BomImportProblem[];
+}
+
+function cell(row: BomImportSourceRow, map: BomImportFieldMap, field: BomImportField): string {
+  const column = map[field];
+  if (column === undefined) return '';
+  const direct = row.values[column];
+  if (direct !== undefined) return direct;
+  // The mapping may name a column by a different spelling of the same header.
+  const key = normalizeColumnKey(column);
+  for (const [name, value] of Object.entries(row.values)) {
+    if (normalizeColumnKey(name) === key) return value;
+  }
+  return '';
+}
+
+const trimmedOrNull = (value: string): string | null => {
+  const text = value.trim();
+  return text === '' ? null : text;
+};
+
+/** Part numbers compare case-insensitively, and an outline prefix is not part of one. */
+function partKey(partNumber: string): string {
+  return partNumber.trim().toUpperCase();
+}
+
+// ---------------------------------------------------------------------------
+// Planning
+// ---------------------------------------------------------------------------
+
+export interface PlanBomImportOptions {
+  /**
+   * The part whose BOM is being imported into. Used for one thing only: recognising a file
+   * whose first row IS that assembly, so it becomes the root instead of a child of itself.
+   */
+  targetPartNumber: string;
+  /** Cap on data rows, so a mis-selected 200k-row export fails fast and says why. */
+  maxRows?: number;
+  /**
+   * Which tool wrote the file, as chosen by the user. Defaults to `GENERIC`, so every existing
+   * caller keeps the behaviour it had.
+   */
+  profile?: BomImportProfile;
+}
+
+const DEFAULT_MAX_ROWS = 5_000;
+
+/**
+ * Read the file into the edges it asks for, and the problems that stop it being applied.
+ *
+ * Problems are collected rather than thrown, all of them, because a user fixing a
+ * spreadsheet wants every bad row in one pass — reporting the first and stopping turns one
+ * upload into fifteen.
+ */
+export function planBomImport(
+  rows: BomImportSourceRow[],
+  map: BomImportFieldMap,
+  options: PlanBomImportOptions
+): BomImportPlan | { problems: BomImportProblem[] } {
+  const profile = options.profile ?? 'GENERIC';
+  const shape = detectBomShape(map, profile);
+  if (shape === null) {
+    return {
+      problems: [
+        {
+          line: null,
+          message:
+            'No structure column: a bill of materials needs either a level column or a parent ' +
+            'part number column. A list of parts with no parent is a catalog import, not a ' +
+            'BOM — unless it came out of a schematic tool, which exports one flat level. ' +
+            'If this is a KiCad or Altium export, choose that tool above and every row ' +
+            'will be read as a component of this assembly.',
+        },
+      ],
+    };
+  }
+  if (!map.childPartNumber) {
+    return {
+      problems: [
+        {
+          line: null,
+          message:
+            profile === 'GENERIC'
+              ? 'No part number column is mapped.'
+              : /*
+                 * The one thing a schematic export does not come with.
+                 *
+                 * KiCad's and Altium's default columns identify a component to a BOARD, not to a
+                 * part master: a designator says where it goes, Value or Comment says "10k", and
+                 * LibRef names a library symbol. None of those is a part number, and guessing one
+                 * from a value would merge every 10k resistor in the catalogue into one part. So
+                 * the schematic has to carry the number, and this says where to put it rather
+                 * than only that it is missing.
+                 */
+                'No part number column. A schematic export identifies components by designator ' +
+                'and value, which say where a part goes and what it is — not which part it is. ' +
+                'Add a field to your schematic symbols holding the part number (or the ' +
+                'manufacturer part number you buy against), export it as a column, and map it ' +
+                'here.',
+        },
+      ],
+    };
+  }
+
+  const problems: BomImportProblem[] = [];
+  const maxRows = options.maxRows ?? DEFAULT_MAX_ROWS;
+  if (rows.length > maxRows) {
+    return {
+      problems: [
+        {
+          line: null,
+          message: `The file has ${rows.length} rows and the limit is ${maxRows}. Split it, or import the sub-assemblies separately.`,
+        },
+      ],
+    };
+  }
+
+  const numberConvention = detectNumberConvention(rows.map((row) => cell(row, map, 'quantity')));
+
+  const levelConvention: LevelConvention =
+    shape === 'INDENTED'
+      ? detectLevelConvention(rows.map((row) => cell(row, map, 'level')))
+      : 'PLAIN';
+
+  const targetKey = partKey(options.targetPartNumber);
+  const edges: BomImportEdge[] = [];
+  const partNumbers: string[] = [];
+  const seenPart = new Set<string>();
+  const newParts = new Map<string, BomImportNewPart>();
+  let rootLine: number | null = null;
+
+  /** Part numbers whose spec came from their OWN row rather than from a mention as a parent. */
+  const describedByOwnRow = new Set<string>();
+
+  /*
+   * `ownRow` is the whole point of this parameter.
+   *
+   * In a parent/child file the parent is named on the CHILD's row, where every other column —
+   * Name, Description, UoM, Category — describes the child. Taking the spec from there made
+   * the first mention win, so a sub-assembly first seen as somebody's parent was created with
+   * the bolt's name and the bolt's category, and its own row later in the file could not
+   * correct it. A part is described by its own row or by nothing.
+   */
+  const noteReference = (
+    partNumber: string,
+    row: BomImportSourceRow,
+    ownRow: boolean
+  ): void => {
+    const key = partKey(partNumber);
+    if (!seenPart.has(key)) {
+      seenPart.add(key);
+      partNumbers.push(partNumber.trim());
+    }
+    if (!ownRow) {
+      // Remember it exists, with a usable fallback, but let its own row replace this.
+      if (!newParts.has(key)) {
+        newParts.set(key, {
+          partNumber: partNumber.trim(),
+          name: partNumber.trim(),
+          description: null,
+          category: null,
+          uom: null,
+          line: row.line,
+        });
+      }
+      return;
+    }
+    if (describedByOwnRow.has(key)) return;
+    describedByOwnRow.add(key);
+    const category = trimmedOrNull(cell(row, map, 'category'));
+    const canonical = category === null ? null : canonicalCategory(category);
+    if (category !== null && canonical === null) {
+      problems.push({
+        line: row.line,
+        message: `"${category}" is not a part category. Use one of ASSEMBLY, MECHANICAL, ELECTRICAL, PURCHASED, RAW_MATERIAL, SOFTWARE.`,
+      });
+    }
+    const description = trimmedOrNull(cell(row, map, 'description'));
+    const uomCell = trimmedOrNull(cell(row, map, 'uom'));
+    newParts.set(key, {
+      partNumber: partNumber.trim(),
+      // A BOM export names a part in whichever of the two columns it has; the description is
+      // the usual one, and a part created with an empty name is unusable in every list.
+      name: trimmedOrNull(cell(row, map, 'name')) ?? description ?? partNumber.trim(),
+      description,
+      category: canonical as PartCategory | null,
+      uom: uomCell === null ? null : canonicalUom(uomCell),
+      line: row.line,
+    });
+  };
+
+  /** Rows that carry a part number at all; blank lines in a spreadsheet are not errors. */
+  /*
+   * Rows the file marks as not populated are left out, and counted so the preview can say so.
+   *
+   * There is nowhere to put them. A BomLine has no fitment column, so importing a do-not-place
+   * part would assert that the assembly needs one — the cost roll-up would price it, the
+   * shortage report would chase it, and nothing on the line would say it is never placed.
+   * Leaving it out understates the BOM in a way the user can see and correct; importing it
+   * overstates the BOM in a way nothing surfaces. Until a line can carry its own fitment, out
+   * is the honest direction, and the count is reported rather than quietly applied.
+   *
+   * FLAT only. A mechanical BOM with a column called "Fitted" means something else by it, and
+   * generic imports keep the behaviour they had.
+   */
+  const fitment = shape === 'FLAT' ? findFitmentColumn(Object.keys(rows[0]?.values ?? {})) : null;
+  let notFittedSkipped = 0;
+  const dataRows: { row: BomImportSourceRow; childPartNumber: string; depth: number | null }[] = [];
+  for (const row of rows) {
+    const childPartNumber = trimmedOrNull(cell(row, map, 'childPartNumber'));
+    if (childPartNumber === null) {
+      // Entirely empty rows are skipped in silence; a row with data but no part number is a
+      // row the user meant to be something.
+      const hasAnything = Object.values(row.values).some((value) => value.trim() !== '');
+      if (hasAnything) {
+        problems.push({ line: row.line, message: 'No part number on this row.' });
+      }
+      continue;
+    }
+    if (fitment !== null && isNotFittedCell(row.values[fitment.column] ?? '', fitment.skipWhenTruthy)) {
+      notFittedSkipped += 1;
+      continue;
+    }
+    let depth: number | null = null;
+    if (shape === 'INDENTED') {
+      const raw = cell(row, map, 'level');
+      depth = parseLevel(raw, levelConvention);
+      if (depth === null) {
+        problems.push({
+          line: row.line,
+          message: `"${raw.trim()}" is not a level. Use a depth (1, 2, 3) or an outline code (1, 1.1, 1.1.2).`,
+        });
+        continue;
+      }
+    }
+    dataRows.push({ row, childPartNumber, depth });
+  }
+
+  if (dataRows.length === 0) {
+    problems.push({ line: null, message: 'The file has no rows with a part number on them.' });
+    return { problems };
+  }
+
+  const readLine = (row: BomImportSourceRow, childPartNumber: string): BomImportEdge | null => {
+    const refDesignators = trimmedOrNull(cell(row, map, 'refDesignators'));
+    /*
+     * A row that states no quantity, but names its placements.
+     *
+     * An ungrouped schematic export has one row per reference designator and no quantity
+     * column at all, because in a netlist the designator IS the quantity — R1, R2 and R3 are
+     * three resistors and there is nothing else to count. Read through the generic path every
+     * such row fails with "No quantity on this row", which is every row in the file.
+     *
+     * So under a chosen ECAD profile, and ONLY when the file maps no quantity column, the
+     * designators are counted. The `|| 1` covers a row that names no designator either: a
+     * mechanical item on the assembly BOM, a bag of screws, the bare board itself. One is what
+     * a row with nothing to count has always meant.
+     *
+     * Guarded on `map.quantity === undefined` rather than on a blank cell, because a file that
+     * HAS the column and left it empty is a file with a hole in it, and inventing a quantity
+     * for that row would hide the hole instead of reporting it.
+     */
+    const derivedQuantity =
+      shape === 'FLAT' && map.quantity === undefined
+        ? countDesignators(refDesignators) || 1
+        : null;
+    const rawQuantity = cell(row, map, 'quantity');
+    if (derivedQuantity === null && isAmbiguousQuantity(rawQuantity, numberConvention)) {
+      problems.push({
+        line: row.line,
+        message: `"${rawQuantity.trim()}" could be ${rawQuantity.trim().replace(/[.,]/, '')} or ${rawQuantity
+          .trim()
+          .replace(/[.,]/, '.')}, and no other quantity in this file says which. Write it without a thousands separator.`,
+      });
+      return null;
+    }
+    const quantity = derivedQuantity ?? parseQuantity(rawQuantity, numberConvention);
+    if (quantity === null) {
+      problems.push({
+        line: row.line,
+        message:
+          rawQuantity.trim() === ''
+            ? 'No quantity on this row.'
+            : `"${rawQuantity.trim()}" is not a quantity.`,
+      });
+      return null;
+    }
+    if (quantity <= 0) {
+      problems.push({ line: row.line, message: `A quantity of ${quantity} is not a usage.` });
+      return null;
+    }
+    const rawFind = cell(row, map, 'findNumber');
+    const findNumber = rawFind.trim() === '' ? null : parseFindNumber(rawFind);
+    if (rawFind.trim() !== '' && findNumber === null) {
+      problems.push({
+        line: row.line,
+        message: `"${rawFind.trim()}" is not a find number — it must be a whole number above zero.`,
+      });
+    }
+    const rawUom = cell(row, map, 'uom');
+    const uom = rawUom.trim() === '' ? null : canonicalUom(rawUom);
+    if (rawUom.trim() !== '' && uom === null) {
+      problems.push({ line: row.line, message: `"${rawUom.trim()}" is not a unit this PLM knows.` });
+    }
+    return {
+      line: row.line,
+      parentPartNumber: null,
+      childPartNumber,
+      quantity,
+      uom,
+      findNumber,
+      refDesignators,
+      notes: trimmedOrNull(cell(row, map, 'notes')),
+    };
+  };
+
+  if (shape === 'PARENT_CHILD') {
+    for (const { row, childPartNumber } of dataRows) {
+      const parentPartNumber = trimmedOrNull(cell(row, map, 'parentPartNumber'));
+      if (parentPartNumber === null) {
+        problems.push({ line: row.line, message: 'No parent part number on this row.' });
+        continue;
+      }
+      if (partKey(parentPartNumber) === partKey(childPartNumber)) {
+        problems.push({
+          line: row.line,
+          message: `${childPartNumber} is listed as its own parent.`,
+        });
+        continue;
+      }
+      if (partKey(childPartNumber) === targetKey) {
+        problems.push({
+          line: row.line,
+          message: `${childPartNumber} is the assembly this bill of materials belongs to, so it cannot also be a component of it.`,
+        });
+        continue;
+      }
+      const edge = readLine(row, childPartNumber);
+      if (edge === null) continue;
+      // The target's own rows carry no parent in the plan, so the caller does not have to
+      // know the target's number to recognise them.
+      edge.parentPartNumber = partKey(parentPartNumber) === targetKey ? null : parentPartNumber;
+      if (edge.parentPartNumber !== null) noteReference(parentPartNumber, row, false);
+      noteReference(childPartNumber, row, true);
+      edges.push(edge);
+    }
+  } else {
+    const depths = dataRows.map((entry) => entry.depth as number);
+    const baseDepth = Math.min(...depths);
+
+    /*
+     * The assembly-as-first-row case: consumed when the FIRST data row sits at the shallowest
+     * depth and names the target.
+     *
+     * The name match is the whole test, and it is sufficient on its own — a part cannot be a
+     * component of itself, so there is no second reading of that row to weigh. It is not
+     * conditioned on it being the only row at that depth, because a real outline export
+     * numbers the assembly `1` and anything genuinely outside it `2`, and declining to
+     * consume the root over that sibling left the assembly as a child of itself, reported
+     * downstream as a generic "loop" — true, useless, and about the wrong row.
+     *
+     * A row naming the target that is NOT the first is handled below instead, by name.
+     */
+    const shallowest = dataRows.filter((entry) => entry.depth === baseDepth);
+    let startIndex = 0;
+    if (
+      shallowest.length > 0 &&
+      dataRows.length > 1 &&
+      dataRows[0] === shallowest[0] &&
+      partKey(dataRows[0].childPartNumber) === targetKey
+    ) {
+      rootLine = dataRows[0].row.line;
+      startIndex = 1;
+    }
+
+    /** The open path from the target down to the row before this one. */
+    const stack: { depth: number; partNumber: string }[] = [];
+    for (let i = startIndex; i < dataRows.length; i += 1) {
+      const { row, childPartNumber, depth } = dataRows[i];
+      const level = depth as number;
+
+      if (partKey(childPartNumber) === targetKey) {
+        /*
+         * Named by name rather than left to the cycle check. "This would create a loop" is
+         * true and tells the reader nothing: the actual mistake is that the assembly's own
+         * row is somewhere it cannot be, and only this sentence says so.
+         */
+        problems.push({
+          line: row.line,
+          message: `${childPartNumber} is the assembly this bill of materials belongs to, so it cannot also be a component of it.${
+            rootLine === null ? ' If this row is the assembly, move it to the top of the file.' : ''
+          }`,
+        });
+        continue;
+      }
+
+      if (rootLine !== null && level <= baseDepth) {
+        problems.push({
+          line: row.line,
+          message: `${childPartNumber} is at the same level as the assembly itself, so it has no parent.`,
+        });
+        continue;
+      }
+
+      while (stack.length > 0 && stack[stack.length - 1].depth >= level) stack.pop();
+
+      const parentDepth = stack.length > 0 ? stack[stack.length - 1].depth : null;
+      const expected = parentDepth === null ? (rootLine !== null ? baseDepth + 1 : baseDepth) : parentDepth + 1;
+      if (level > expected) {
+        problems.push({
+          line: row.line,
+          message: `${childPartNumber} is at level ${level} but the row above it is at level ${
+            parentDepth ?? baseDepth
+          }, so nothing at level ${level - 1} can be its parent.`,
+        });
+        continue;
+      }
+
+      const edge = readLine(row, childPartNumber);
+      if (edge === null) {
+        // The row is still a structural position even though its quantity is unusable;
+        // pushing it keeps every row BELOW it attached to the right parent instead of
+        // reporting a second, invented problem for each of them.
+        stack.push({ depth: level, partNumber: childPartNumber });
+        continue;
+      }
+      const parent = stack.length > 0 ? stack[stack.length - 1].partNumber : null;
+      if (parent !== null && partKey(parent) === partKey(childPartNumber)) {
+        problems.push({
+          line: row.line,
+          message: `${childPartNumber} is listed inside itself.`,
+        });
+        continue;
+      }
+      edge.parentPartNumber = parent;
+      noteReference(childPartNumber, row, true);
+      edges.push(edge);
+      stack.push({ depth: level, partNumber: childPartNumber });
+    }
+  }
+
+  /*
+   * The same child twice under the same parent — which is two different things.
+   *
+   * An indented export expands a sub-assembly's full contents at EVERY place it is used,
+   * because that is what the format is: a tree printed depth-first, not a set of edges. A
+   * sub-assembly used in two places therefore states its own children twice, identically.
+   * Treating that as a duplicate refused the single commonest multi-level file there is, and
+   * told the user to "add the quantities together", which would have doubled the BOM.
+   *
+   * So a RESTATEMENT — same parent, same child, same quantity — is dropped silently as the
+   * repeat it is. A CONTRADICTION — same parent and child, different quantity — is still a
+   * problem, and now says what the disagreement actually is instead of assuming addition.
+   */
+  const seenEdge = new Map<string, { line: number; quantity: number; at: number }>();
+  const deduped: BomImportEdge[] = [];
+  for (const edge of edges) {
+    const key = `${edge.parentPartNumber === null ? '' : partKey(edge.parentPartNumber)}>${partKey(
+      edge.childPartNumber
+    )}`;
+    const first = seenEdge.get(key);
+    if (first === undefined) {
+      seenEdge.set(key, { line: edge.line, quantity: edge.quantity, at: deduped.length });
+      deduped.push(edge);
+      continue;
+    }
+    /*
+     * IN A FLAT FILE THE SAME PART AGAIN IS ANOTHER PLACEMENT, which is the exact opposite of
+     * what it means above, so the shape has to decide and not the row.
+     *
+     * An ungrouped schematic export writes one row per designator: three rows saying R1, R2,
+     * R3, each a quantity of one. Read by the restatement rule those are two repeats of the
+     * first row with an identical quantity, so both are dropped SILENTLY and the assembly comes
+     * out needing one resistor instead of three. A quantity that is wrong by two thirds, with
+     * nothing reported, on the commonest file in electronics — of every way this import could
+     * fail that is the worst, because the number looks plausible and nothing says it was
+     * changed.
+     *
+     * There is no contradiction to report here either: two rows naming the same part is what
+     * the format is, not a disagreement about how many are needed.
+     */
+    if (shape === 'FLAT') {
+      const kept = deduped[first.at];
+      kept.quantity += edge.quantity;
+      kept.refDesignators = joinDesignators(kept.refDesignators, edge.refDesignators);
+      first.quantity = kept.quantity;
+      continue;
+    }
+    if (first.quantity !== edge.quantity) {
+      problems.push({
+        line: edge.line,
+        message: `${edge.childPartNumber} appears under the same parent on line ${first.line} with a quantity of ${first.quantity} and here with ${edge.quantity}. One of them is wrong — the file has to say which.`,
+      });
+    }
+    // Same quantity: the export simply printed the sub-tree again. Nothing to report, and
+    // nothing to add — the edge is already in `deduped`.
+  }
+  edges.length = 0;
+  edges.push(...deduped);
+
+  /*
+   * A part the file gives children to is an ASSEMBLY, whatever the row said.
+   *
+   * Only applied where the file stated no category, so it never overrides the user. Without
+   * it a three-level import creates every new sub-assembly as PURCHASED — the default for a
+   * part nothing is known about — and the part master comes out of its first import saying
+   * the input shaft assembly is something the company buys in. Being somebody's parent is not
+   * a guess about a part; it is the definition of the word.
+   */
+  for (const edge of edges) {
+    if (edge.parentPartNumber === null) continue;
+    const spec = newParts.get(partKey(edge.parentPartNumber));
+    if (spec && spec.category === null) spec.category = PartCategory.ASSEMBLY;
+  }
+
+  // ---- cycles inside the file itself ----
+  for (const problem of fileCycles(edges)) problems.push(problem);
+
+  return {
+    shape,
+    notFittedSkipped,
+    levelConvention,
+    numberConvention,
+    edges,
+    partNumbers,
+    newParts,
+    rootLine,
+    problems,
+  };
+}
+
+/**
+ * Cycles the file would create on its own.
+ *
+ * Checked here as well as against the database because a file can be cyclic without the
+ * database being involved at all (A contains B, B contains A, neither relationship existing
+ * yet) — and the database check runs edge by edge inside the commit, where the first refusal
+ * aborts the whole import and the user learns about one of the two edges instead of both.
+ */
+function fileCycles(edges: BomImportEdge[]): BomImportProblem[] {
+  const children = new Map<string, { child: string; line: number }[]>();
+  for (const edge of edges) {
+    if (edge.parentPartNumber === null) continue;
+    const key = partKey(edge.parentPartNumber);
+    const list = children.get(key);
+    const entry = { child: partKey(edge.childPartNumber), line: edge.line };
+    if (list) list.push(entry);
+    else children.set(key, [entry]);
+  }
+
+  const problems: BomImportProblem[] = [];
+  const state = new Map<string, 'open' | 'done'>();
+  const reported = new Set<number>();
+
+  const walk = (node: string, path: string[]): void => {
+    state.set(node, 'open');
+    for (const { child, line } of children.get(node) ?? []) {
+      if (state.get(child) === 'open') {
+        if (!reported.has(line)) {
+          reported.add(line);
+          const cycle = [...path.slice(path.indexOf(child)), child].join(' → ');
+          problems.push({
+            line,
+            message: `This line closes a loop: ${cycle || `${node} → ${child}`}.`,
+          });
+        }
+        continue;
+      }
+      if (state.get(child) === 'done') continue;
+      walk(child, [...path, child]);
+    }
+    state.set(node, 'done');
+  };
+
+  for (const parent of children.keys()) {
+    if (!state.has(parent)) walk(parent, [parent]);
+  }
+  return problems;
+}
+
+// ---------------------------------------------------------------------------
+// Cycles against structure that already exists
+// ---------------------------------------------------------------------------
+
+/**
+ * Would this edge make `parentPartId` reachable from itself?
+ *
+ * A pure reachability check over an adjacency map the caller builds once, which is the whole
+ * point of it existing here. `routes/bom.ts` has `assertNoCycle`, which re-reads every
+ * BomLine row in the organisation on every call — correct for adding one line by hand, and
+ * quadratic for an import adding four hundred. Worse, it would not SEE the edges the same
+ * import had already added in the same transaction unless it re-queried after each one.
+ *
+ * So the caller reads the edges once, and this both answers the question and is told about
+ * the edge afterwards via `addEdge`, so edge 400 is checked against the 399 before it.
+ */
+export function wouldCycle(
+  adjacency: Map<number, Set<number>>,
+  parentPartId: number,
+  childPartId: number
+): boolean {
+  if (parentPartId === childPartId) return true;
+  const seen = new Set<number>([childPartId]);
+  const queue = [childPartId];
+  for (const current of queue) {
+    if (current === parentPartId) return true;
+    for (const next of adjacency.get(current) ?? []) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return false;
+}
+
+/** Record an edge so later checks see it. Mirrors what the insert will make true. */
+export function addEdge(
+  adjacency: Map<number, Set<number>>,
+  parentPartId: number,
+  childPartId: number
+): void {
+  const existing = adjacency.get(parentPartId);
+  if (existing) existing.add(childPartId);
+  else adjacency.set(parentPartId, new Set([childPartId]));
+}

@@ -764,6 +764,95 @@ export interface CadAssembly {
 
 export type CadBomChange = 'ADD' | 'REMOVE' | 'QTY_CHANGE' | 'UNCHANGED' | 'UNMATCHED';
 
+// ---- BOM import (spreadsheet) ----
+
+export type BomImportField =
+  | 'level'
+  | 'parentPartNumber'
+  | 'childPartNumber'
+  | 'quantity'
+  | 'uom'
+  | 'findNumber'
+  | 'refDesignators'
+  | 'notes'
+  | 'name'
+  | 'description'
+  | 'category';
+
+export type BomImportFieldMap = Partial<Record<BomImportField, string>>;
+
+export interface BomImportProblem {
+  line: number | null;
+  message: string;
+}
+
+/**
+ * Which design tool wrote the BOM file.
+ *
+ * Chosen by the user, never detected: the profiles let a file be read as one flat level under
+ * the target, which is right for a schematic export and a guess for anything else.
+ */
+export type BomImportProfile = 'GENERIC' | 'KICAD' | 'ALTIUM';
+
+export interface BomImportPreviewLine {
+  line: number;
+  parentPartNumber: string;
+  childPartNumber: string;
+  quantity: number;
+  uom: string | null;
+  findNumber: number | null;
+  refDesignators: string | null;
+  notes: string | null;
+  /** False for a part that does not exist yet and would be created. */
+  childExists: boolean;
+}
+
+export interface BomImportMissingPart {
+  partNumber: string;
+  name: string;
+  description: string | null;
+  category: PartCategory | null;
+  uom: string | null;
+  line: number | null;
+}
+
+/**
+ * The same body for a dry run and for an applied import — `applied` is the only difference,
+ * so the preview the user approved is the preview they are told about afterwards.
+ */
+/** A line a REPLACE would delete. `inFile` means the file lists it again, so it is rebuilt. */
+export interface BomImportRemovedLine {
+  partNumber: string;
+  quantity: number;
+  inFile: boolean;
+}
+
+export interface BomImportResult {
+  ok: boolean;
+  /** Empty in ADD mode. Never undefined, so the client renders one shape. */
+  removing: BomImportRemovedLine[];
+  shape?: 'INDENTED' | 'PARENT_CHILD' | 'FLAT';
+  levelConvention?: 'PLAIN' | 'OUTLINE';
+  /** Which tool the user said wrote the file. Echoed back so the preview can say it. */
+  profile?: BomImportProfile;
+  /**
+   * Rows the file marked as not populated, which the import leaves out — a KiCad `DNP` cell or
+   * an Altium `Not Fitted`. Shown rather than applied quietly: a BOM line has nowhere to record
+   * that a position exists but is never stuffed, so the count is the user's to accept.
+   */
+  notFittedSkipped?: number;
+  columns: string[];
+  detectedFieldMap: BomImportFieldMap;
+  fieldMap: BomImportFieldMap;
+  rowCount: number;
+  rootLine?: number | null;
+  mode?: 'ADD' | 'REPLACE';
+  problems: BomImportProblem[];
+  missingParts: BomImportMissingPart[];
+  lines: BomImportPreviewLine[];
+  applied?: { partsCreated: number; linesCreated: number };
+}
+
 export interface CadBomProposalLine {
   change: CadBomChange;
   cadName: string | null;

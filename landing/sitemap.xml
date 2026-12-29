@@ -188,6 +188,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://turboplm.com/docs/product/kicad-and-altium-boms</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://turboplm.com/docs/product/managing-a-release</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>

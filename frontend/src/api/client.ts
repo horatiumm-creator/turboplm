@@ -1,5 +1,8 @@
 import { ACL_SEGMENTS } from './types';
 import type {
+  BomImportFieldMap,
+  BomImportProfile,
+  BomImportResult,
   AclEntityType,
   AclPermission,
   AccessGroupDetail,
@@ -612,10 +615,23 @@ export const compareBom = (left: number, right: number) =>
   request<BomCompareResult>(`/bom-compare?left=${left}&right=${right}`);
 
 // ---- multipart helper ----
-async function requestForm<T>(path: string, form: FormData, method = 'POST'): Promise<T> {
+/**
+ * `alsoOk` is for an endpoint whose refusal IS the answer.
+ *
+ * The BOM importer returns 422 with the full preview and the list of problems in the body. Read
+ * as an ordinary failure that body is thrown away and the user is told only that something went
+ * wrong, when the server has just explained exactly which rows are wrong and why. Listing the
+ * status here hands the body to the caller instead of to `throw`.
+ */
+async function requestForm<T>(
+  path: string,
+  form: FormData,
+  method = 'POST',
+  alsoOk: number[] = []
+): Promise<T> {
   const res = await fetch(`/api${path}`, { method, credentials: 'include', body: form });
   const data = await res.json().catch(() => null);
-  if (!res.ok) {
+  if (!res.ok && !alsoOk.includes(res.status)) {
     const message =
       data && typeof (data as { error?: unknown }).error === 'string'
         ? (data as { error: string }).error
@@ -624,6 +640,40 @@ async function requestForm<T>(path: string, form: FormData, method = 'POST'): Pr
   }
   return data as T;
 }
+
+/**
+ * Import a bill of materials from a spreadsheet, or from a KiCad or Altium export.
+ *
+ * Called twice for one import: with `dryRun` for the preview, and again without it to apply the
+ * preview the user approved.
+ */
+export const importBomSpreadsheet = (
+  revisionId: number,
+  file: File,
+  options: {
+    dryRun: boolean;
+    createMissing?: boolean;
+    mode?: 'ADD' | 'REPLACE';
+    fieldMap?: BomImportFieldMap;
+    profile?: BomImportProfile;
+  }
+) => {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('dryRun', String(options.dryRun));
+  if (options.createMissing) form.append('createMissing', 'true');
+  if (options.mode) form.append('mode', options.mode);
+  // GENERIC is the server's own default, so it travels as the absence of the field.
+  if (options.profile && options.profile !== 'GENERIC') form.append('profile', options.profile);
+  if (options.fieldMap) form.append('fieldMap', JSON.stringify(options.fieldMap));
+  // 422 is a refusal WITH the reasons in its body; see `alsoOk` on requestForm.
+  return requestForm<BomImportResult>(
+    `/revisions/${revisionId}/bom-import`,
+    form,
+    'POST',
+    [422]
+  );
+};
 
 // ---- documents ----
 export const listDocuments = (

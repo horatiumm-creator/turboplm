@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Electronics: importing a KiCad or Altium BOM · TurboPLM documentation</title>
+<meta name="description" content="A schematic export is a flat list keyed by reference designator, not an indented BOM keyed by part number. Choose the tool that wrote the file and TurboPLM reads its columns the way that tool means them." />
+<link rel="canonical" href="https://turboplm.com/docs/product/kicad-and-altium-boms" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Electronics: importing a KiCad or Altium BOM · TurboPLM documentation" />
+<meta property="og:description" content="A schematic export is a flat list keyed by reference designator, not an indented BOM keyed by part number. Choose the tool that wrote the file and TurboPLM reads its columns the way that tool means them." />
+<meta property="og:url" content="https://turboplm.com/docs/product/kicad-and-altium-boms" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="https://turboplm.com/docs/">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around">Finding your way around</a><a href="../getting-started/signing-in-and-your-account">Signing in and your account</a><a href="../getting-started/using-help">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom">Building the eBOM</a><a href="../product/baselines-and-bom-compare">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault">Documents, versions and the vault</a><a href="../product/kicad-and-altium-boms" class="on">Electronics: importing a KiCad or Altium BOM</a><a href="../product/finding-duplicate-parts">Finding duplicate parts</a><a href="../product/freecad">FreeCAD: from model to BOM</a><a href="../product/managing-a-release">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy">Materials and what a build needs</a><a href="../product/options-and-the-configurator">Product options and the configurator</a><a href="../product/projects-and-phase-gates">Projects and phase gates</a><a href="../product/releasing-an-assembly">Releasing an assembly</a><a href="../product/requirements-and-traceability">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom">Reworking a BOM</a><a href="../product/substance-compliance">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea">The risk register and FMEA</a><a href="../product/working-with-parts">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests">Change requests</a><a href="../changes/reviews-and-approval-workflows">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes">Custom attributes per part category</a></aside>
+  <main><div class="crumb"><a href="../">Documentation</a> › Product</div><h1>Electronics: importing a KiCad or Altium BOM</h1><p class="lede">A schematic export is a flat list keyed by reference designator, not an indented BOM keyed by part number. Choose the tool that wrote the file and TurboPLM reads its columns the way that tool means them.</p><p class="approutes">In the app: <code>/parts/:id</code></p><p>Export the bill of materials from your schematic as CSV, attach it to the assembly&amp;#39;s part in TurboPLM, and import it into the eBOM. There is nothing to install, and nothing is ever written back into your design.</p>
+<h2 id="choose-the-tool-that-wrote-the-file">Choose the tool that wrote the file</h2>
+<p>On the import dialog, the first choice is <strong>Spreadsheet</strong>, <strong>KiCad</strong> or <strong>Altium</strong>. It matters more than it looks, because the two families of file disagree about what their columns mean.</p>
+<ul><li>A mechanical BOM is a <strong>tree</strong>, keyed by part number, with a level or parent column saying where each row sits. TurboPLM refuses a file with neither, because a list of parts with no parent could equally be a catalog.</li><li>A schematic BOM is <strong>one flat level</strong>, keyed by reference designator. There is no deeper structure in a netlist to lose. Choosing the tool says so, and every row is read as a component of the assembly you are importing into.</li><li>KiCad&amp;#39;s <code>Value</code> and Altium&amp;#39;s <code>Comment</code> hold what the component <em>is</em> — <code>10k</code>, <code>100nF</code> — not a remark about it. Read as an ordinary spreadsheet, <code>Comment</code> would be filed as a note and the one column that says what the part is would be lost. Under the KiCad and Altium profiles it becomes the part&amp;#39;s name instead, and a <code>Description</code> column, where the file has one, is still the description.</li></ul>
+<h2 id="your-schematic-has-to-carry-the-part-number">Your schematic has to carry the part number</h2>
+<p>This is the one column a stock export does not come with, and the only one TurboPLM cannot do without. A designator says <em>where</em> a part goes and a value says <em>what</em> it is; neither says <em>which</em> part it is. Guessing a part number from a value would merge every 10k resistor you own into one part.</p>
+<ol><li><strong>In KiCad, add a field to every symbol</strong> Call it <code>Part Number</code>, or use the manufacturer part number you buy against. Set it in the symbol properties, or in bulk through the Symbol Fields Table.</li><li><strong>In Altium, add it as a component parameter</strong> Then include that parameter as a column in Report Manager or ActiveBOM.</li><li><strong>Export the BOM with that column, and map it on the import screen</strong></li></ol>
+<aside class="callout note">The column can hold your own part numbers or the manufacturer&amp;#39;s. Manufacturer part numbers make a usable part number as long as they are letters, digits, dots, dashes and underscores — a number containing a space or a slash will be refused later when you try to edit the part.</aside>
+<h2 id="what-the-import-does-with-each-column">What the import does with each column</h2>
+<ul><li><code>Refs</code>, <code>Reference</code>, <code>Reference(s)</code>, <code>Ref</code> and Altium&amp;#39;s <code>Designator</code> all become the line&amp;#39;s reference designators. A collapsed run like <code>C13-C15</code> counts as the three components it stands for.</li><li><code>Qty</code>, <code>Qnty</code> and <code>Quantity</code> become the quantity. If the file has no quantity column at all — some of KiCad&amp;#39;s older scripts export one row per designator and no count — the designators are counted instead.</li><li>The same part appearing on several rows is <strong>added up</strong>, and its designators are merged onto one line. An ungrouped export listing R1, R2 and R3 on three rows becomes one line with a quantity of three.</li><li><code>Footprint</code>, <code>Datasheet</code> and <code>LibRef</code> are not imported. They describe the symbol and the land pattern, which belong to the design, not to the part master.</li></ul>
+<h2 id="parts-that-are-not-placed">Parts that are not placed</h2>
+<p>A row the file marks as not populated is left out, and the preview says how many. KiCad writes a <code>DNP</code> column; Altium calls it <code>Not Fitted</code> and by default simply omits those rows from the export altogether.</p>
+<aside class="callout warn">A BOM line has nowhere to record that a position exists on the board but is never stuffed. Importing one would say the assembly needs the part: it would be costed, and it would be chased when it went short. Leaving it out understates the BOM in a way you can see on the preview and correct; importing it overstates the BOM in a way nothing surfaces.</aside>
+<p>Assembly variants are not imported either. If you build a fitted and an unfitted version of the same board, import the fully fitted BOM and express the difference with <a href="../product/options-and-the-configurator">options</a>, which is the mechanism TurboPLM already has for a line that is only present in some builds.</p>
+<h2 id="other-tools">Other tools</h2>
+<p>Any tool that exports CSV can be imported as a <strong>Spreadsheet</strong>, provided the file has a part number column and either a level or a parent column. EasyEDA, Fusion Electronics, DipTrace and the BOM formats the assembly houses ask for all export CSV. Choose <strong>KiCad</strong> for any flat export whose columns follow those conventions — it is the closest profile, not a check on where the file came from.</p>
+<aside class="callout note">Electrical schematic and wiring tools — EPLAN, AutoCAD Electrical, SOLIDWORKS Electrical — are a different shape again: they are keyed by device tag rather than designator, carry wires and terminals as well as components, and default to Excel rather than CSV. Save the sheet as CSV and import it as a spreadsheet.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../product/building-the-ebom">Building the eBOM</a></li><li><a href="../product/freecad">FreeCAD: from model to BOM</a></li><li><a href="../product/options-and-the-configurator">Product options and the configurator</a></li><li><a href="../product/working-with-parts">Working with parts</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>
