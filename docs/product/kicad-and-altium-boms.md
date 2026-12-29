@@ -38,7 +38,9 @@ This is the one column a stock export does not come with, and the only one Turbo
 
 ## Parts that are not placed
 
-A row the file marks as not populated is left out, and the preview says how many. KiCad writes a `DNP` column; Altium calls it `Not Fitted` and by default simply omits those rows from the export altogether.
+A row the file marks as not populated is left out, and the preview says how many positions that was. KiCad writes a `DNP` column and can write `Exclude from BOM` beside it — both are read, and a row flagged in either is left out. Altium calls it `Not Fitted` and by default simply omits those rows from the export altogether.
+
+Anything written in a do-not-place column counts as a mark, not only the words we recognise, since every tool spells this its own way. A `Fitted` column works the other way round: a value we do not recognise leaves the row in.
 
 > [!WARNING]
 > A BOM line has nowhere to record that a position exists on the board but is never stuffed. Importing one would say the assembly needs the part: it would be costed, and it would be chased when it went short. Leaving it out understates the BOM in a way you can see on the preview and correct; importing it overstates the BOM in a way nothing surfaces.

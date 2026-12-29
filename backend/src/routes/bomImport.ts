@@ -42,6 +42,7 @@ import { aclFilter, AclUser, assertCanWrite } from '../lib/acl';
 import { parseDelimitedTable } from '../lib/catalogParse';
 import {
   addEdge,
+  allocateFindNumber,
   BomImportEdge,
   BomImportFieldMap,
   BomImportProblem,
@@ -185,8 +186,23 @@ router.post(
       if (buffer.length > MAX_BOM_BYTES) {
         throw new HttpError(413, 'File exceeds the 2 MB BOM upload limit');
       }
-      const { columns, rows } = parseDelimitedTable(buffer, path.basename(file.originalname));
-      const sourceRows = rows.map((values, index) => ({ line: index + 2, values }));
+      const {
+        columns,
+        rows,
+        lines: rowLines,
+      } = parseDelimitedTable(buffer, path.basename(file.originalname));
+      /*
+       * `lines[index]`, not `index + 2`: the position in `rows` is NOT the row of the file.
+       *
+       * The parser drops blank rows, so one anywhere in the file shifted every problem after it
+       * up by one — and "refuse the whole file, and say which row" is this importer's entire
+       * design (rule B2), so the one number the user acts on was the wrong one. Excel writes a
+       * blank row when a range is saved as CSV and KiCad's BOM scripts emit them between
+       * sections, so the shift was the ordinary case. It sent people to an empty row while the
+       * row actually at fault looked fine, and `rootLine` — the row the dialog highlights — was
+       * out by the same amount.
+       */
+      const sourceRows = rows.map((values, index) => ({ line: rowLines[index], values }));
 
       const detected = detectBomFieldMap(columns, sourceRows, profile);
       const fieldMap = resolveFieldMap(req.body?.fieldMap, detected);
@@ -388,7 +404,37 @@ router.post(
         /** Null for a part that will be created; the id is only known after the write. */
         childExists: boolean;
         willReplace: boolean;
+        /** What the line will be given, which is not always what its row asked for. */
+        findNumber: number;
       }
+      /*
+       * The find numbers already on each revision, so the preview can state the number each
+       * line will REALLY get rather than the one its row asked for.
+       *
+       * A REPLACE of the target starts that revision empty, because the write deletes its lines
+       * before creating any — so a file that reuses numbers already there previews as the
+       * numbers it states, which is what will happen.
+       */
+      const takenFindPreview = new Map<number, Set<number>>();
+      for (const line of existingLines) {
+        if (mode === 'REPLACE' && line.parentRevisionId === target.id) continue;
+        const set = takenFindPreview.get(line.parentRevisionId) ?? new Set<number>();
+        set.add(line.findNumber);
+        takenFindPreview.set(line.parentRevisionId, set);
+      }
+      const takenFindByKey = new Map<string, Set<number>>();
+      /** A parent this import will create has no revision yet, so it starts with none taken. */
+      const takenFindFor = (revisionId: number | undefined, parentKey: string): Set<number> => {
+        const id = revisionId ?? -1;
+        const mapKey = id === -1 ? `new:${parentKey}` : String(id);
+        let set = takenFindByKey.get(mapKey);
+        if (set === undefined) {
+          set = new Set(takenFindPreview.get(id) ?? []);
+          takenFindByKey.set(mapKey, set);
+        }
+        return set;
+      };
+
       const lines: PlannedLine[] = [];
       for (const edge of planned.edges) {
         const childKey = partKey(edge.childPartNumber);
@@ -439,6 +485,10 @@ router.post(
           childPartId,
           childExists: byNumber.has(childKey),
           willReplace: onTargetAlready,
+          findNumber: allocateFindNumber(
+            takenFindFor(parentRevisionId, onTarget ? 'target' : partKey(edge.parentPartNumber as string)),
+            edge.findNumber
+          ),
         });
       }
 
@@ -511,7 +561,7 @@ router.post(
           childPartNumber: entry.edge.childPartNumber,
           quantity: entry.edge.quantity,
           uom: entry.edge.uom,
-          findNumber: entry.edge.findNumber,
+          findNumber: entry.findNumber,
           refDesignators: entry.edge.refDesignators,
           notes: entry.edge.notes,
           childExists: entry.childExists,
@@ -733,14 +783,10 @@ router.post(
           }
           return taken;
         };
-        const takeFindNumber = async (parentRevisionId: number): Promise<number> => {
-          const taken = await takenFor(parentRevisionId);
-          let next = 10;
-          for (const used of taken) if (used >= next) next = Math.floor(used / 10) * 10 + 10;
-          while (taken.has(next)) next += 10;
-          taken.add(next);
-          return next;
-        };
+        const takeFindNumber = async (
+          parentRevisionId: number,
+          requested: number | null
+        ): Promise<number> => allocateFindNumber(await takenFor(parentRevisionId), requested);
 
         let linesCreated = 0;
         for (const entry of lines) {
@@ -751,18 +797,12 @@ router.post(
               : entry.childPartId;
 
           /*
-           * A file-supplied find number is used when it is free and silently replaced when it
-           * is not. Refusing the whole import over a find-number collision would be the
-           * importer failing on its least important column: the number orders a printed BOM
-           * and carries no meaning the structure depends on.
+           * `allocateFindNumber` and nothing else, so this agrees with the preview by
+           * construction rather than by two copies of the rule staying in step. A file-supplied
+           * number is used when free and replaced when not; see that function for why a
+           * collision is absorbed instead of refused.
            */
-          let findNumber: number | null = entry.edge.findNumber;
-          if (findNumber !== null) {
-            const taken = await takenFor(parentRevisionId);
-            if (taken.has(findNumber)) findNumber = null;
-            else taken.add(findNumber);
-          }
-          if (findNumber === null) findNumber = await takeFindNumber(parentRevisionId);
+          const findNumber = await takeFindNumber(parentRevisionId, entry.edge.findNumber);
 
           // Only for a line REPLACE just deleted and the file listed again.
           const previous = parentRevisionId === target.id ? carried.get(childPartId) : undefined;

@@ -237,14 +237,33 @@ function columnNames(header: string[]): string[] {
   });
 }
 
-function tableFromRecords(records: string[][]): { columns: string[]; rows: Record<string, string>[] } {
+/**
+ * `lines[i]` is the ROW NUMBER the spreadsheet shows for `rows[i]`, counting the header and
+ * every blank row this function drops.
+ *
+ * Returned because the position in `rows` is not it, and a caller that assumes otherwise sends
+ * the user to the wrong row: blank rows are skipped here, so one anywhere in the file shifts
+ * every row after it. Excel writes them when a range is saved as CSV and KiCad's own BOM
+ * scripts emit them between sections, so this is the ordinary case rather than a corner.
+ *
+ * A row number, not a line number: a quoted field may contain newlines (`parseDelimitedRecords`
+ * handles that), so one record can span several lines of the file. The number a user can act on
+ * is the one down the side of their spreadsheet, which is the record.
+ */
+function tableFromRecords(records: string[][]): {
+  columns: string[];
+  rows: Record<string, string>[];
+  lines: number[];
+} {
   const headerIndex = records.findIndex((fields) => !isBlankRecord(fields));
   if (headerIndex === -1) throw new HttpError(400, 'The file has no data rows');
 
   const columns = columnNames(records[headerIndex]);
   const rows: Record<string, string>[] = [];
-  for (const fields of records.slice(headerIndex + 1)) {
+  const lines: number[] = [];
+  for (const [offset, fields] of records.slice(headerIndex + 1).entries()) {
     if (isBlankRecord(fields)) continue;
+    lines.push(headerIndex + offset + 2);
     const row: Record<string, string> = {};
     // Values stay verbatim (rule V2 stores the source row as-is); short rows leave the
     // missing columns empty, extra fields have no column to belong to and are dropped.
@@ -254,7 +273,7 @@ function tableFromRecords(records: string[][]): { columns: string[]; rows: Recor
     rows.push(row);
   }
   if (rows.length === 0) throw new HttpError(400, 'The file has no data rows');
-  return { columns, rows };
+  return { columns, rows, lines };
 }
 
 /**
@@ -577,12 +596,14 @@ function fileExtension(fileName: string): string {
 export function parseDelimitedTable(
   buffer: Buffer,
   fileName: string
-): { columns: string[]; rows: Record<string, string>[] } {
+): { columns: string[]; rows: Record<string, string>[]; lines: number[] } {
   switch (fileExtension(fileName)) {
     case 'csv':
     case 'tsv': {
-      const { columns, rows } = parseDelimitedFile(buffer);
-      return { columns, rows };
+      // `tableFromRecords` directly rather than `parseDelimitedFile`, which is the same call
+      // without the row numbers — this caller reports problems by row and needs them.
+      const { columns, rows, lines } = tableFromRecords(parseDelimitedText(decodeText(buffer)));
+      return { columns, rows, lines };
     }
     case 'xlsx':
       throw new HttpError(400, XLSX_UNSUPPORTED);

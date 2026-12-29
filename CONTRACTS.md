@@ -1605,6 +1605,40 @@ parts it may create, and all-or-nothing. Same noun, two different jobs.
   order code. Until they existed the instruction could not be followed: a file with an MPN column
   and nothing else was refused a second time, while one that also carried a Digi-Key SKU imported
   and created parts numbered by it.
+- **EVERY fitment column is read, and `notFittedSkipped` counts PLACEMENTS.** KiCad emits
+  `${EXCLUDE_FROM_BOM}` beside `${DNP}`, and taking only the first match meant the second was
+  ignored without a word — which column won was decided by the order of the alias table rather
+  than by the file. A row is not fitted if ANY of its fitment cells says so; an empty cell says
+  nothing in either polarity, so a column an export leaves blank cannot drop a row by itself. An
+  unrecognised MARK in a do-not-place column counts as a mark, because "Excluded" — what KiCad
+  actually writes — is in no vocabulary and was read as fitted; polarity keeps this safe in
+  reverse, so an unknown value in a `Fitted` column leaves the row in. The count is of
+  placements, not rows, because the dialog shows it as a component count and a grouped export
+  puts many designators on one row.
+- **A file whose rows are ALL not fitted says so, and keeps the count.** A depopulated variant
+  was refused with "The file has no rows with a part number on them.", which was untrue — the
+  rows had part numbers and were dropped as not placed — and the early return discarded
+  `notFittedSkipped`, so nothing on screen could even show that rows had been left out.
+- **A problem's `line` is the row number the SPREADSHEET shows.** The parser drops blank rows, so
+  reporting the position in the array it returns shifted every problem after a blank row by one;
+  Excel writes blank rows when a range is saved as CSV and KiCad's BOM scripts emit them between
+  sections. "Refuse the whole file, and say which row" (rule B2) makes that number the one thing
+  that has to be right. `parseDelimitedTable` returns the numbers alongside the rows. A row, not
+  a file line: a quoted field may contain newlines, so one record can span several lines, and the
+  number the user can act on is the one down the side of their spreadsheet.
+- **The find number the preview shows is the find number that will be written.** Both go through
+  `allocateFindNumber`, which is the only place that decides one. The preview used to report the
+  file's own value while the write silently replaced a value already taken on that revision, so a
+  row asking for 10 against a revision that already had a 10 was approved as 10 and written as
+  20. A collision is still absorbed rather than refused — the number orders a printed BOM and
+  nothing structural depends on it — but a number quietly changed after approval is the kind of
+  difference that makes a preview worth less than none. A REPLACE of the target allocates against
+  an EMPTY set, because those lines are deleted before any are created.
+- **The advice on a row that names the assembly itself depends on the shape.** In `FLAT`,
+  `rootLine` is always null, so "move it to the top of the file" was printed on every such row —
+  including one already at the top — and one problem refuses the whole file, so the user was
+  refused and told to do what they had already done. A schematic export has no hierarchy to put a
+  root row at the top of, so there the advice is to take the row out.
 - Assembly variants and `Qty@<Variant>` columns are **not** imported; options (rule I4) are the
   mechanism for a line present only in some builds.
 

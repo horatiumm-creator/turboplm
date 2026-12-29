@@ -380,24 +380,73 @@ const FITMENT_COLUMNS: { alias: string; skipWhenTruthy: boolean }[] = [
   { alias: 'fitted', skipWhenTruthy: false },
 ];
 
-/** The file's fitment column, if it has one. First match wins, in the order above. */
-export function findFitmentColumn(
+/**
+ * The find number a line will actually be given, and the ONE place that decides it.
+ *
+ * Shared by the preview and the write because they disagreed: the preview reported the file's
+ * own value while the write silently replaced a value already taken on that revision, so an
+ * import of a row whose `Item` is 10 into a revision that already has a 10 was previewed as 10
+ * and written as 20. The find number is the importer's least important column — it orders a
+ * printed BOM and nothing structural depends on it, which is why a collision is absorbed rather
+ * than refused (and why it must not refuse here either) — but a preview the user approves has to
+ * state what will be written, and a number quietly changed after approval is exactly the kind of
+ * difference that makes the preview worth less than no preview at all.
+ *
+ * MUTATES `taken`, so successive calls for the same revision do not hand out the same number
+ * twice. Callers pass the set for the revision being written, which for a REPLACE of the target
+ * is empty — those lines are deleted before any of this runs.
+ */
+export function allocateFindNumber(taken: Set<number>, requested: number | null): number {
+  if (requested !== null && !taken.has(requested)) {
+    taken.add(requested);
+    return requested;
+  }
+  let next = 10;
+  for (const used of taken) if (used >= next) next = Math.floor(used / 10) * 10 + 10;
+  while (taken.has(next)) next += 10;
+  taken.add(next);
+  return next;
+}
+
+/**
+ * EVERY fitment column the file has, not just the first.
+ *
+ * KiCad emits `${EXCLUDE_FROM_BOM}` alongside `${DNP}` — two columns, two different reasons a
+ * position is not stuffed — and taking only the first left the second ignored without a word.
+ * Which one won was decided by the order of the table above rather than by anything in the
+ * file, so a row the user had marked excluded from the BOM was imported as a component the
+ * assembly needs. Reading all of them costs nothing: a row is not fitted if ANY of its fitment
+ * cells says so, and an empty cell says nothing in either polarity (`isNotFittedCell` returns
+ * false for it), so a column an export leaves blank cannot drop a row by itself.
+ */
+export function findFitmentColumns(
   columns: string[]
-): { column: string; skipWhenTruthy: boolean } | null {
+): { column: string; skipWhenTruthy: boolean }[] {
   const byKey = new Map<string, string>();
   for (const column of columns) {
     const key = normalizeColumnKey(column);
     if (key !== '' && !byKey.has(key)) byKey.set(key, column);
   }
+  const found: { column: string; skipWhenTruthy: boolean }[] = [];
   for (const { alias, skipWhenTruthy } of FITMENT_COLUMNS) {
     const column = byKey.get(alias);
-    if (column !== undefined) return { column, skipWhenTruthy };
+    if (column !== undefined) found.push({ column, skipWhenTruthy });
   }
-  return null;
+  return found;
 }
 
 /** Cells that state fitment outright, whatever the column is called. */
-const SAYS_NOT_FITTED = new Set(['dnp', 'dnf', 'notfitted', 'donotplace', 'donotpopulate']);
+const SAYS_NOT_FITTED = new Set([
+  'dnp',
+  'dnf',
+  'notfitted',
+  'donotplace',
+  'donotpopulate',
+  // KiCad writes this into `${EXCLUDE_FROM_BOM}`, which it emits beside `${DNP}`.
+  'excluded',
+  'exclude',
+  'excludefrombom',
+]);
 const SAYS_YES = new Set(['yes', 'y', 'true', '1', 'x']);
 const SAYS_NO = new Set(['no', 'n', 'false', '0']);
 
@@ -420,7 +469,21 @@ export function isNotFittedCell(value: string, skipWhenTruthy: boolean): boolean
   if (key === 'fitted') return false;
   if (SAYS_YES.has(key)) return skipWhenTruthy;
   if (SAYS_NO.has(key)) return !skipWhenTruthy;
-  return false;
+  /*
+   * An unrecognised MARK in a column that exists to flag is a flag.
+   *
+   * Returning false here ignored it, so KiCad's `Exclude from BOM` — whose cells read
+   * "Excluded", a word no vocabulary above knows — was read as fitted and the row imported as a
+   * component the assembly needs. Any text in a do-not-place column is someone saying something
+   * about that position, and the vocabulary cannot be completed by guessing: every tool spells
+   * this its own way. Leaving a flagged row out is visible and correctable (it is counted, and
+   * the count is shown); importing it is not.
+   *
+   * The polarity carries the decision, so this is safe in the other direction: in a `Fitted`
+   * column, where truthy means fitted, an unrecognised value leaves the row IN rather than
+   * silently dropping it.
+   */
+  return skipWhenTruthy;
 }
 
 /**
@@ -764,7 +827,14 @@ export function planBomImport(
   rows: BomImportSourceRow[],
   map: BomImportFieldMap,
   options: PlanBomImportOptions
-): BomImportPlan | { problems: BomImportProblem[] } {
+):
+  | BomImportPlan
+  /*
+   * `notFittedSkipped` on the refusal too, so the one case where every row was dropped as not
+   * placed can say how many that was — the early return used to discard it, leaving the caller
+   * unable to tell the user anything about rows that had silently vanished.
+   */
+  | { problems: BomImportProblem[]; notFittedSkipped?: number } {
   const profile = options.profile ?? 'GENERIC';
   const shape = detectBomShape(map, profile);
   if (shape === null) {
@@ -911,7 +981,7 @@ export function planBomImport(
    * FLAT only. A mechanical BOM with a column called "Fitted" means something else by it, and
    * generic imports keep the behaviour they had.
    */
-  const fitment = shape === 'FLAT' ? findFitmentColumn(Object.keys(rows[0]?.values ?? {})) : null;
+  const fitment = shape === 'FLAT' ? findFitmentColumns(Object.keys(rows[0]?.values ?? {})) : [];
   let notFittedSkipped = 0;
   const dataRows: { row: BomImportSourceRow; childPartNumber: string; depth: number | null }[] = [];
   for (const row of rows) {
@@ -924,8 +994,17 @@ export function planBomImport(
      * recourse was to hand-edit the export. Altium hides this by omitting not-fitted rows
      * altogether, so it showed up on KiCad alone.
      */
-    if (fitment !== null && isNotFittedCell(row.values[fitment.column] ?? '', fitment.skipWhenTruthy)) {
-      notFittedSkipped += 1;
+    if (fitment.some((f) => isNotFittedCell(row.values[f.column] ?? '', f.skipWhenTruthy))) {
+      /*
+       * PLACEMENTS, not rows. The dialog renders this as a component count — "N not fitted,
+       * left out", its tooltip speaking of "these positions" — and the default KiCad export is
+       * grouped, so one row can be twenty of them. Counting rows understated what the user was
+       * asked to accept, and disagreed with how every other line in this shape reads the same
+       * designator cell. A row naming no designators is one position.
+       */
+      const dropped = trimmedOrNull(cell(row, map, 'refDesignators'));
+      const placements = dropped === null ? 0 : countDesignators(dropped);
+      notFittedSkipped += placements > 0 ? placements : 1;
       continue;
     }
     const childPartNumber = trimmedOrNull(cell(row, map, 'childPartNumber'));
@@ -954,8 +1033,25 @@ export function planBomImport(
   }
 
   if (dataRows.length === 0) {
-    problems.push({ line: null, message: 'The file has no rows with a part number on them.' });
-    return { problems };
+    /*
+     * Say which of the two it was, and keep the count.
+     *
+     * A depopulated variant — every row marked DNP, which KiCad exports happily — was refused
+     * with "The file has no rows with a part number on them.", which was simply untrue: the
+     * rows had part numbers and were dropped as not placed. The early return also threw
+     * `notFittedSkipped` away, so the response carried no count and the dialog's "N not
+     * fitted, left out" tag never rendered — the user was given the wrong reason and shown no
+     * trace of the right one. Reading fitment before the part number widened this path, so it
+     * has to answer for both cases now.
+     */
+    problems.push({
+      line: null,
+      message:
+        notFittedSkipped > 0 && problems.length === 0
+          ? 'Every row in this file is marked as not fitted, so there is nothing to import.'
+          : 'The file has no rows with a part number on them.',
+    });
+    return { problems, notFittedSkipped };
   }
 
   const readLine = (row: BomImportSourceRow, childPartNumber: string): BomImportEdge | null => {
@@ -1104,8 +1200,23 @@ export function planBomImport(
          */
         problems.push({
           line: row.line,
+          /*
+           * The advice has to match the shape, because in FLAT the other one cannot be followed.
+           *
+           * `rootLine` is always null here: every depth is null, so `baseDepth` is 0, `shallowest`
+           * is empty and the assembly-as-first-row branch above can never fire. "Move it to the
+           * top of the file" was therefore printed on every FLAT import — including for a row
+           * ALREADY at the top, which is where the audit found it — and one problem refuses the
+           * whole file, so the user was refused and told to do the thing they had already done. A
+           * schematic export has no hierarchy to put a root row at the top of; the board's own row
+           * simply does not belong in a list of its components.
+           */
           message: `${childPartNumber} is the assembly this bill of materials belongs to, so it cannot also be a component of it.${
-            rootLine === null ? ' If this row is the assembly, move it to the top of the file.' : ''
+            shape === 'FLAT'
+              ? ' A schematic export lists the components only, so take this row out.'
+              : rootLine === null
+                ? ' If this row is the assembly, move it to the top of the file.'
+                : ''
           }`,
         });
         continue;

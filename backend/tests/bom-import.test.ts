@@ -796,19 +796,19 @@ describe('what the pre-deploy review found', () => {
 
 describe('the size cap', () => {
   /*
-   * The deployment is a Cloudflare container with STORAGE_DRIVER=r2, where multer's R2
-   * engine streams the upload to the bucket and puts ONLY `{ filename: key }` on req.file.
-   * Two consequences, both invisible on the compose stack this was written against:
+   * The cap is enforced from the BYTES THAT WERE READ, not from `req.file.size`.
    *
-   *   - there is no local file, so `fs.readFile(absoluteStoragePath(...))` throws ENOENT on
-   *     EVERY upload — the importer would have been dead on arrival in production;
-   *   - `file.size` is never set, so a cap written against it compares `undefined` and is
-   *     silently false.
+   * This edition stores uploads on local disk, where multer's disk engine does set `size`, so
+   * the two agree here and a cap written against either would pass this suite. Measuring the
+   * buffer is still the right call: `size` is whatever the storage engine that handled the
+   * upload chose to report, so it is a promise from outside this route, while the buffer is
+   * the thing actually about to be parsed. A cap that guards the parser should measure what
+   * the parser gets.
    *
-   * The suite runs on the local driver, so it cannot exercise R2 itself. It pins the two
-   * things that are decidable here: the cap is enforced from the BUFFER (true under both
-   * drivers), and the route reads through the driver-agnostic `getBuffer` rather than
-   * reaching for the filesystem.
+   * The hosted edition has a second storage driver and learnt this the hard way, which is why
+   * it is written here as a rule rather than as a workaround. Nothing in this edition reads
+   * through a storage driver: `routes/bomImport.ts` reads the file off disk, as the test
+   * below and CONTRACTS B2 both say.
    */
   it('rejects a file over the cap, measured from the bytes that were read', async () => {
     const top = await createPart({ createdById: engineer.id, partNumber: 'TOP-900' });
@@ -995,6 +995,70 @@ describe('what a replace must not destroy', () => {
       include: { alternates: true },
     });
     expect(still.alternates).toHaveLength(1);
+  });
+});
+
+describe('the row a problem points at', () => {
+  it('counts blank rows, so the number matches the spreadsheet', async () => {
+    /*
+     * The parser drops blank rows, and the route used to report the position in the array it
+     * got back — so one blank row anywhere shifted every later problem up by one. Excel writes
+     * a blank row when a range is saved as CSV and KiCad's BOM scripts emit them between
+     * sections, so this was the ordinary case, not a corner. "Refuse, and say which row" is the
+     * whole design, which makes the number the one thing that has to be right.
+     */
+    const top = await createPart({ createdById: engineer.id, partNumber: 'ROW-100' });
+    const body = Buffer.from(
+      ['Level,Part Number,Qty', '1,SUB-1,1', '', '1,BOLT-1,x'].join('\n'),
+      'utf8'
+    );
+
+    const res = await importInto(top.revisionId, body, { dryRun: 'true' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(false);
+    // Row 4 of the file. The bad row is the fourth line; row 3 is the blank separator.
+    expect(res.body.problems).toContainEqual({ line: 4, message: '"x" is not a quantity.' });
+  });
+});
+
+describe('the find number the preview promises', () => {
+  it('shows the number the line will really get, not the one the row asked for', async () => {
+    /*
+     * The preview reported the file's own value while the write replaced a value already taken
+     * on that revision, so a row asking for 10 against a revision that already has a 10 was
+     * previewed as 10 and written as 20 — a number quietly changed after the user approved it.
+     * Both now go through `allocateFindNumber`.
+     */
+    const top = await createPart({ createdById: engineer.id, partNumber: 'FIND-100' });
+    await createPart({ createdById: engineer.id, partNumber: 'FIND-SUB-1' });
+    await createPart({ createdById: engineer.id, partNumber: 'FIND-SUB-2' });
+
+    // A line already holding find number 10 on the target.
+    await importInto(top.revisionId, csv([[1, 'FIND-SUB-1', 1]], ['Level', 'Part Number', 'Qty']));
+
+    const preview = await importInto(
+      top.revisionId,
+      csv([[1, 10, 'FIND-SUB-2', 1]], ['Level', 'Item', 'Part Number', 'Qty']),
+      { dryRun: 'true' }
+    );
+    expect(preview.status).toBe(200);
+    const promised = preview.body.lines[0].findNumber;
+    // Pinned, so this cannot pass by both sides happening to say 10: the row asks for 10, which
+    // FIND-SUB-1 already holds, so the next free multiple of ten is what will be written.
+    expect(promised).toBe(20);
+
+    const applied = await importInto(
+      top.revisionId,
+      csv([[1, 10, 'FIND-SUB-2', 1]], ['Level', 'Item', 'Part Number', 'Qty'])
+    );
+    expect(applied.status).toBe(201);
+
+    const written = await prisma.bomLine.findFirst({
+      where: { parentRevisionId: top.revisionId, childPart: { partNumber: 'FIND-SUB-2' } },
+      select: { findNumber: true },
+    });
+    expect(written?.findNumber).toBe(promised);
   });
 });
 

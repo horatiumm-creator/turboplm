@@ -144,9 +144,16 @@ export const article: HelpArticle = {
 
       <H2>Parts that are not placed</H2>
       <P>
-        A row the file marks as not populated is left out, and the preview says how many. KiCad
-        writes a <Field>DNP</Field> column; Altium calls it <Field>Not Fitted</Field> and by
-        default simply omits those rows from the export altogether.
+        A row the file marks as not populated is left out, and the preview says how many
+        positions that was. KiCad writes a <Field>DNP</Field> column and can write{' '}
+        <Field>Exclude from BOM</Field> beside it — both are read, and a row flagged in either is
+        left out. Altium calls it <Field>Not Fitted</Field> and by default simply omits those rows
+        from the export altogether.
+      </P>
+      <P>
+        Anything written in a do-not-place column counts as a mark, not only the words we
+        recognise, since every tool spells this its own way. A <Field>Fitted</Field> column works
+        the other way round: a value we do not recognise leaves the row in.
       </P>
       <Warn>
         A BOM line has nowhere to record that a position exists on the board but is never

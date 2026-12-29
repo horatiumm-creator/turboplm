@@ -23,7 +23,7 @@ import {
   BOM_HEADER_ALIASES,
   BomImportPlan,
   countDesignators,
-  findFitmentColumn,
+  findFitmentColumns,
   isNotFittedCell,
   joinDesignators,
   BomImportSourceRow,
@@ -986,11 +986,16 @@ describe('ECAD profiles', () => {
     });
 
     it('finds the column whatever it is called', () => {
-      expect(findFitmentColumn(['Refs', 'Qty', 'DNP'])?.column).toBe('DNP');
-      expect(findFitmentColumn(['Refs', 'Qty', 'DNP'])?.skipWhenTruthy).toBe(true);
-      expect(findFitmentColumn(['Designator', 'Fitted'])?.skipWhenTruthy).toBe(false);
-      expect(findFitmentColumn(['Value', 'Do Not Place'])?.skipWhenTruthy).toBe(true);
-      expect(findFitmentColumn(['Refs', 'Qty', 'Value'])).toBeNull();
+      expect(findFitmentColumns(['Refs', 'Qty', 'DNP'])[0]?.column).toBe('DNP');
+      expect(findFitmentColumns(['Refs', 'Qty', 'DNP'])[0]?.skipWhenTruthy).toBe(true);
+      expect(findFitmentColumns(['Designator', 'Fitted'])[0]?.skipWhenTruthy).toBe(false);
+      expect(findFitmentColumns(['Value', 'Do Not Place'])[0]?.skipWhenTruthy).toBe(true);
+      expect(findFitmentColumns(['Refs', 'Qty', 'Value'])).toEqual([]);
+      // Both of KiCad's, in table order, so neither is silently ignored.
+      expect(findFitmentColumns(['Refs', 'DNP', 'Exclude from BOM']).map((f) => f.column)).toEqual([
+        'DNP',
+        'Exclude from BOM',
+      ]);
     });
   });
 
@@ -1169,6 +1174,85 @@ describe('ECAD profiles', () => {
       );
       expect(p.notFittedSkipped).toBe(1);
       expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
+    });
+
+    it('counts not-fitted PLACEMENTS, not not-fitted rows', () => {
+      // The dialog renders this as a component count, and a grouped export puts many
+      // designators on one row, so counting rows understated what was dropped.
+      const p = ecadPlan(
+        ['Refs', 'Value', 'Qty', 'DNP', 'Part Number'],
+        [
+          ['R1,R2', '10k', '2', '', 'R-1001'],
+          ['TP1,TP2,TP3', 'TestPoint', '3', 'DNP', 'TP-5000'],
+        ],
+        'KICAD'
+      );
+      expect(p.notFittedSkipped).toBe(3);
+    });
+
+    it('honours a second fitment column instead of ignoring it', () => {
+      /*
+       * KiCad emits `Exclude from BOM` alongside `DNP`. Taking only the first match imported
+       * the excluded row as a component the assembly needs, with nothing reported.
+       */
+      const p = ecadPlan(
+        ['Refs', 'Value', 'Qty', 'Part Number', 'DNP', 'Exclude from BOM'],
+        [
+          ['R1', '10k', '1', 'R-1001', '', ''],
+          ['R2', '10k', '1', 'R-1002', '', 'Excluded'],
+          ['R3', '10k', '1', 'R-1003', 'DNP', ''],
+        ],
+        'KICAD'
+      );
+      expect(p.problems).toEqual([]);
+      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
+      expect(p.notFittedSkipped).toBe(2);
+    });
+
+    it('says so when every row is not fitted, and keeps the count', () => {
+      /*
+       * A depopulated variant was refused with "The file has no rows with a part number on
+       * them." — untrue, since every row had one — and the early return discarded the count, so
+       * the dialog could not even show that the rows had been left out. Planned directly rather
+       * than through `ecadPlan`, which asserts a plan came back.
+       */
+      const header = ['Refs', 'Value', 'Qty', 'DNP', 'Part Number'];
+      const { columns, rows } = file(header, ['R1,R2,R3', '10k', '3', 'DNP', 'R-1001']);
+      const result = planBomImport(rows, detectBomFieldMap(columns, rows, 'KICAD'), {
+        targetPartNumber: 'ASM-100',
+        profile: 'KICAD',
+      });
+      expect(result.problems).toEqual([
+        {
+          line: null,
+          message: 'Every row in this file is marked as not fitted, so there is nothing to import.',
+        },
+      ]);
+      expect(result.notFittedSkipped).toBe(3);
+    });
+
+    it('reads an unrecognised mark in a do-not-place column as a mark', () => {
+      // "Excluded" is in no vocabulary, so the row used to be imported as needed.
+      const p = ecadPlan(
+        ['Refs', 'Value', 'Qty', 'Part Number', 'Exclude from BOM'],
+        [
+          ['R1', '10k', '1', 'R-1001', ''],
+          ['R2', '10k', '1', 'R-1002', 'Excluded'],
+        ],
+        'KICAD'
+      );
+      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
+    });
+
+    it('leaves a row IN when a Fitted column says something it does not recognise', () => {
+      // The opposite polarity: an unknown value must not drop the row.
+      const p = ecadPlan(
+        ['Designator', 'Value', 'Qty', 'Part Number', 'Fitted'],
+        [['R1', '10k', '1', 'R-1001', 'probably']],
+        'KICAD'
+      );
+      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
+      expect(p.notFittedSkipped).toBe(0);
     });
 
     it('counts the merged designators rather than adding the quantities up', () => {
