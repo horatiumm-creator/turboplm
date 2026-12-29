@@ -1548,12 +1548,23 @@ parts it may create, and all-or-nothing. Same noun, two different jobs.
   no structure column stands for every generic file and is not weakened: what changes is that a
   schematic tool exports one level by construction, and the parent is not being guessed at all —
   it is the revision in the URL. A parent or level column still wins if the file has one.
-- **In a `FLAT` file the same part again is another placement, and quantities are ADDED.** This
+- **In a `FLAT` file the same part again is another placement, and the rows are MERGED.** This
   is the exact opposite of B1's restatement rule, so the shape decides and never the row. An
   ungrouped export writes one row per designator — R1, R2, R3, quantity 1 each — which the
   restatement rule drops as two identical repeats, leaving an assembly needing one resistor
-  instead of three, silently. Designators are merged onto the surviving line; no contradiction is
-  reported, because two rows naming the same part is what the format is.
+  instead of three, silently. No contradiction is reported, because two rows naming the same part
+  is what the format is.
+- **The merged quantity is COUNTED off the merged designators, not added up.** Where a row says
+  where its parts go, the designators are the placements. Adding was wrong in both directions and
+  the designator merge proved it, because that merge de-duplicates: the same row twice,
+  `C13,C14,C15` at a quantity of three, came out as six against three designators, and the
+  overlapping groups `R1,R2` and `R2,R3` as four against three. Each wrote a line the part page
+  then complains about on sight — the disagreement `countDesignators` exists to make impossible —
+  and each would have bought parts the board does not take. Counting the union keeps every case
+  adding got right, one row per designator included, because there each row contributes a
+  designator no other row has. With no designators to count the sum stands: a file that does not
+  say where its parts go cannot tell another placement from the same one restated, and the
+  understated BOM is the worse reading.
 - **Quantity comes from the designator cell only when no quantity column is mapped.** A file that
   has the column and left a cell empty has a hole in it, and inventing a quantity would hide it.
   A cell naming nothing counts as 1.
@@ -1586,6 +1597,14 @@ parts it may create, and all-or-nothing. Same noun, two different jobs.
   value, neither of which says which part it is, and a part number is never inferred from a value.
   Under a profile the refusal says what to add to the schematic rather than only that it is
   missing.
+- **A manufacturer part number is a part number here, and it beats a distributor code.** The
+  refusal above tells the user to export "the part number (or the manufacturer part number you buy
+  against)", so `mpn`, `manufacturerpartnumber`, `manufacturerpartnumber1` (Altium's own spelling)
+  and `mfrpartnumber` all map to the child part number — and they are listed BEFORE `sku`, because
+  aliases are tried in order and an export carrying both must resolve to the part, not to the
+  order code. Until they existed the instruction could not be followed: a file with an MPN column
+  and nothing else was refused a second time, while one that also carried a Digi-Key SKU imported
+  and created parts numbered by it.
 - Assembly variants and `Qty@<Variant>` columns are **not** imported; options (rule I4) are the
   mechanism for a line present only in some builds.
 

@@ -426,9 +426,11 @@ cannot answer.</sub>
   export is read as the flat list of components it is, with every row a child of the
   assembly being imported into. Both tools' default column spellings are recognised,
   including the one each uses for the component value (`Value` in KiCad, `Comment` in
-  Altium). A part that appears on several rows is added up rather than dropped, quantity
-  comes from the reference designators when the export has no quantity column, and
-  designator ranges such as `C13-C15` count as the three parts they name. Rows marked do
+  Altium). A part that appears on several rows is merged rather than dropped, and the merged
+  quantity is counted off the designators the rows name between them, so neither a repeated
+  row nor two overlapping groups can order parts the board does not take. Quantity comes from
+  the designators when the export has no quantity column, and designator ranges such as
+  `C13-C15` count as the three parts they name. Rows marked do
   not place, or not fitted, are left out and counted. The schematic has to carry the part
   number in a field — see
   [the documentation](docs/product/kicad-and-altium-boms.md) for how to add one.
@@ -436,7 +438,7 @@ cannot answer.</sub>
 ![The import dialog reading a KiCad export: tags saying "One level, under this assembly",
 "3 not fitted, left out" and "8 rows read"; the column map pairing Part Number, Qty, Refs and
 Value; KiCad selected as the tool that wrote the file; and five preview rows, each marked new,
-with the designator ranges D1-D4 and R1-R8 resolved to quantities of 4 and
+carrying the designator ranges D1-D4 and R1-R8 beside quantities of 4 and
 8](media/screenshots/bom-import-kicad.png)
 
 *A KiCad export, previewed before anything is written. The two mounting holes and the test

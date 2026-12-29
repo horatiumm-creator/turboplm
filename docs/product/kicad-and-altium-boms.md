@@ -33,7 +33,7 @@ This is the one column a stock export does not come with, and the only one Turbo
 
 - `Refs`, `Reference`, `Reference(s)`, `Ref` and Altium&#39;s `Designator` all become the line&#39;s reference designators. A collapsed run like `C13-C15` counts as the three components it stands for.
 - `Qty`, `Qnty` and `Quantity` become the quantity. If the file has no quantity column at all — some of KiCad&#39;s older scripts export one row per designator and no count — the designators are counted instead.
-- The same part appearing on several rows is **added up**, and its designators are merged onto one line. An ungrouped export listing R1, R2 and R3 on three rows becomes one line with a quantity of three.
+- The same part appearing on several rows is **merged onto one line**, and the quantity is counted off the designators those rows name between them. An ungrouped export listing R1, R2 and R3 on three rows becomes one line with a quantity of three. A row printed twice stays at the quantity it states, and two groups that share a designator count it once. Where a file names no designators at all there is nothing to count, so the quantities are added instead.
 - `Footprint`, `Datasheet` and `LibRef` are not imported. They describe the symbol and the land pattern, which belong to the design, not to the part master.
 
 ## Parts that are not placed

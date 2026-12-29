@@ -117,6 +117,19 @@ export const BOM_HEADER_ALIASES: Record<BomImportField, string[]> = {
     'itemnumber',
     'number',
     'part',
+    /*
+     * MPN BEFORE SKU, and both of them here, because the refusal this field raises tells the
+     * user to add "the part number (or the manufacturer part number you buy against)" — and
+     * until these spellings existed, a user who did exactly that was refused a second time
+     * while a Digi-Key order code in the same export was silently promoted to the part number.
+     * Aliases are tried in order, so listing the manufacturer's spellings first is what decides
+     * an export carrying both. `catalogParse.ts` already knew these; only this table did not.
+     */
+    'mpn',
+    'manufacturerpartnumber',
+    'manufacturerpartnumber1',
+    'mfrpartnumber',
+    'manufacturerpart',
     'sku',
     'artikelnummer',
     'teilenummer',
@@ -1185,8 +1198,30 @@ export function planBomImport(
      */
     if (shape === 'FLAT') {
       const kept = deduped[first.at];
-      kept.quantity += edge.quantity;
-      kept.refDesignators = joinDesignators(kept.refDesignators, edge.refDesignators);
+      const merged = joinDesignators(kept.refDesignators, edge.refDesignators);
+      /*
+       * WHERE THERE ARE DESIGNATORS THEY ARE THE PLACEMENTS, so the merged quantity is counted
+       * off the merged list rather than added up.
+       *
+       * Adding was wrong in both directions and the designator merge proved it, because that
+       * merge already de-duplicates: the same row twice — "C13,C14,C15" at a quantity of three,
+       * printed again — came out as a quantity of SIX against three designators, and two
+       * overlapping groups, "R1,R2" and "R2,R3", as four against three. Both are boards needing
+       * fewer parts than the BOM would have ordered, and both wrote a line the part page then
+       * complains about on sight ("3 designators listed for a quantity of 6"), which is the one
+       * thing `countDesignators` exists to make impossible.
+       *
+       * Counting the union gets every case right that adding got right — one row per designator
+       * still totals the number of rows, because each contributes a designator nothing else has
+       * — and the cases adding got wrong as well.
+       *
+       * With no designators to count there is nothing better than the sum: a file that does not
+       * say where its parts go cannot distinguish another placement from the same one restated,
+       * and the understated BOM is the worse of the two readings.
+       */
+      const counted = merged === null ? null : countDesignators(merged);
+      kept.quantity = counted !== null && counted > 0 ? counted : kept.quantity + edge.quantity;
+      kept.refDesignators = merged;
       first.quantity = kept.quantity;
       continue;
     }

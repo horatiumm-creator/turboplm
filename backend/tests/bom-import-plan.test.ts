@@ -1171,6 +1171,89 @@ describe('ECAD profiles', () => {
       expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
     });
 
+    it('counts the merged designators rather than adding the quantities up', () => {
+      /*
+       * The same row printed twice is three capacitors, not six. Adding read the de-duplicated
+       * designator list and the summed quantity out of one merge disagreeing with each other,
+       * and wrote a line the part page complains about on sight.
+       */
+      const p = ecadPlan(
+        ['Reference', 'Value', 'Part Number', 'Qty'],
+        [
+          ['C13,C14,C15', '100nF', 'CAP-100N', '3'],
+          ['C13,C14,C15', '100nF', 'CAP-100N', '3'],
+        ],
+        'KICAD'
+      );
+      expect(p.edges).toHaveLength(1);
+      expect(p.edges[0].quantity).toBe(3);
+      expect(p.edges[0].refDesignators).toBe('C13, C14, C15');
+    });
+
+    it('counts the union where two groups overlap', () => {
+      const p = ecadPlan(
+        ['Reference', 'Part Number', 'Qty'],
+        [
+          ['R1,R2', 'RES-10K', '2'],
+          ['R2,R3', 'RES-10K', '2'],
+        ],
+        'KICAD'
+      );
+      expect(p.edges[0].quantity).toBe(3);
+      expect(p.edges[0].refDesignators).toBe('R1, R2, R3');
+    });
+
+    it('still totals an ungrouped export, one row per designator', () => {
+      // The case the summing was put there for, and the one it got right: each row contributes
+      // a designator no other row has, so counting the union and adding up agree.
+      const p = ecadPlan(
+        ['Reference', 'Part Number', 'Qty'],
+        [
+          ['R1', 'RES-10K', '1'],
+          ['R2', 'RES-10K', '1'],
+          ['R3', 'RES-10K', '1'],
+        ],
+        'KICAD'
+      );
+      expect(p.edges[0].quantity).toBe(3);
+    });
+
+    it('falls back to adding up where the file has no designators to count', () => {
+      const p = ecadPlan(
+        ['Value', 'Part Number', 'Qty'],
+        [
+          ['100nF', 'CAP-100N', '2'],
+          ['100nF', 'CAP-100N', '3'],
+        ],
+        'KICAD'
+      );
+      expect(p.edges[0].quantity).toBe(5);
+    });
+
+    it('takes the manufacturer part number over a distributor order code', () => {
+      /*
+       * The refusal for a file with no part number tells the user to export "the manufacturer
+       * part number you buy against". Before these spellings existed that instruction could not
+       * be followed — an MPN column was invisible, and a Digi-Key code in the same file was
+       * quietly made the part number instead.
+       */
+      const p = ecadPlan(
+        ['Reference', 'Value', 'Qty', 'Manufacturer', 'MPN', 'Supplier', 'SKU'],
+        [['R1,R2', '10k', '2', 'Yageo', 'RC0402FR-0710KL', 'Digi-Key', '311-10.0KHRCT-ND']],
+        'KICAD'
+      );
+      expect(p.edges[0].childPartNumber).toBe('RC0402FR-0710KL');
+    });
+
+    it("reads Altium's Manufacturer Part Number 1 as the part number", () => {
+      const p = ecadPlan(
+        ['Designator', 'Comment', 'Quantity', 'Manufacturer Part Number 1'],
+        [['R1, R2', '10k', '2', 'RC0402FR-0710KL']],
+        'ALTIUM'
+      );
+      expect(p.edges[0].childPartNumber).toBe('RC0402FR-0710KL');
+    });
+
     it('leaves out a not-fitted row that names no part, rather than refusing the file', () => {
       /*
        * A stock KiCad export's DNP rows are often test points, fiducials and mounting holes,

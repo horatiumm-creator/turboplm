@@ -312,6 +312,15 @@ export default function BomImportModal({
                 value={profile}
                 onChange={(e) => {
                   setProfile(e.target.value as BomImportProfile);
+                  /*
+                   * Clear the hand-made column corrections, the same as choosing a new file does. The
+                   * preview below re-runs with an EMPTY map, but `apply` posts `overrides` — so leaving
+                   * them set meant the table on screen was read one way and the import written another,
+                   * and a correction made against the previous tool's columns was applied to a reading
+                   * of the file it was never made for. They correct a particular detection; changing the
+                   * tool replaces the detection.
+                   */
+                  setOverrides({});
                   if (file) void preview(file, {}, createMissing, mode, e.target.value);
                 }}
                 options={[

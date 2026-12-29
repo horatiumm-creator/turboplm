@@ -127,9 +127,12 @@ export const article: HelpArticle = {
             instead.
           </>,
           <>
-            The same part appearing on several rows is <Strong>added up</Strong>, and its
-            designators are merged onto one line. An ungrouped export listing R1, R2 and R3 on
-            three rows becomes one line with a quantity of three.
+            The same part appearing on several rows is <Strong>merged onto one line</Strong>, and
+            the quantity is counted off the designators those rows name between them. An ungrouped
+            export listing R1, R2 and R3 on three rows becomes one line with a quantity of three. A
+            row printed twice stays at the quantity it states, and two groups that share a
+            designator count it once. Where a file names no designators at all there is nothing to
+            count, so the quantities are added instead.
           </>,
           <>
             <Field>Footprint</Field>, <Field>Datasheet</Field> and <Field>LibRef</Field> are not
