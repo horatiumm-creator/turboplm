@@ -1,0 +1,9 @@
+Refs,Value,Footprint,Qty,DNP,Part Number
+C1,100nF,Capacitor_SMD:C_0603_1608Metric,1,,CAP-0100
+D1-D4,Red LED,LED_SMD:LED_0805_2012Metric,4,,LED-1001
+D5-D8,Green LED,LED_SMD:LED_0805_2012Metric,4,,LED-1002
+J1,Conn_01x03,Connector_JST:JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical,1,,CON-1003
+R1-R8,330R,Resistor_SMD:R_0603_1608Metric,8,,RES-0330
+TP1,TestPoint,TestPoint:TestPoint_Pad_D1.0mm,1,DNP,
+H1,MountingHole,MountingHole:MountingHole_2.2mm_M2,1,DNP,
+H2,MountingHole,MountingHole:MountingHole_2.2mm_M2,1,DNP,

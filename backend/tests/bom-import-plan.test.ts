@@ -1171,6 +1171,43 @@ describe('ECAD profiles', () => {
       expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
     });
 
+    it('leaves out a not-fitted row that names no part, rather than refusing the file', () => {
+      /*
+       * A stock KiCad export's DNP rows are often test points, fiducials and mounting holes,
+       * which have no part number to give. Read in the other order the row raised "No part
+       * number on this row.", and one problem refuses the whole import — so a plain KiCad
+       * export could not be imported at all without hand-editing it.
+       */
+      const p = ecadPlan(
+        ['Refs', 'Value', 'Qty', 'Part Number', 'DNP'],
+        [
+          ['R1', '10k', '1', 'R-1001', ''],
+          ['TP1', 'TestPoint', '1', '', 'DNP'],
+          ['H1', 'MountingHole', '1', '', 'DNP'],
+          ['C1', '100nF', '1', 'C-2002', ''],
+        ],
+        'KICAD'
+      );
+      expect(p.problems).toEqual([]);
+      expect(p.notFittedSkipped).toBe(2);
+      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001', 'C-2002']);
+    });
+
+    it('still reports a FITTED row that names no part', () => {
+      // The fix must not swallow the real case: a row meant to be a component, with the part
+      // number left out, is still the user's mistake to see.
+      const p = ecadPlan(
+        ['Refs', 'Value', 'Qty', 'Part Number', 'DNP'],
+        [
+          ['R1', '10k', '1', '', ''],
+          ['C1', '100nF', '1', 'C-2002', ''],
+        ],
+        'KICAD'
+      );
+      expect(p.problems).toEqual([{ line: 2, message: 'No part number on this row.' }]);
+      expect(p.notFittedSkipped).toBe(0);
+    });
+
     it('does not take fitment off a generic file, which means something else by it', () => {
       const p = plan(
         ['Level', 'Part Number', 'Qty', 'Fitted'],

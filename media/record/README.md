@@ -63,6 +63,15 @@ creates, which is the right role for a screenshot — against `http://localhost:
 theme, at 1440x900 and `deviceScaleFactor: 2`. `SHOTS_BASE`, `SHOTS_EMAIL`, `SHOTS_PASSWORD`,
 `THEME` and `PART_PATH` override those. `SHOTS=part-bom.png,dashboard.png` captures a subset.
 
+`ECAD_PATH` pins the board the KiCad import shot imports into. It has one requirement the
+others do not: the revision must be **IN_WORK**, because the Import button is rendered only on
+an editable revision — against an instance where that id is released, the shot comes back as a
+correct picture of a dialog that never opened. The default is `ELE-3007`, the seed's only
+IN_WORK electronics part. The file it uploads, `sample-kicad-bom.csv`, lives beside this README
+and names parts the seed does *not* have, which is why that shot ticks "create the parts this
+file mentions": a first import off a schematic always looks like that, and without it every row
+is a problem and the image shows an error list instead of a bill of materials.
+
 `SUPERSEDED_PATH`, `PHASED_IN_PATH` and `RELEASE_RECORD_PATH` pin the three release-management
 shots. They are ids, like `PART_PATH`, and the defaults are the ones a database seeded from
 empty by this repo's own `seed.ts` produces; against anything else, read the ids out of the
@@ -79,6 +88,7 @@ A shot may set:
 | `width` / `height` | Viewport for this shot. The consolidated BOM needs 1800 wide or its last column is cut off mid-header. |
 | `tab` | Opens a tab on the part page by its visible name (`eBOM`, not "Bill of Materials"). |
 | `click` | A control *inside* a tab. The Indented/Consolidated toggle is a Segmented, so the selector must name the `.ant-segmented-item-label` and not the visually hidden radio behind it. |
+| `steps` | Ordered follow-ups for a view that has to be *built* before it can be photographed. A string is a selector to click; `{ upload, into }` puts a file on an input, resolved against this directory. `bom-import-kicad.png` needs all three: the dialog's profile selector does not exist until a file has been read, because it arrives with the preview the upload returns, so no single `click` could reach it. |
 | `wait` | A selector or `text=…` to wait for before capturing. Prefer the text the shot is *about*: the part page carries several alerts, so waiting on `.ant-alert` can be satisfied by the wrong one. |
 | `element` | Frames the capture on one node instead of the whole viewport. |
 | `fullPage` | Captures the document's full scroll height — for the printable records, which render outside the app chrome and run as long as the revision's history makes them. Ignored if `element` is also set. It measures the *document*, so it does nothing for views that scroll inside a container; that is why `part-bom.png` still pairs a tall `height` with `element`. |

@@ -902,6 +902,19 @@ export function planBomImport(
   let notFittedSkipped = 0;
   const dataRows: { row: BomImportSourceRow; childPartNumber: string; depth: number | null }[] = [];
   for (const row of rows) {
+    /*
+     * Fitment is read BEFORE the part number, because a not-fitted row is left out whether or
+     * not it names a part. Checked the other way round, a stock KiCad export refused outright:
+     * its CLI emits a row per DNP component, and a test point, fiducial or mounting hole marked
+     * DNP has no part number to give — so the row the importer was about to discard raised "No
+     * part number on this row.", and one problem refuses the whole import. The user's only
+     * recourse was to hand-edit the export. Altium hides this by omitting not-fitted rows
+     * altogether, so it showed up on KiCad alone.
+     */
+    if (fitment !== null && isNotFittedCell(row.values[fitment.column] ?? '', fitment.skipWhenTruthy)) {
+      notFittedSkipped += 1;
+      continue;
+    }
     const childPartNumber = trimmedOrNull(cell(row, map, 'childPartNumber'));
     if (childPartNumber === null) {
       // Entirely empty rows are skipped in silence; a row with data but no part number is a
@@ -910,10 +923,6 @@ export function planBomImport(
       if (hasAnything) {
         problems.push({ line: row.line, message: 'No part number on this row.' });
       }
-      continue;
-    }
-    if (fitment !== null && isNotFittedCell(row.values[fitment.column] ?? '', fitment.skipWhenTruthy)) {
-      notFittedSkipped += 1;
       continue;
     }
     let depth: number | null = null;

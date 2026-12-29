@@ -54,8 +54,18 @@ const PART_PATH = process.env.PART_PATH || '/parts/1';
 const SUPERSEDED_PATH = process.env.SUPERSEDED_PATH || '/parts/28';
 const PHASED_IN_PATH = process.env.PHASED_IN_PATH || '/parts/11?rev=30';
 const RELEASE_RECORD_PATH = process.env.RELEASE_RECORD_PATH || '/revisions/1/release-record';
+/*
+ * The board the KiCad import shot imports INTO. An id for the same reason the three above are,
+ * and this one must additionally be a revision the signed-in account may edit: the import button
+ * is rendered only on an IN_WORK revision, so against an instance where this id is a released
+ * part the shot comes back as a correct picture of a dialog that never opened. ELE-3007 is the
+ * seed's only IN_WORK electronics part, which is why it is this one and not a nicer-sounding
+ * board.
+ */
+const ECAD_PATH = process.env.ECAD_PATH || '/parts/27';
 
-const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../screenshots');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT = resolve(HERE, '../screenshots');
 mkdirSync(OUT, { recursive: true });
 
 /** Wide enough that the grouped sidebar and a full BOM table both fit without scrolling. */
@@ -138,6 +148,48 @@ const SHOTS = [
     tab: null,
     fullPage: true,
   },
+  /*
+   * The KiCad import, mid-preview. Framed on the dialog rather than the page because the dialog
+   * IS the subject and the part page behind it is dimmed to nothing anyway.
+   *
+   * Captured as the engineer: the Import button is rendered only when the revision is IN_WORK
+   * and the account can edit, so under the read-only default this is a photograph of a button
+   * that is not there.
+   *
+   * The three steps are the whole flow, and the reason this shot needed `steps` at all: the
+   * profile control does not exist until a file has been read, because it lives in the preview
+   * the upload returns. The checkbox is ticked because none of the components exist yet, which
+   * is what a first import off a schematic always looks like — without it every row is a problem
+   * and the shot shows an error list instead of a bill of materials.
+   */
+  {
+    file: 'bom-import-kicad.png',
+    path: ECAD_PATH,
+    tab: 'eBOM',
+    email: 'demo@turboplm.local',
+    password: 'demo1234',
+    click: 'button:has-text("Import from spreadsheet")',
+    steps: [
+      { upload: 'sample-kicad-bom.csv', into: '.ant-modal input[type=file]' },
+      'label:has-text("KiCad")',
+      'text=Create the parts this file mentions that do not exist yet',
+    ],
+    // The count, not the tag's class: it is the one thing on screen that proves the DNP rows
+    // were read and dropped rather than the file being half-parsed.
+    wait: 'text=3 not fitted, left out',
+    /*
+     * `.ant-modal-content`, not `.ant-modal`: the outer node carries the footer's bottom
+     * padding outside the white card, so framing on it leaves a strip of dimmed page along the
+     * bottom edge of the image that reads as part of the dialog.
+     *
+     * `:visible` because antd keeps every dialog the page has opened mounted; without it the
+     * locator matches several nodes and Playwright refuses the screenshot outright.
+     */
+    element: '.ant-modal-content:visible',
+    // Taller than the default so the dialog lays out at full height rather than against a 900px
+    // window, where it would cap itself and render an inner scrollbar.
+    height: 1300,
+  },
 ];
 
 // SHOTS=part-bom.png,dashboard.png captures only those files.
@@ -214,6 +266,24 @@ try {
       await page.locator(shot.click).first().click();
       // The toggled view fetches its own data; without this the capture catches the table's
       // loading state rather than the totals it exists to show.
+      await page.waitForTimeout(1200);
+    }
+    /*
+     * Ordered follow-ups, for a view that has to be BUILT before it can be photographed rather
+     * than just switched to. `click` above is one control on a view that is already there; a
+     * step may instead put a file on an input, and a later step may name a control that does
+     * not exist until an earlier one has been answered — the import dialog's profile selector
+     * arrives with the preview the upload returns, so no single `click` could reach it.
+     *
+     * An uploaded file resolves against this directory, so a fixture lives beside the script
+     * that feeds it rather than somewhere a reader has to go looking for.
+     */
+    for (const step of shot.steps || []) {
+      if (typeof step === 'string') await page.locator(step).first().click();
+      else await page.locator(step.into).first().setInputFiles(resolve(HERE, step.upload));
+      // Each step hits the server — the upload returns a parsed preview, and naming the tool
+      // re-reads the file under that profile. Without the settle the next step aims at controls
+      // the previous response has not rendered yet.
       await page.waitForTimeout(1200);
     }
     if (shot.wait) await page.locator(shot.wait).first().waitFor();

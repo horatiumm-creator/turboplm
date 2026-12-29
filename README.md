@@ -433,6 +433,17 @@ cannot answer.</sub>
   number in a field — see
   [the documentation](docs/product/kicad-and-altium-boms.md) for how to add one.
 
+![The import dialog reading a KiCad export: tags saying "One level, under this assembly",
+"3 not fitted, left out" and "8 rows read"; the column map pairing Part Number, Qty, Refs and
+Value; KiCad selected as the tool that wrote the file; and five preview rows, each marked new,
+with the designator ranges D1-D4 and R1-R8 resolved to quantities of 4 and
+8](media/screenshots/bom-import-kicad.png)
+
+*A KiCad export, previewed before anything is written. The two mounting holes and the test
+point are in the file and not in the count: they are marked do-not-place, and a BOM line has
+nowhere to record that a position exists but is never stuffed. Nothing is imported until this
+screen is approved.*
+
 ### Sourcing & suppliers
 - **AML / sourcing** — manufacturers and manufacturer part numbers per part with
   preferred / approved / alternate / obsolete status. A static approved-source list: no

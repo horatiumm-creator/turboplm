@@ -1572,6 +1572,13 @@ parts it may create, and all-or-nothing. Same noun, two different jobs.
   means do-not-place when it has a value, Altium's `Fitted` means the opposite, and a cell that
   names itself (`DNP`, `Not Fitted`, `Fitted`) is read as what it says whatever the column is
   called. A blank or unreadable cell reads as fitted. Fitment is read for `FLAT` only.
+- **Fitment is read BEFORE the part number, and the order is load-bearing.** A not-fitted row is
+  left out whether or not it names a part, so requiring a part number first refused files that
+  should import: KiCad's CLI emits a row per DNP component, and a test point, fiducial or
+  mounting hole marked DNP has no part number to give — the discarded row raised "No part number
+  on this row.", and one problem refuses the whole import (rule B2). A stock KiCad export could
+  not be imported without hand-editing it. Altium hid this by omitting not-fitted rows
+  altogether, so only KiCad showed it. A row that IS fitted and names no part is still reported.
 - A BOM line has **no fitment column**, which is why those rows are left out rather than imported:
   importing one asserts the assembly needs the part, so it would be costed and chased. Out
   understates the BOM where the user can see it; in overstates it where nothing surfaces.
