@@ -404,6 +404,17 @@ export function allocateFindNumber(taken: Set<number>, requested: number | null)
   let next = 10;
   for (const used of taken) if (used >= next) next = Math.floor(used / 10) * 10 + 10;
   while (taken.has(next)) next += 10;
+  /*
+   * Never hand back something the column cannot hold. `parseFindNumber` caps what a FILE can
+   * ask for, but rows already in the database were written before that cap existed, and one
+   * sitting near the int4 ceiling would push the next multiple of ten past it — a 500 on an
+   * import that merely had the bad luck to follow it. Falling back to the lowest free number
+   * gives up the tidy multiples of ten, which is the right thing to give up.
+   */
+  if (next > FIND_NUMBER_MAX) {
+    next = 1;
+    while (taken.has(next) && next < FIND_NUMBER_MAX) next += 1;
+  }
   taken.add(next);
   return next;
 }
@@ -708,11 +719,35 @@ export function parseQuantity(
   return Number.isFinite(value) ? value : null;
 }
 
+/**
+ * `BomLine.findNumber` is a Postgres `int4`, and the allocator adds ten to the highest it finds,
+ * so the largest value that can be STORED is not the largest that can be stored SAFELY.
+ *
+ * Ten short of the int4 ceiling leaves exactly the room `allocateFindNumber` needs for the next
+ * one up.
+ */
+const FIND_NUMBER_MAX = 2_147_483_647 - 10;
+
 function parseFindNumber(raw: string): number | null {
   const text = raw.trim();
   if (!/^\d+$/.test(text)) return null;
   const value = Number(text);
-  return Number.isSafeInteger(value) && value > 0 ? value : null;
+  /*
+   * Out of range is UNREADABLE, like a cell of "abc", and the caller refuses the file over it.
+   *
+   * `Number.isSafeInteger` alone let a column of 3000000000 through to a column that cannot
+   * hold it: the apply came back as a 500 from a Prisma conversion error after a preview that
+   * said ok. It poisoned the next row as well, because the seeding loop in `allocateFindNumber`
+   * starts from the highest number it has seen — so an unrelated row with an EMPTY find-number
+   * cell was handed 3000000010.
+   *
+   * Returning null puts it through the same path as any other unreadable find number, which
+   * names the row and the reason. Silently treating it as absent was the alternative, and is
+   * worse: the file states a number, and quietly substituting a different one is the thing the
+   * preview exists to prevent.
+   */
+  if (!Number.isSafeInteger(value) || value <= 0 || value > FIND_NUMBER_MAX) return null;
+  return value;
 }
 
 // ---------------------------------------------------------------------------
@@ -1136,7 +1171,15 @@ export function planBomImport(
     if (rawFind.trim() !== '' && findNumber === null) {
       problems.push({
         line: row.line,
-        message: `"${rawFind.trim()}" is not a find number — it must be a whole number above zero.`,
+        /*
+         * Two reasons, two sentences: "3000000000 must be a whole number above zero" is a
+         * baffling thing to read about a number that plainly is one. The range is not a
+         * house rule either — `findNumber` is an int4, and the allocator needs ten more than
+         * whatever it finds, so a value this high cannot be stored at all.
+         */
+        message: /^\d+$/.test(rawFind.trim())
+          ? `"${rawFind.trim()}" is too large for a find number — the largest is ${FIND_NUMBER_MAX.toLocaleString('en-US')}.`
+          : `"${rawFind.trim()}" is not a find number — it must be a whole number above zero.`,
       });
     }
     const rawUom = cell(row, map, 'uom');

@@ -266,6 +266,46 @@ router.post(
 
       const missing = planned.partNumbers.filter((number) => !byNumber.has(partKey(number)));
 
+      /*
+       * "Missing" above means "not visible to this user", which is not the same as "not there".
+       *
+       * The existence query is ACL-filtered, so a part the organisation HAS but this user may not
+       * read comes back absent and lands here. With `createMissing` the import then tried to
+       * create it, hit the unique index on the part number inside the transaction, and the user
+       * got a bare 409 "Duplicate value for a unique field" after a preview that had said ok,
+       * with nothing to say which row caused it.
+       *
+       * THE MESSAGE MUST NOT SAY THE PART EXISTS. Rule X4: a restricted part answers exactly as an
+       * absent one, and confirming the number to somebody not entitled to know it is the leak that
+       * rule exists to stop — `bom-import.test.ts` pins it. So this says only that the row cannot
+       * be created, which is true of other causes too and confirms nothing. There is no answer
+       * here that is both leak-free and successful: the number is taken, so creating it is
+       * impossible, and the only choice is between a refusal that says too much and one that says
+       * too little. Too little, consistently, in the preview and the apply alike, beats a 409 that
+       * says too much after the user has approved the screen.
+       *
+       * Only when `createMissing` is set: without it the absent-part message below already covers
+       * the row, and adding to it would be the disclosure X4 forbids.
+       */
+      if (createMissing && missing.length > 0) {
+        const cannotCreate = new Set(
+          (
+            await prisma.part.findMany({
+              where: { partNumber: { in: missing, mode: 'insensitive' } },
+              select: { partNumber: true },
+            })
+          ).map((part) => partKey(part.partNumber))
+        );
+        for (const number of missing) {
+          if (!cannotCreate.has(partKey(number))) continue;
+          const spec = planned.newParts.get(partKey(number));
+          problems.push({
+            line: spec?.line ?? null,
+            message: `${number} cannot be created. Check the part number, or take the row out.`,
+          });
+        }
+      }
+
       // ---- 2. may the missing ones be created ----
       if (missing.length > 0 && !createMissing) {
         for (const number of missing) {
@@ -373,6 +413,8 @@ router.post(
           childPartId: true,
           quantity: true,
           findNumber: true,
+          // Read so the preview can show the unit a REPLACE will CARRY, not the file's silence.
+          uom: true,
           childPart: { select: { id: true, partNumber: true } },
           // Counted for the preview: a line is not just a part and a quantity, and a reader
           // approving a REPLACE is entitled to know what else is hanging off it.
@@ -388,6 +430,18 @@ router.post(
         else existingByRevision.set(line.parentRevisionId, new Set([line.childPartId]));
       }
       const existingChildren = existingLines.filter((l) => l.parentRevisionId === target.id);
+      /*
+       * The unit a REPLACE will carry over, per child already on the target.
+       *
+       * The write keeps the old unit where the file is silent (`entry.edge.uom ?? previous?.uom`)
+       * so that rebuilding a BOM does not reset a deliberate unit back to the default — but the
+       * preview reported the file's own `uom`, which is null in exactly that case. A line held
+       * in kilograms, re-imported from a file with no unit column, previewed as having no unit
+       * and then kept kilograms. The preview said the one thing about the line that was going to
+       * change, and it was not changing.
+       */
+      const carriedUom = new Map<number, string>();
+      for (const line of existingChildren) carriedUom.set(line.childPartId, line.uom);
 
       /*
        * Which of those children the caller may actually see.
@@ -416,6 +470,8 @@ router.post(
         willReplace: boolean;
         /** What the line will be given, which is not always what its row asked for. */
         findNumber: number;
+        /** What the line will be left holding, which a REPLACE may carry from the old one. */
+        uom: string | null;
       }
       /*
        * The find numbers already on each revision, so the preview can state the number each
@@ -495,6 +551,13 @@ router.post(
           childPartId,
           childExists: byNumber.has(childKey),
           willReplace: onTargetAlready,
+          /*
+           * What the line will be left holding, not what the row says. Mirrors the write's
+           * `entry.edge.uom ?? previous?.uom`; `previous` exists only for a child that this
+           * REPLACE is about to delete and recreate on the target.
+           */
+          uom:
+            edge.uom ?? (onTarget && mode === 'REPLACE' ? (carriedUom.get(childPartId) ?? null) : null),
           findNumber: allocateFindNumber(
             takenFindFor(parentRevisionId, onTarget ? 'target' : partKey(edge.parentPartNumber as string)),
             edge.findNumber
@@ -570,7 +633,7 @@ router.post(
           parentPartNumber: entry.edge.parentPartNumber ?? target.part.partNumber,
           childPartNumber: entry.edge.childPartNumber,
           quantity: entry.edge.quantity,
-          uom: entry.edge.uom,
+          uom: entry.uom,
           findNumber: entry.findNumber,
           refDesignators: entry.edge.refDesignators,
           notes: entry.edge.notes,
@@ -799,6 +862,17 @@ router.post(
         ): Promise<number> => allocateFindNumber(await takenFor(parentRevisionId), requested);
 
         let linesCreated = 0;
+        /*
+         * What was ACTUALLY written, in `lines` order, so the 201 can report it.
+         *
+         * The response was `{...preview, ok: true}`, and the preview's numbers were worked out
+         * before the transaction opened. Under concurrency they are simply wrong: eight imports
+         * of eight children into one revision, each file asking for find number 10, all came
+         * back 201 — seven of them naming a number another transaction had taken, while the
+         * database held 10 through 80. The write re-reads inside the transaction and is right;
+         * only the reply was stale.
+         */
+        const written: { findNumber: number; uom: string }[] = [];
         for (const entry of lines) {
           const parentRevisionId = revisionFor(entry.parentPartId, entry.edge.parentPartNumber);
           const childPartId =
@@ -831,8 +905,11 @@ router.post(
               effectiveFrom: previous?.effectiveFrom ?? null,
               effectiveTo: previous?.effectiveTo ?? null,
             },
-            select: { id: true },
+            // `uom` back as well: where the file is silent and nothing is carried over, the
+            // column default decides it, so this is the only place its real value is known.
+            select: { id: true, uom: true },
           });
+          written.push({ findNumber, uom: created.uom });
 
           if (previous && previous.alternates.length > 0) {
             await tx.bomLineAlternate.createMany({
@@ -854,10 +931,28 @@ router.post(
           linesCreated += 1;
         }
 
-        return { partsCreated: created.length, linesCreated, createdParts: created };
+        return { partsCreated: created.length, linesCreated, createdParts: created, written };
       }, IMPORT_TX_OPTIONS);
 
-      res.status(201).json({ ...preview, ok: true, applied: result });
+      /*
+       * The lines as WRITTEN, not as planned — see `written` above. Position for position: the
+       * write loop walks `lines` in order and creates one row for each, with no branch that
+       * skips one.
+       */
+      res.status(201).json({
+        ...preview,
+        ok: true,
+        lines: preview.lines.map((line, index) => ({
+          ...line,
+          findNumber: result.written[index]?.findNumber ?? line.findNumber,
+          uom: result.written[index]?.uom ?? line.uom,
+        })),
+        applied: {
+          partsCreated: result.partsCreated,
+          linesCreated: result.linesCreated,
+          createdParts: result.createdParts,
+        },
+      });
     } finally {
       // Nothing reads the upload again: the rows became BOM lines, and keeping the file would
       // only leave a copy of somebody's product structure on the disk.

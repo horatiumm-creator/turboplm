@@ -1651,6 +1651,37 @@ parts it may create, and all-or-nothing. Same noun, two different jobs.
   including one already at the top — and one problem refuses the whole file, so the user was
   refused and told to do what they had already done. A schematic export has no hierarchy to put a
   root row at the top of, so there the advice is to take the row out.
+- **A find number out of int4 range is UNREADABLE, like a cell of "abc".** `findNumber` is an
+  int4 and `allocateFindNumber` needs ten more than the highest it finds, so `FIND_NUMBER_MAX` is
+  ten below the ceiling. A column of 3000000000 used to pass the safe-integer check and 500 on
+  apply from a conversion error, after a preview that said ok — and it poisoned the next row too,
+  since the allocator seeds from the highest number it has seen, so a row with an EMPTY cell was
+  handed 3000000010. It is refused by row and by name, with the limit stated; silently treating
+  it as absent would substitute a number the file did not ask for, which is what the preview
+  exists to prevent. The allocator also never RETURNS one out of range: a row written before the
+  cap existed can sit at the ceiling, and the next multiple of ten past it is not storable, so it
+  falls back to the lowest free number and gives up the tidy multiples of ten.
+- **A part number taken by a part the caller cannot see refuses the row without saying why.**
+  The existence query is ACL-filtered, so such a part reads as absent; with `createMissing` the
+  import tried to create it, hit the unique index and returned a bare 409 after an ok preview.
+  The message says only that the row cannot be created — rule X4 forbids confirming the number
+  to someone not entitled to know it, and no answer here is both leak-free and successful, since
+  the number is taken and creating it is impossible. Too little said, consistently in the preview
+  and the apply, beats a 409 that says too much after approval. Only with `createMissing`:
+  without it the absent-part message already covers the row, and adding to it would be the
+  disclosure X4 forbids.
+- **The preview states the unit the line will be LEFT holding.** The write keeps the old unit
+  where the file is silent, so rebuilding a BOM does not reset a deliberate one — but the preview
+  reported the file's own null, so a line held in kilograms, re-imported from a file with no unit
+  column, previewed as having no unit and then kept kilograms. The preview named the one thing
+  about the line that looked like it was changing, and it was not.
+- **The 201 reports the lines as WRITTEN, not as planned.** The response was the preview with
+  `ok: true` on it, and the preview's find numbers are worked out before the transaction opens.
+  Concurrently that is simply wrong: eight imports of eight children into one revision, each
+  asking for find number 10, all returned 201 — seven naming a number another transaction had
+  taken, while the database held 10 through 80. The write re-reads inside the transaction and is
+  right; only the reply was stale. The unit comes back from the created row for the same reason,
+  since where the file is silent and nothing is carried the column default decides it.
 - Assembly variants and `Qty@<Variant>` columns are **not** imported; options (rule I4) are the
   mechanism for a line present only in some builds.
 

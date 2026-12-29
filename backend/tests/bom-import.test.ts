@@ -1050,6 +1050,181 @@ describe('what the dialog can show about rows that were dropped', () => {
   });
 });
 
+describe('a find number the column cannot hold', () => {
+  it('names the row and the limit instead of failing the apply with a 500', async () => {
+    /*
+     * `findNumber` is an int4. A column of 3000000000 passed the old safe-integer check, the
+     * preview said ok, and the apply came back 500 from a Prisma conversion error. It poisoned
+     * the next row too: the allocator seeds from the highest number it has seen, so a row with
+     * an EMPTY find-number cell was handed 3000000010.
+     *
+     * The file is refused, which is what any unreadable find number does — the alternative,
+     * quietly substituting a different number, is what the preview exists to prevent.
+     */
+    const top = await createPart({ createdById: engineer.id, partNumber: 'INT4-100' });
+    const body = csv(
+      [
+        [1, '3000000000', 'INT4-A', 1],
+        [1, '', 'INT4-B', 1],
+      ],
+      ['Level', 'Item', 'Part Number', 'Qty']
+    );
+
+    const preview = await importInto(top.revisionId, body, {
+      dryRun: 'true',
+      createMissing: 'true',
+    });
+    expect(preview.status).toBe(200);
+    expect(preview.body.ok).toBe(false);
+    expect(JSON.stringify(preview.body.problems)).toContain('too large for a find number');
+
+    // And the apply refuses in the same terms, rather than 500-ing.
+    const applied = await importInto(top.revisionId, body, { createMissing: 'true' });
+    expect(applied.status).toBe(422);
+    expect(await prisma.bomLine.count({ where: { parentRevisionId: top.revisionId } })).toBe(0);
+  });
+
+  it('allocates around a stored number too large to add ten to', async () => {
+    /*
+     * The cap stops a FILE asking for one, but rows written before it existed are still there,
+     * and the allocator wanted the next multiple of ten above the highest it found — which for
+     * a number at the int4 ceiling is past the ceiling. The tidy multiples of ten are the right
+     * thing to give up here.
+     */
+    const top = await createPart({ createdById: engineer.id, partNumber: 'INT4-200' });
+    const child = await createPart({ createdById: engineer.id, partNumber: 'INT4-OLD' });
+    await prisma.bomLine.create({
+      data: {
+        parentRevisionId: top.revisionId,
+        childPartId: child.id,
+        findNumber: 2147483647,
+        quantity: 1,
+      },
+    });
+
+    const res = await importInto(top.revisionId, csv([[1, 'INT4-NEW', 1]]), {
+      createMissing: 'true',
+    });
+
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const added = await prisma.bomLine.findFirstOrThrow({
+      where: { parentRevisionId: top.revisionId, childPart: { partNumber: 'INT4-NEW' } },
+      select: { findNumber: true },
+    });
+    expect(added.findNumber).toBe(1);
+  });
+});
+
+describe('what the 201 says was written', () => {
+  it('reports the find numbers the database actually got', async () => {
+    /*
+     * The 201 was `{...preview, ok: true}`, and the preview's numbers were worked out before
+     * the transaction. Run concurrently, several imports each asking for find number 10 all
+     * came back saying 10 while the database held 10, 20, 30… The write is right; the reply
+     * was stale.
+     */
+    const top = await createPart({ createdById: engineer.id, partNumber: 'RACE-TOP' });
+    const names = ['RACE-A', 'RACE-B', 'RACE-C', 'RACE-D'];
+    for (const partNumber of names) {
+      await createPart({ createdById: engineer.id, partNumber });
+    }
+
+    const results = await Promise.all(
+      names.map((partNumber) =>
+        importInto(top.revisionId, csv([[1, 10, partNumber, 1]], ['Level', 'Item', 'Part Number', 'Qty']))
+      )
+    );
+    for (const res of results) expect(res.status, JSON.stringify(res.body)).toBe(201);
+
+    const reported = new Map<string, number>();
+    results.forEach((res, index) => reported.set(names[index], res.body.lines[0].findNumber));
+
+    const stored = await prisma.bomLine.findMany({
+      where: { parentRevisionId: top.revisionId },
+      select: { findNumber: true, childPart: { select: { partNumber: true } } },
+    });
+    for (const line of stored) {
+      expect({
+        part: line.childPart.partNumber,
+        reported: reported.get(line.childPart.partNumber),
+      }).toEqual({ part: line.childPart.partNumber, reported: line.findNumber });
+    }
+    // And they really were different numbers, so this is not passing by coincidence.
+    expect(new Set(stored.map((l) => l.findNumber)).size).toBe(names.length);
+  });
+});
+
+describe('a part number that exists but cannot be seen', () => {
+  it('refuses the row in the preview rather than 409-ing the apply', async () => {
+    /*
+     * The existence query is ACL-filtered, so a part the org has but this user cannot read came
+     * back absent; with createMissing the apply then hit the unique index and returned a bare
+     * 409 after a preview that said ok. The message must NOT say the part exists — rule X4, and
+     * the test above about a restricted part answering as an absent one.
+     */
+    const owner = await createAndLogin({ role: 'ENGINEER' });
+    const secret = await createPart({ createdById: owner.id, partNumber: 'HID-900' });
+    await prisma.partAcl.create({
+      data: { partId: secret.id, userId: owner.id, grantedById: owner.id },
+    });
+
+    const top = await createPart({ createdById: engineer.id, partNumber: 'HID-TOP' });
+    const res = await importInto(top.revisionId, csv([[1, 'HID-900', 1]]), {
+      dryRun: 'true',
+      createMissing: 'true',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(false);
+    const text = JSON.stringify(res.body.problems);
+    expect(text).toContain('HID-900 cannot be created');
+    // Rule X4: nothing may confirm that the part number is taken.
+    expect(text).not.toContain('already');
+    expect(text).not.toContain('exists');
+    expect(text).not.toContain('access');
+  });
+});
+
+describe('a unit the file does not mention', () => {
+  it('previews the unit a REPLACE will carry, not the blank the row has', async () => {
+    /*
+     * The write keeps the old unit where the file is silent, so a rebuild does not reset a
+     * deliberate unit — but the preview showed the file's own null. A line held in kilograms,
+     * re-imported from a file with no unit column, previewed as having no unit and then kept
+     * kilograms: the preview named the one thing about the line that looked like it was
+     * changing, and it was not.
+     */
+    const top = await createPart({ createdById: engineer.id, partNumber: 'UOM-TOP' });
+    const child = await createPart({ createdById: engineer.id, partNumber: 'UOM-CHILD' });
+    await prisma.bomLine.create({
+      data: {
+        parentRevisionId: top.revisionId,
+        childPartId: child.id,
+        findNumber: 10,
+        quantity: 1,
+        uom: 'kg',
+      },
+    });
+
+    const body = csv([[1, 'UOM-CHILD', 4]]);
+    const preview = await importInto(top.revisionId, body, {
+      dryRun: 'true',
+      mode: 'REPLACE',
+    });
+    expect(preview.status).toBe(200);
+    expect(preview.body.lines[0].uom).toBe('kg');
+
+    const applied = await importInto(top.revisionId, body, { mode: 'REPLACE' });
+    expect(applied.status, JSON.stringify(applied.body)).toBe(201);
+    expect(applied.body.lines[0].uom).toBe('kg');
+    const after = await prisma.bomLine.findFirstOrThrow({
+      where: { parentRevisionId: top.revisionId },
+      select: { uom: true },
+    });
+    expect(after.uom).toBe('kg');
+  });
+});
+
 describe('the find number the preview promises', () => {
   it('shows the number the line will really get, not the one the row asked for', async () => {
     /*
