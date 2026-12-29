@@ -1609,16 +1609,28 @@ parts it may create, and all-or-nothing. Same noun, two different jobs.
   `${EXCLUDE_FROM_BOM}` beside `${DNP}`, and taking only the first match meant the second was
   ignored without a word — which column won was decided by the order of the alias table rather
   than by the file. A row is not fitted if ANY of its fitment cells says so; an empty cell says
-  nothing in either polarity, so a column an export leaves blank cannot drop a row by itself. An
-  unrecognised MARK in a do-not-place column counts as a mark, because "Excluded" — what KiCad
-  actually writes — is in no vocabulary and was read as fitted; polarity keeps this safe in
-  reverse, so an unknown value in a `Fitted` column leaves the row in. The count is of
-  placements, not rows, because the dialog shows it as a component count and a grouped export
-  puts many designators on one row.
+  nothing in either polarity, so a column an export leaves blank cannot drop a row by itself.
+  "Excluded", which is what KiCad writes into that column, is in the VOCABULARY — an unrecognised
+  cell still leaves the row in. Making an unknown cell mean "not placed" was tried and reverted:
+  it was unnecessary, since the vocabulary already covered the case that motivated it, and it
+  silently dropped eighteen ordinary values that had always imported ('n/a', 'none', 'tbd', a
+  bare date, and every number but 0 and 1 — so '2' dropped while '0' kept). A row lost that way
+  is lost quietly, since the count says a position went but never which.
+- **`notFittedSkipped` counts POSITIONS, merged.** The dialog shows it as a component count and a
+  grouped export puts many designators on one row, so counting rows understated it. Dropped rows
+  that name designators are MERGED before counting, exactly as kept rows are, or "R1,R2" and
+  "R2,R3" come to four positions on a board that has three. A dropped row with no designator cell
+  contributes its own quantity, because reading designators alone reported one position for a row
+  of twenty in a file with no reference column — the grouped case this count exists for.
 - **A file whose rows are ALL not fitted says so, and keeps the count.** A depopulated variant
   was refused with "The file has no rows with a part number on them.", which was untrue — the
   rows had part numbers and were dropped as not placed — and the early return discarded
-  `notFittedSkipped`, so nothing on screen could even show that rows had been left out.
+  `notFittedSkipped`, so nothing on screen could even show that rows had been left out. The
+  message is chosen by whether anything was dropped for fitment, NOT by `problems` being empty:
+  guarding on that brought the false message straight back as soon as one unrelated row also had
+  something wrong with it, which is when the user most needs to know what became of the rest. The
+  count goes out on the REFUSAL response as well as the success one, since the tag that displays
+  it renders only when the field is there.
 - **A problem's `line` is the row number the SPREADSHEET shows.** The parser drops blank rows, so
   reporting the position in the array it returns shifted every problem after a blank row by one;
   Excel writes blank rows when a range is saved as CSV and KiCad's BOM scripts emit them between

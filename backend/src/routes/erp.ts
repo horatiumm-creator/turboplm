@@ -125,7 +125,7 @@ function normalizeHeader(value: string): string {
 }
 
 interface CsvRow {
-  /** 1-based data row number (blank records consume a number, as in the file). */
+  /** The row number the spreadsheet shows, counting the header and every blank row. */
   row: number;
   fields: string[];
 }
@@ -159,7 +159,15 @@ function readCsvTable(csv: string, requiredColumns: string[]): CsvTable {
   const rows: CsvRow[] = [];
   records.slice(headerIndex + 1).forEach((fields, index) => {
     if (isBlankRecord(fields)) return;
-    rows.push({ row: index + 1, fields });
+    /*
+     * The row the spreadsheet shows, counting the header and anything before it.
+     *
+     * `ErpExchange.tsx` prints this under a column headed "Row", so it has to be a row the user
+     * can go and look at. The index into the sliced array is not one: it omits the header and
+     * every record ahead of it, and blank records are skipped here, so a file that opens with a
+     * blank line or carries one between sections pointed the user at the wrong row every time.
+     */
+    rows.push({ row: headerIndex + index + 2, fields });
   });
   return { columns, rows };
 }

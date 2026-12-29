@@ -218,6 +218,16 @@ router.post(
           detectedFieldMap: detected,
           fieldMap,
           rowCount: sourceRows.length,
+          /*
+           * The count comes out on THIS path too, not only the one below.
+           *
+           * Without it the dialog's "N not fitted, left out" tag — which renders only when the
+           * field is present — stayed hidden in the one case where it matters most: a file
+           * refused because every row was dropped for fitment. The plan worked out the number
+           * and the route threw it away one line before the response, so the user was told the
+           * file could not be imported and never which rows went or why.
+           */
+          notFittedSkipped: planned.notFittedSkipped,
           problems: planned.problems,
           lines: [],
           missingParts: [],

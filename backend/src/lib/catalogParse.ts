@@ -64,6 +64,15 @@ export interface ParsedCatalogFile {
   columns: string[];
   /** Data rows verbatim, keyed by column name. Blank records are dropped. */
   rows: Record<string, string>[];
+  /**
+   * The row number the spreadsheet shows for each row, where the format has rows at all.
+   *
+   * Optional because BMEcat is XML: an ARTICLE element has no row, and a caller there has
+   * nothing better than the position. Present for every delimited file, and a caller that
+   * reports a row to a user should prefer it — the positions are not the rows, since blank
+   * rows are dropped above.
+   */
+  lines?: number[];
 }
 
 // ---------------------------------------------------------------------------
@@ -249,6 +258,13 @@ function columnNames(header: string[]): string[] {
  * A row number, not a line number: a quoted field may contain newlines (`parseDelimitedRecords`
  * handles that), so one record can span several lines of the file. The number a user can act on
  * is the one down the side of their spreadsheet, which is the record.
+ *
+ * ONE KNOWN GAP, left deliberately: an Excel `sep=` directive is stripped by
+ * `parseDelimitedText` before any record exists, so it is not counted. Excel consumes that line
+ * too, which makes these numbers right in the program the directive is written for; Google
+ * Sheets and LibreOffice show it as a literal first row, and a user working there is sent one
+ * row high. There is no number that is correct in both, so this favours the one tool that
+ * writes the directive.
  */
 function tableFromRecords(records: string[][]): {
   columns: string[];
@@ -295,8 +311,8 @@ export function parseDelimitedText(text: string): string[][] {
 }
 
 function parseDelimitedFile(buffer: Buffer): ParsedCatalogFile {
-  const { columns, rows } = tableFromRecords(parseDelimitedText(decodeText(buffer)));
-  return { format: CatalogFormat.CSV, columns, rows };
+  const { columns, rows, lines } = tableFromRecords(parseDelimitedText(decodeText(buffer)));
+  return { format: CatalogFormat.CSV, columns, rows, lines };
 }
 
 // ---------------------------------------------------------------------------

@@ -1022,6 +1022,34 @@ describe('the row a problem points at', () => {
   });
 });
 
+describe('what the dialog can show about rows that were dropped', () => {
+  it('sends the not-fitted count on the REFUSAL, not only on success', async () => {
+    /*
+     * The plan worked the number out and the route dropped it one line before the response, so
+     * the tag that displays it — which renders only when the field is present — stayed hidden in
+     * the one case that needs it: a file refused because every row was dropped for fitment. The
+     * user was told the file could not be imported and never which rows went, or why.
+     */
+    const top = await createPart({ createdById: engineer.id, partNumber: 'NFC-100' });
+    const body = Buffer.from(
+      ['Reference,Part Number,Qty,DNP', 'R1-R4,RES-701,4,DNP', 'R5,RES-701,1,DNP'].join('\n'),
+      'utf8'
+    );
+
+    const res = await importInto(top.revisionId, body, { dryRun: 'true', profile: 'KICAD' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(false);
+    expect(res.body.notFittedSkipped).toBe(5);
+    expect(res.body.problems).toEqual([
+      {
+        line: null,
+        message: 'Every row in this file is marked as not fitted, so there is nothing to import.',
+      },
+    ]);
+  });
+});
+
 describe('the find number the preview promises', () => {
   it('shows the number the line will really get, not the one the row asked for', async () => {
     /*

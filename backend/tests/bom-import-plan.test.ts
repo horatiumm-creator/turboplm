@@ -1231,8 +1231,7 @@ describe('ECAD profiles', () => {
       expect(result.notFittedSkipped).toBe(3);
     });
 
-    it('reads an unrecognised mark in a do-not-place column as a mark', () => {
-      // "Excluded" is in no vocabulary, so the row used to be imported as needed.
+    it("reads KiCad's own word for it, from the vocabulary and not from a guess", () => {
       const p = ecadPlan(
         ['Refs', 'Value', 'Qty', 'Part Number', 'Exclude from BOM'],
         [
@@ -1244,15 +1243,80 @@ describe('ECAD profiles', () => {
       expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
     });
 
-    it('leaves a row IN when a Fitted column says something it does not recognise', () => {
-      // The opposite polarity: an unknown value must not drop the row.
+    it('keeps a row whose do-not-place cell holds something it does not recognise', () => {
+      /*
+       * The guard on a reverted change. Treating any text in a do-not-place column as a flag
+       * dropped all of these, every one of which had always imported — and quietly, since the
+       * count says a position went but never which. '2' and '0.0' are the sharp end: '0' and
+       * '1' were kept, so numbers dropped or survived according to nothing a user could see.
+       */
+      for (const cell of ['n/a', 'na', 'none', 'tbd', '2026-01-05', 'see note 3', '2', '0.0']) {
+        const p = ecadPlan(
+          ['Refs', 'Value', 'Qty', 'Part Number', 'DNP'],
+          [['R1', '10k', '1', 'R-1001', cell]],
+          'KICAD'
+        );
+        expect({ cell, kept: p.edges.map((e) => e.childPartNumber) }).toEqual({
+          cell,
+          kept: ['R-1001'],
+        });
+        expect({ cell, skipped: p.notFittedSkipped }).toEqual({ cell, skipped: 0 });
+      }
+    });
+
+    it('merges the designators of DROPPED rows before counting them', () => {
+      // Two dropped rows sharing R2 are three positions, not four — the same arithmetic the
+      // merge rule applies to kept rows.
       const p = ecadPlan(
-        ['Designator', 'Value', 'Qty', 'Part Number', 'Fitted'],
-        [['R1', '10k', '1', 'R-1001', 'probably']],
+        ['Refs', 'Value', 'Qty', 'Part Number', 'DNP'],
+        [
+          ['C1', '1u', '1', 'C-1', ''],
+          ['R1,R2', '10k', '2', 'R-1001', 'DNP'],
+          ['R2,R3', '10k', '2', 'R-1001', 'DNP'],
+        ],
         'KICAD'
       );
-      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
-      expect(p.notFittedSkipped).toBe(0);
+      expect(p.notFittedSkipped).toBe(3);
+    });
+
+    it('counts a dropped row by its quantity when the file names no designators', () => {
+      // The grouped case the count exists for: reading designators alone reported one.
+      const p = ecadPlan(
+        ['Part Number', 'Value', 'Qty', 'DNP'],
+        [
+          ['R-1001', '10k', '20', 'DNP'],
+          ['R-1002', '1k', '3', ''],
+        ],
+        'KICAD'
+      );
+      expect(p.notFittedSkipped).toBe(20);
+    });
+
+    it('still names the fitment count when another row is also wrong', () => {
+      /*
+       * Guarding the message on `problems` being empty brought the false "no rows with a part
+       * number" back the moment one unrelated row had something wrong with it — which is when
+       * the user most needs to know what became of the others.
+       */
+      const header = ['Refs', 'Part Number', 'DNP'];
+      const { columns, rows } = file(
+        header,
+        ['R1', 'RES-1', 'DNP'],
+        ['R2', 'RES-2', 'DNP'],
+        ['TP1', '', 'no']
+      );
+      const result = planBomImport(rows, detectBomFieldMap(columns, rows, 'KICAD'), {
+        targetPartNumber: 'ASM-100',
+        profile: 'KICAD',
+      });
+      expect(result.problems).toEqual([
+        { line: 4, message: 'No part number on this row.' },
+        {
+          line: null,
+          message: 'Nothing is left to import: 2 positions are marked as not fitted, and the rows above could not be read.',
+        },
+      ]);
+      expect(result.notFittedSkipped).toBe(2);
     });
 
     it('counts the merged designators rather than adding the quantities up', () => {

@@ -151,9 +151,10 @@ export const article: HelpArticle = {
         from the export altogether.
       </P>
       <P>
-        Anything written in a do-not-place column counts as a mark, not only the words we
-        recognise, since every tool spells this its own way. A <Field>Fitted</Field> column works
-        the other way round: a value we do not recognise leaves the row in.
+        We read the usual words for this — <Field>DNP</Field>, <Field>Excluded</Field>,
+        <Field>Not Fitted</Field>, yes/no, 1/0 — and a cell we do not recognise leaves the row
+        in, so nothing disappears because of a note or a date written in that column. The count
+        is of positions, not rows, so a grouped row covering twenty parts counts as twenty.
       </P>
       <Warn>
         A BOM line has nowhere to record that a position exists on the board but is never

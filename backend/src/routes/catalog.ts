@@ -579,7 +579,17 @@ router.post(
           await tx.catalogImportRow.createMany({
             data: parsed.rows.slice(start, start + STAGE_CHUNK).map((raw, offset) => ({
               importId: record.id,
-              lineNumber: start + offset + 1,
+              /*
+               * The row the spreadsheet shows, not the position in the array.
+               *
+               * `CatalogImportDetail.tsx` renders this under a column headed "Line" and writes
+               * "Line N skipped", so a user reading it opens the file and looks at that row.
+               * Blank rows are dropped during parsing, so the position runs low by one for
+               * every blank row before it — sending the user to a row that is empty while the
+               * row actually at fault looks fine. BMEcat is XML and has no rows, so there the
+               * position remains the best answer available.
+               */
+              lineNumber: parsed.lines?.[start + offset] ?? start + offset + 1,
               raw: asJson(raw),
             })),
           });

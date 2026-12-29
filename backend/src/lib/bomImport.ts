@@ -470,20 +470,22 @@ export function isNotFittedCell(value: string, skipWhenTruthy: boolean): boolean
   if (SAYS_YES.has(key)) return skipWhenTruthy;
   if (SAYS_NO.has(key)) return !skipWhenTruthy;
   /*
-   * An unrecognised MARK in a column that exists to flag is a flag.
+   * AN UNRECOGNISED CELL LEAVES THE ROW IN. Do not change this to `skipWhenTruthy`.
    *
-   * Returning false here ignored it, so KiCad's `Exclude from BOM` — whose cells read
-   * "Excluded", a word no vocabulary above knows — was read as fitted and the row imported as a
-   * component the assembly needs. Any text in a do-not-place column is someone saying something
-   * about that position, and the vocabulary cannot be completed by guessing: every tool spells
-   * this its own way. Leaving a flagged row out is visible and correctable (it is counted, and
-   * the count is shown); importing it is not.
+   * It was, briefly, on the argument that any text in a do-not-place column is a flag. The
+   * argument was wrong twice over. It is unnecessary: the case that motivated it — KiCad's
+   * `Exclude from BOM`, whose cells read "Excluded" — is handled by `SAYS_NOT_FITTED` above,
+   * which returns before this line. And it is harmful: eighteen ordinary cell values that had
+   * always imported began silently dropping their row, 'n/a' and 'na' and 'none' and 'tbd' and
+   * a bare date among them, as did any number but 0 and 1 — so '2' dropped while '0' kept, and
+   * '0.0' dropped while '0' kept, because `normalizeColumnKey` strips the point. A row lost
+   * this way is lost quietly: the count says a position went, never which.
    *
-   * The polarity carries the decision, so this is safe in the other direction: in a `Fitted`
-   * column, where truthy means fitted, an unrecognised value leaves the row IN rather than
-   * silently dropping it.
+   * Dropping a row is not the cautious direction here. An unrecognised value means the file is
+   * saying something this vocabulary does not know, and the honest answer to that is to import
+   * the row and let a human see it, not to decide it meant "do not place".
    */
-  return skipWhenTruthy;
+  return false;
 }
 
 /**
@@ -983,6 +985,8 @@ export function planBomImport(
    */
   const fitment = shape === 'FLAT' ? findFitmentColumns(Object.keys(rows[0]?.values ?? {})) : [];
   let notFittedSkipped = 0;
+  /** Dropped positions that NAME themselves, merged so an overlap counts once. */
+  let notFittedDesignators: string | null = null;
   const dataRows: { row: BomImportSourceRow; childPartNumber: string; depth: number | null }[] = [];
   for (const row of rows) {
     /*
@@ -1003,8 +1007,19 @@ export function planBomImport(
        * designator cell. A row naming no designators is one position.
        */
       const dropped = trimmedOrNull(cell(row, map, 'refDesignators'));
-      const placements = dropped === null ? 0 : countDesignators(dropped);
-      notFittedSkipped += placements > 0 ? placements : 1;
+      if (dropped !== null) {
+        // Merged, not added: two dropped rows sharing a designator are one position, the
+        // same way `joinDesignators` treats two KEPT rows that share one. Counting each row
+        // on its own made "R1,R2" and "R2,R3" four positions when the board has three — the
+        // very arithmetic the merge rule was introduced to stop.
+        notFittedDesignators = joinDesignators(notFittedDesignators, dropped);
+      } else {
+        // No designator cell to count, so the row's own quantity is what was dropped. Reading
+        // designators alone undercounted exactly the grouped export this count exists for: a
+        // row of quantity 20 in a file with no Reference column reported one.
+        const qty = parseQuantity(cell(row, map, 'quantity'), numberConvention);
+        notFittedSkipped += qty !== null && qty > 0 ? Math.round(qty) : 1;
+      }
       continue;
     }
     const childPartNumber = trimmedOrNull(cell(row, map, 'childPartNumber'));
@@ -1032,26 +1047,40 @@ export function planBomImport(
     dataRows.push({ row, childPartNumber, depth });
   }
 
+  /*
+   * Positions dropped for fitment: the merged named ones plus the unnamed ones. Computed here
+   * because both the refusal below and the plan at the end report it, and they must agree.
+   */
+  const notFittedTotal =
+    notFittedSkipped +
+    (notFittedDesignators === null ? 0 : countDesignators(notFittedDesignators));
+
   if (dataRows.length === 0) {
     /*
-     * Say which of the two it was, and keep the count.
+     * Three different things can empty the file, and the message has to name the right one.
      *
      * A depopulated variant — every row marked DNP, which KiCad exports happily — was refused
      * with "The file has no rows with a part number on them.", which was simply untrue: the
-     * rows had part numbers and were dropped as not placed. The early return also threw
-     * `notFittedSkipped` away, so the response carried no count and the dialog's "N not
-     * fitted, left out" tag never rendered — the user was given the wrong reason and shown no
-     * trace of the right one. Reading fitment before the part number widened this path, so it
-     * has to answer for both cases now.
+     * rows had part numbers and were dropped as not placed. The early return also threw the
+     * count away, so nothing on screen could show that rows had been left out at all.
+     *
+     * The guard is on whether anything was dropped for fitment, NOT on `problems` being empty:
+     * requiring that made the old false message come back the moment one unrelated row also
+     * had something wrong with it, which is when the user most needs to be told what happened
+     * to the others.
      */
     problems.push({
       line: null,
       message:
-        notFittedSkipped > 0 && problems.length === 0
-          ? 'Every row in this file is marked as not fitted, so there is nothing to import.'
-          : 'The file has no rows with a part number on them.',
+        notFittedTotal === 0
+          ? 'The file has no rows with a part number on them.'
+          : problems.length === 0
+            ? 'Every row in this file is marked as not fitted, so there is nothing to import.'
+            : `Nothing is left to import: ${notFittedTotal} ${
+                notFittedTotal === 1 ? 'position is' : 'positions are'
+              } marked as not fitted, and the rows above could not be read.`,
     });
-    return { problems, notFittedSkipped };
+    return { problems, notFittedSkipped: notFittedTotal };
   }
 
   const readLine = (row: BomImportSourceRow, childPartNumber: string): BomImportEdge | null => {
@@ -1368,7 +1397,7 @@ export function planBomImport(
 
   return {
     shape,
-    notFittedSkipped,
+    notFittedSkipped: notFittedTotal,
     levelConvention,
     numberConvention,
     edges,
