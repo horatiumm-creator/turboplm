@@ -47,17 +47,16 @@ hardware team looking for one.
 
 Everything under **Features** below is in this repository and runs when you `docker compose
 up` — including substance compliance, component obsolescence, waivers, the risk register,
-supplier qualification, duplicate part detection, the release tools, BOM rework and the
-collaboration features. Nothing in that list is a teaser, with one exception stated where it
-belongs: a markup comment can be pinned to a point or a box on a drawing, but not yet to a
-location on a 3D model.
+supplier qualification, duplicate part detection, the release tools, BOM rework, spreadsheet
+and KiCad/Altium BOM import, and the collaboration features. Nothing in that list is a teaser,
+with one exception stated where it belongs: a markup comment can be pinned to a point or a box
+on a drawing, but not yet to a location on a 3D model.
 
 What is not here:
 
 | Not here | Why |
 |---|---|
 | Accounts for several organisations, and billing | They exist because a hosted service needs them. A self-hosted installation is one organisation and has no bill. |
-| Spreadsheet BOM import | Still being brought across. It is entangled with the hosted build's plan limits, its numbering and its object storage, so it needs rewriting rather than copying. |
 | Unit conversion in roll-ups | The hosted build converts a line's unit to the part's stock unit before adding it, and reports a blank rather than a total where it cannot. Not yet ported, so the consolidated BOM, the cost roll-up and the material-requirements sheet here add quantities as the lines state them. Nothing is wrong unless a line's unit differs from the part's stock unit — and when one does, the BOM now says so on the line (rule BW2), which is the warning this edition has instead of the conversion. |
 | Project action items and schedule health | The `ActionItem` model and phase dependencies are in the schema, but nothing reads them: no endpoint, no screen. Project phases and deliverables work; the per-phase readiness roll-up on top of them does not. |
 | Periodic review of controlled documents | Built on the hosted service first and not yet ported. It is an ordinary feature with no hosted dependency — nothing about it needs several organisations or a bill — so it will come across the way the compliance, obsolescence, waiver and risk screens did. |
@@ -83,7 +82,6 @@ honest gap is operational, not functional.
 | | |
 |---|---|
 | **Tagged releases** | So a self-hoster can pin a version and know what changed. Today the only way to track this project is to watch `main`. |
-| **Spreadsheet BOM import** | The most-requested of the gaps above, and the one most likely to decide whether a team can start at all — most product structure currently lives in a spreadsheet. |
 | **Unit conversion in roll-ups** | Until it lands, the consolidated BOM, the cost roll-up and the material-requirements sheet add quantities as the lines state them, and flag any line whose unit differs from the part's stock unit. |
 | **Periodic document review** | An ordinary feature with no hosted dependency; it will come across the way compliance, obsolescence, waivers and the risk register did. |
 | **Project readiness roll-up** | The data model is already here; nothing reads it yet. |
@@ -418,6 +416,22 @@ cannot answer.</sub>
 > systems take under the hood. Extraction is best-effort: if the conversion container is
 > down or the model is too slow to tessellate, the upload still succeeds and the version
 > is marked failed.
+
+- **Spreadsheet BOM import** — CSV or tab-separated, dry run first. Two shapes are read
+  without being asked about: an indented BOM with a level column, and a flat parent/child
+  list. The preview names every problem by line — unknown part, missing quantity, a cycle,
+  a line that contradicts an earlier one — and nothing is written until you approve it.
+  Missing parts can be created as part of the import, or the import can refuse them.
+- **KiCad and Altium BOM import** — name the tool that wrote the file and a schematic
+  export is read as the flat list of components it is, with every row a child of the
+  assembly being imported into. Both tools' default column spellings are recognised,
+  including the one each uses for the component value (`Value` in KiCad, `Comment` in
+  Altium). A part that appears on several rows is added up rather than dropped, quantity
+  comes from the reference designators when the export has no quantity column, and
+  designator ranges such as `C13-C15` count as the three parts they name. Rows marked do
+  not place, or not fitted, are left out and counted. The schematic has to carry the part
+  number in a field — see
+  [the documentation](docs/product/kicad-and-altium-boms.md) for how to add one.
 
 ### Sourcing & suppliers
 - **AML / sourcing** — manufacturers and manufacturer part numbers per part with
