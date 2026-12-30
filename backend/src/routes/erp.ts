@@ -1,4 +1,5 @@
 import { Request, Router } from 'express';
+import { resolveDisplayRevision } from '../lib/plm';
 import { AmlStatus, Lifecycle, PartCategory, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
@@ -26,8 +27,35 @@ interface ErpItemDto {
   category: PartCategory;
   uom: string;
   unitCost: number | null;
-  /** Label of the newest RELEASED revision; blank when the part has none. */
+  /**
+   * Label of the released revision IN FORCE, blank when the part has none released.
+   *
+   * In force, not merely newest: this feed is read by purchasing and MRP, and what they must
+   * build is the revision whose effective date has arrived. It used to report the newest
+   * RELEASED revision outright, which agreed with the rest of the product only because nothing
+   * released a future-dated revision in bulk; a change order's effectivity date now carries
+   * onto the revisions it releases (rule RM2), so the two answers diverge as a matter of
+   * course, and this one would have cut a part over months before the change order said to.
+   */
   releasedRevision: string;
+  /**
+   * The day `releasedRevision` came into force, ISO, blank when it carries no date.
+   *
+   * Blank is the ordinary case and means "since it was released". A consuming system cannot
+   * tell a phase-in from an immediate release without this, which is why the column exists
+   * alongside the corrected value rather than instead of it.
+   */
+  effectiveFrom: string;
+  /**
+   * A released revision whose date has NOT arrived, and the day it does. Blank when none.
+   *
+   * Without these a planner reading the feed sees the current revision and no hint that a
+   * change is already approved, signed and scheduled — the feed would go quiet at exactly the
+   * moment a cut-in becomes certain, which is the half of the problem the corrected
+   * `releasedRevision` does not solve.
+   */
+  pendingRevision: string;
+  pendingEffectiveFrom: string;
   /** Lifecycle of the newest revision; blank when the part has no revisions. */
   lifecycle: Lifecycle | '';
   /** MPN/manufacturer of the PREFERRED AML entry; blank when there is none. */
@@ -241,6 +269,9 @@ const ITEM_CSV_HEADER = [
   'UoM',
   'Unit Cost',
   'Released Revision',
+  'Effective From',
+  'Pending Revision',
+  'Pending Effective From',
   'Lifecycle',
   'Preferred MPN',
   'Manufacturer',
@@ -255,7 +286,10 @@ async function loadItemMaster(user: AclUser): Promise<ErpItemDto[]> {
     orderBy: { partNumber: 'asc' },
     include: {
       revisions: {
-        select: { id: true, revision: true, lifecycle: true },
+        // `effectiveFrom` is required by `resolveDisplayRevision`'s Pick for exactly the reason
+        // this select used to prove: without it the resolver cannot be used, a hand-rolled
+        // `.find(RELEASED)` goes in instead, and nothing catches that it ignores effectivity.
+        select: { id: true, revision: true, lifecycle: true, effectiveFrom: true },
         orderBy: { id: 'desc' },
       },
       manufacturerParts: {
@@ -265,9 +299,35 @@ async function loadItemMaster(user: AclUser): Promise<ErpItemDto[]> {
     },
   });
 
+  // One instant for the whole export, so two rows cannot disagree about what is in force.
+  const now = new Date();
+
   return parts.map((part): ErpItemDto => {
     const latest = part.revisions.length > 0 ? part.revisions[0] : null;
-    const released = part.revisions.find((rev) => rev.lifecycle === Lifecycle.RELEASED) ?? null;
+    /*
+     * Resolved from the RELEASED subset, not from every revision.
+     *
+     * `resolveDisplayRevision`'s last fallback is "any revision at all", which is right for a
+     * part screen and wrong for a column named Released Revision — it would report an IN_WORK
+     * draft to purchasing. Narrowing the input first keeps the effectivity rules (including
+     * "a future-dated release with nothing effective behind it is still picked") in the one
+     * place that owns them, while a part with nothing released still answers blank.
+     */
+    const releasedRevisions = part.revisions.filter(
+      (rev) => rev.lifecycle === Lifecycle.RELEASED
+    );
+    const released = resolveDisplayRevision(releasedRevisions, null, now);
+    // The soonest release still ahead of its date, and never the one already in force — which
+    // it can be, when a part's first release is future-dated and the fallback picks it.
+    const pending =
+      releasedRevisions
+        .filter(
+          (rev) =>
+            rev.effectiveFrom !== null &&
+            rev.effectiveFrom > now &&
+            rev.id !== (released ? released.id : -1)
+        )
+        .sort((a, b) => a.effectiveFrom!.getTime() - b.effectiveFrom!.getTime())[0] ?? null;
     // Several AML entries can be PREFERRED; pick deterministically by MPN.
     const preferred = [...part.manufacturerParts].sort((a, b) => a.mpn.localeCompare(b.mpn))[0];
     return {
@@ -277,6 +337,10 @@ async function loadItemMaster(user: AclUser): Promise<ErpItemDto[]> {
       uom: part.uom,
       unitCost: part.unitCost,
       releasedRevision: released ? released.revision : '',
+      effectiveFrom:
+        released && released.effectiveFrom ? released.effectiveFrom.toISOString() : '',
+      pendingRevision: pending ? pending.revision : '',
+      pendingEffectiveFrom: pending ? pending.effectiveFrom!.toISOString() : '',
       lifecycle: latest ? latest.lifecycle : '',
       preferredMpn: preferred ? preferred.mpn : '',
       manufacturer: preferred ? preferred.manufacturer.name : '',
@@ -298,6 +362,9 @@ router.get(
           item.uom,
           item.unitCost === null ? '' : String(item.unitCost),
           item.releasedRevision,
+          item.effectiveFrom,
+          item.pendingRevision,
+          item.pendingEffectiveFrom,
           item.lifecycle,
           item.preferredMpn,
           item.manufacturer,

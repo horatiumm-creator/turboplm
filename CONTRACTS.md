@@ -709,9 +709,24 @@ emitEvent, signPayload, dispatchPendingWebhooks). Routers `integration.ts`, `erp
 
 ### I3 — ERP exchange (`src/routes/erp.ts`)
 - GET /erp/items.csv | /erp/items.json → the item master: every part with
-  partNumber, name, category, uom, unitCost, latest released revision label (blank when
-  none), lifecycle of latest revision, preferred MPN + manufacturer (AmlStatus PREFERRED,
-  else blank). CSV uses the same csvField quoting/neutralization approach as bom.ts.
+  partNumber, name, category, uom, unitCost, the **in-force** released revision label (blank
+  when the part has none released), its effectiveFrom, a pendingRevision + pendingEffectiveFrom
+  for a released revision whose date has not arrived, lifecycle of latest revision, preferred
+  MPN + manufacturer (AmlStatus PREFERRED, else blank). CSV uses the same csvField
+  quoting/neutralization approach as bom.ts.
+  - **In force, not newest.** It reported the newest RELEASED revision with no effectivity test
+    and no column that could reveal the omission. That agreed with the rest of the product only
+    while nothing released a future-dated revision in bulk; since a change order carries its
+    effectivity date onto the revisions it releases (rule RM2) the two answers diverge routinely,
+    and this feed — the one wired into purchasing and MRP — named the revision nobody should
+    build yet, months before the cut-in. Resolved through `resolveDisplayRevision` over the
+    RELEASED subset only: narrowing the input first keeps the effectivity rules in the one place
+    that owns them, while stopping the resolver's last fallback ("any revision at all") from
+    putting an IN_WORK draft in a column called Released Revision.
+  - The pending columns exist because correcting the revision alone would make the feed go quiet
+    exactly when a cut-in becomes certain. They never repeat the in-force revision, which they
+    otherwise would for a part whose first release is future-dated.
+  - One `now` for the whole export, so no two rows disagree about what is in force.
 - GET /erp/bom/:revisionId.csv | .json → single-level BOM for ERP: parentPartNumber,
   findNumber, childPartNumber, quantity, uom, refDesignators. 404 if revision missing.
 - POST /erp/import/parts {csv, dryRun} → ImportResult. Header row required with columns
