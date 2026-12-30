@@ -1426,7 +1426,30 @@ router.post(
           // a release record whose meaning depends on which button somebody pressed, and the
           // revisions released through an ECN would be the ones that can never name a
           // releaser.
-          data: { lifecycle: Lifecycle.RELEASED, releasedAt: now, releasedById: userId },
+          //
+          // `effectiveFrom` is carried from the ECN for that same reason, and for a sharper
+          // one: a change order that says "effective 1 March" and revisions that are current
+          // the moment it is released are two different answers to one question, and the screen
+          // shows both. The direct transition takes an `effectiveFrom` from whoever presses
+          // approve; this path has one already, written on the ECN and reviewed with it, so
+          // taking it from anywhere else would be asking the same question twice.
+          //
+          // Only the EXPLICIT date, which is why this reads `ecn.effectivityDate` and not the
+          // value `conditionalUpdate` writes below. That one falls back to `now` when the ECN
+          // names no cut-in at all, and an `effectiveFrom` of `now` means exactly what null
+          // means — `resolveDisplayRevision` accepts `null || <= now` — while looking like a
+          // decision somebody made. Null is the honest record of "no phase-in was asked for".
+          //
+          // A unit cut-in carries no date: under rule U6 `effectivityDate` is null whenever
+          // `effectiveFromSerial` is set, so those revisions are in force at release and the
+          // serial says which unit to cut in at. That is the right answer — a serial cut-in is
+          // not a reason to withhold the revision from everybody reading the BOM.
+          data: {
+            lifecycle: Lifecycle.RELEASED,
+            releasedAt: now,
+            releasedById: userId,
+            effectiveFrom: ecn.effectivityDate,
+          },
         });
         if (released.count !== toRevisionIds.length) {
           throw new HttpError(
@@ -1442,8 +1465,14 @@ router.post(
          * would depend on which button somebody pressed, which is the kind of inconsistency
          * nobody discovers until they are comparing two assemblies that should match.
          */
+        // What this ECN is releasing, so a parent pins to the child approved beside it rather
+        // than to the one this very change order supersedes. It only changes the answer when
+        // the ECN phases in — with no cut-in date every revision here is in force immediately
+        // and the effectivity resolver agrees — but it is passed unconditionally, because "the
+        // structure as approved" is what a pin should mean on either path.
+        const coReleased = new Map(items.map((item) => [item.partId, item.toRevision!.id]));
         for (const revisionId of toRevisionIds) {
-          await pinChildRevisions(tx, revisionId);
+          await pinChildRevisions(tx, revisionId, coReleased);
         }
         await conditionalUpdate(tx, {
           releasedAt: now,

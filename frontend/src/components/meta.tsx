@@ -96,6 +96,22 @@ export const formatBusinessDay = (iso: string | null | undefined) =>
 export const businessDayToIso = (d: Dayjs | null | undefined): string | null =>
   d ? new Date(Date.UTC(d.year(), d.month(), d.date())).toISOString() : null;
 
+/**
+ * Whether a business day is still ahead — the question "will this phase in later?".
+ *
+ * Compared as CALENDAR DAYS in UTC, not as instants, for the same reason the two helpers above
+ * exist. The stored value is a UTC midnight and the server decides effectivity with
+ * `effectiveFrom <= now`: a date of today is already in force, tomorrow is not. Slicing both
+ * sides to `YYYY-MM-DD` and comparing them as text gives exactly that answer, and gives the same
+ * one to a reader in Sydney as to a reader in New York — where `dayjs(iso).isAfter(now)` would
+ * call today's date "future" for anybody east of UTC and so warn about a phase-in that has
+ * already happened.
+ *
+ * `now` is a parameter so tests do not have to move the system clock.
+ */
+export const isFutureBusinessDay = (iso: string | null | undefined, now: Date = new Date()) =>
+  iso ? iso.slice(0, 10) > now.toISOString().slice(0, 10) : false;
+
 export const CATEGORY_OPTIONS = (Object.keys(CATEGORY_META) as PartCategory[]).map((value) => ({
   value,
   label: CATEGORY_META[value].label,

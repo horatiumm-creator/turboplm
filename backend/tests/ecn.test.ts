@@ -387,6 +387,116 @@ describe('rule E6 — atomic release', () => {
     expect(res.body.effectivityDate).toBe(chosen);
   });
 
+  it('carries the ECN effectivity date onto every revision it releases', async () => {
+    const p = await part({ partNumber: 'E6-CARRY' });
+    const { ecn, revisionIds } = await approvedEcnWith([p]);
+    const chosen = new Date('2027-03-01T00:00:00.000Z');
+    await prisma.ecn.update({ where: { id: ecn.id }, data: { effectivityDate: chosen } });
+
+    expect((await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'release' })).status).toBe(200);
+
+    const revision = await prisma.partRevision.findUniqueOrThrow({
+      where: { id: revisionIds[0] },
+      select: { lifecycle: true, effectiveFrom: true },
+    });
+    expect(revision.lifecycle).toBe(Lifecycle.RELEASED);
+    expect(revision.effectiveFrom?.toISOString()).toBe(chosen.toISOString());
+  });
+
+  it('leaves effectiveFrom null when the ECN names no cut-in', async () => {
+    // The ECN defaults its OWN effectivityDate to the release instant, but an effectiveFrom of
+    // `now` means exactly what null means and would read as a phase-in somebody chose.
+    const p = await part({ partNumber: 'E6-NOCUT' });
+    const { ecn, revisionIds } = await approvedEcnWith([p]);
+
+    expect((await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'release' })).status).toBe(200);
+
+    const revision = await prisma.partRevision.findUniqueOrThrow({
+      where: { id: revisionIds[0] },
+      select: { effectiveFrom: true },
+    });
+    expect(revision.effectiveFrom).toBeNull();
+  });
+
+  it('leaves effectiveFrom null for a unit cut-in, which carries no date', async () => {
+    const p = await part({ partNumber: 'E6-SERIAL' });
+    const { ecn, revisionIds } = await approvedEcnWith([p]);
+    await prisma.ecn.update({
+      where: { id: ecn.id },
+      data: { effectiveFromSerial: 'S/N 0042' },
+    });
+
+    expect((await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'release' })).status).toBe(200);
+
+    const revision = await prisma.partRevision.findUniqueOrThrow({
+      where: { id: revisionIds[0] },
+      select: { effectiveFrom: true },
+    });
+    expect(revision.effectiveFrom).toBeNull();
+  });
+
+  it('pins a parent to the child released beside it, not to the one it supersedes', async () => {
+    /*
+     * The interaction a phased-in ECN creates. `pinChildRevisions` pins each line to the child
+     * revision in force AT THE MOMENT OF RELEASE, deliberately — a child phasing in later is
+     * not what the parent's drawings were checked against. But when parent and child are
+     * released BY THE SAME change order, they phase in together, and pinning the parent to the
+     * revision this very ECN supersedes would mean the child's new revision never enters the
+     * parent's structure at all.
+     */
+    const child = await createReleasedPart({ createdById: engineer.id, partNumber: 'E6-PIN-CHILD' });
+    const parent = await part({ partNumber: 'E6-PIN-PARENT' });
+    await addBomLine({ parentRevisionId: parent.revisionId, childPartId: child.id });
+
+    const { ecn, revisionIds } = await approvedEcnWith([parent, child]);
+    await prisma.ecn.update({
+      where: { id: ecn.id },
+      data: { effectivityDate: new Date('2027-03-01T00:00:00.000Z') },
+    });
+
+    expect((await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'release' })).status).toBe(200);
+
+    const parentRevisionId = revisionIds[0];
+    const line = await prisma.bomLine.findFirstOrThrow({
+      where: { parentRevisionId },
+      select: { childRevisionId: true },
+    });
+    // The co-released child revision, which is revisionIds[1] — NOT the superseded one, and
+    // not null.
+    expect(line.childRevisionId).toBe(revisionIds[1]);
+  });
+
+  it('pins a co-released child that had no earlier release of its own', async () => {
+    /*
+     * The same shape, where the child has never been released before — the ECN's own gate
+     * allows that only because the ECN is releasing it too.
+     *
+     * This case was ALREADY right without `coReleased`, and the test is here to keep both
+     * routes to it agreeing. `resolveDisplayRevision` picks a future-dated release when there
+     * is nothing effective behind it, precisely so a part never reads as having no revision at
+     * all, so the line would have been pinned to the same revision anyway. It is the case WITH
+     * a previous release — the test above — where resolving by effectivity pins the parent to
+     * the revision this change order supersedes.
+     */
+    const child = await part({ partNumber: 'E6-PIN-NEW-CHILD' });
+    const parent = await part({ partNumber: 'E6-PIN-NEW-PARENT' });
+    await addBomLine({ parentRevisionId: parent.revisionId, childPartId: child.id });
+
+    const { ecn, revisionIds } = await approvedEcnWith([parent, child]);
+    await prisma.ecn.update({
+      where: { id: ecn.id },
+      data: { effectivityDate: new Date('2027-03-01T00:00:00.000Z') },
+    });
+
+    expect((await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'release' })).status).toBe(200);
+
+    const line = await prisma.bomLine.findFirstOrThrow({
+      where: { parentRevisionId: revisionIds[0] },
+      select: { childRevisionId: true },
+    });
+    expect(line.childRevisionId).toBe(revisionIds[1]);
+  });
+
   it('rolls the whole release back when one child part has no released revision', async () => {
     const assembly = await part({ partNumber: 'E6-ASM' });
     const sibling = await part({ partNumber: 'E6-SIBLING' });

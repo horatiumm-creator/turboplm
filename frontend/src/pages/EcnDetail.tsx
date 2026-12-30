@@ -67,7 +67,9 @@ import {
   EcnPriorityTag,
   EcnReviewDecisionTag,
   EcnStatusTag,
+  formatBusinessDay,
   formatDate,
+  isFutureBusinessDay,
   LifecycleTag,
   TaskDecisionTag,
   WORKFLOW_RULE_META,
@@ -738,7 +740,23 @@ export default function EcnDetail() {
           </li>
         ))}
       </ul>
-      <p>Effectivity date: {ecn.effectivityDate ? formatDate(ecn.effectivityDate) : 'today'}.</p>
+      <p>
+        Effectivity date:{' '}
+        {ecn.effectivityDate ? formatBusinessDay(ecn.effectivityDate) : 'today'}.
+      </p>
+      {/*
+        A pre-action warning, not an explanation: a future cut-in means release does NOT make
+        these revisions current, and somebody who expects it to will go looking for what went
+        wrong. Shown only when the date is actually ahead, so the ordinary release says nothing
+        extra.
+      */}
+      {isFutureBusinessDay(ecn.effectivityDate) && (
+        <p>
+          These revisions will be Released but not yet current: until{' '}
+          {formatBusinessDay(ecn.effectivityDate)} the revisions they replace stay in use on
+          BOMs, in where-used and on the parts themselves.
+        </p>
+      )}
     </div>
   );
 

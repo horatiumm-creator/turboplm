@@ -144,31 +144,47 @@ export function resolveDisplayRevision<
  * revision in force AT THE MOMENT OF RELEASE. A child release that has not phased in yet is
  * therefore not what gets frozen into the parent: the parent is released with the child the
  * shop floor is actually building, which is the one its drawings were checked against.
+ *
+ * `coReleased` is the ONE exception, and it exists because that rule inverts when the child is
+ * being released in the same breath as the parent. A change order that phases in on 1 March
+ * sets that date on every revision it releases, so at pin time a co-released child is released
+ * but not yet in force — and resolving by effectivity would pin the parent to the very revision
+ * the change order supersedes, so the child's new revision would never enter the parent's
+ * structure at all. That is the opposite of what approving them together means. (A child with
+ * no earlier release is already safe: the fallback above picks a future-dated release when
+ * nothing effective stands behind it. It is the child that HAS a previous release where the
+ * resolver reaches for the superseded one.) Keyed by child part id, so a caller releasing a set
+ * says "within this set, pin to these" while the rule above still governs every other line.
  */
 export async function pinChildRevisions(
   tx: Prisma.TransactionClient,
-  parentRevisionId: number
+  parentRevisionId: number,
+  coReleased?: ReadonlyMap<number, number>
 ): Promise<number> {
   const lines = await tx.bomLine.findMany({
     where: { parentRevisionId, childRevisionId: null },
     select: {
       id: true,
       childPart: {
-        select: { revisions: { select: { id: true, lifecycle: true, effectiveFrom: true } } },
+        select: { id: true, revisions: { select: { id: true, lifecycle: true, effectiveFrom: true } } },
       },
     },
   });
 
   let pinned = 0;
   for (const line of lines) {
-    const resolved = resolveDisplayRevision(line.childPart.revisions);
+    // A co-released child is pinned to the revision it was released WITH, whatever its
+    // effectivity says — see `coReleased` above. This changes only WHICH revision fills the
+    // null, never whether one does, so the idempotence this function promises is untouched.
+    const together = coReleased?.get(line.childPart.id);
+    const resolved = together ?? resolveDisplayRevision(line.childPart.revisions)?.id;
     // No resolvable revision means the child has none at all. The release gate in
     // routes/parts.ts already refuses that case; leaving the line unpinned rather than
     // throwing keeps this function safe to call from a path whose gate differs.
-    if (!resolved) continue;
+    if (resolved === undefined) continue;
     await tx.bomLine.update({
       where: { id: line.id },
-      data: { childRevisionId: resolved.id },
+      data: { childRevisionId: resolved },
     });
     pinned += 1;
   }

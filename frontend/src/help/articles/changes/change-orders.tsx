@@ -245,9 +245,26 @@ export const article: HelpArticle = {
       <H3>Effectivity</H3>
       <P>
         <Field>Effectivity date</Field> is the cut-in: the date from which manufacturing should
-        build to the new revisions. It is a record for the people downstream rather than a switch
-        the tool flips — the released revisions are released regardless, and nothing stops a unit
-        being built to either side of the date.
+        build to the new revisions. Releasing the change order writes it onto every revision it
+        releases, as that revision's effective date, so the two always say the same thing.
+      </P>
+      <P>
+        A date in the future phases the change in. The revisions release now — they show as
+        Released, and the change order is closed — but each one stays out of the way until the
+        date arrives: the previous revision is still what a BOM resolves to, what where-used
+        reports, and what anybody opening the part sees first. On the date, the new revision
+        takes over on its own, with nobody pressing anything. A date today or in the past, or no
+        date at all, means the new revisions are current the moment they release.
+      </P>
+      <P>
+        Where a parent and its child are released by the same change order, the parent is pinned
+        to the child released beside it, not to the revision this change order replaced — a
+        change approved as one piece of work phases in as one piece of work.
+      </P>
+      <P>
+        What the date does not do is police the shop floor: nothing stops a unit being built to
+        either side of it. It decides which revision the system shows as current, and it is a
+        record for the people downstream.
       </P>
       <P>
         A change order cuts in either by date or from a serial number, never both — a record

@@ -1240,6 +1240,22 @@ Enums `BuildKind` and `BuildStatus` (`IN_PROGRESS`|`COMPLETED`|`SCRAPPED`|`SHIPP
 - Surfaced on `EcnDetail` and editable while the ECN is DRAFT or IN_REVIEW. 400 when both
   `effectivityDate` and `effectiveFromSerial` are set — an ECN is effective by date or by
   unit, and claiming both makes the cut-in ambiguous.
+- **Releasing an ECN carries its `effectivityDate` onto every revision it releases**, as those
+  revisions' `effectiveFrom`. Before this the date was recorded on the ECN and shown on screen
+  but never applied, so a change order reading "effective 1 March" released revisions that were
+  current immediately — two answers to one question, both on display. Only the EXPLICIT date is
+  carried: the ECN's own `effectivityDate` falls back to the release instant when no cut-in was
+  named, and an `effectiveFrom` of "now" means exactly what null means while reading as a
+  decision somebody made. A unit cut-in carries no date at all (U6 makes the two exclusive), so
+  those revisions are in force at release and the serial says which unit to cut in at.
+- **Within one change order, a parent pins to the child released beside it**, not to the
+  revision that change order supersedes. `pinChildRevisions` otherwise pins to the child in
+  force at the moment of release — a child phasing in later is deliberately not what gets frozen
+  into a parent — but that rule inverts for revisions released together: with a phase-in date
+  neither is in force yet, and resolving by effectivity would pin the parent to the superseded
+  child, so the new child revision would never enter the parent's structure. A child with no
+  earlier release was already safe, since the resolver picks a future-dated release when nothing
+  effective stands behind it; it is the child WITH a previous release where this matters.
 
 ### U7 — Quality linkage
 - `Nonconformance.buildUnitId Int?` joins an NCR to a real unit. The existing free-text
