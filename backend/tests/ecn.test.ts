@@ -404,8 +404,14 @@ describe('rule E6 — atomic release', () => {
   });
 
   it('leaves effectiveFrom null when the ECN names no cut-in', async () => {
-    // The ECN defaults its OWN effectivityDate to the release instant, but an effectiveFrom of
-    // `now` means exactly what null means and would read as a phase-in somebody chose.
+    /*
+     * This does NOT guard the carry-over — null is what the old code produced for every ECN
+     * release, because it never wrote the column at all. What it guards is the asymmetry: the
+     * ECN defaults its OWN effectivityDate to the release instant, and the obvious "tidy-up"
+     * is to carry that fallback through to the revisions. An effectiveFrom of `now` means
+     * exactly what null means to the resolver while reading as a phase-in somebody chose, so
+     * the two fields are deliberately not the same here. Both halves are asserted.
+     */
     const p = await part({ partNumber: 'E6-NOCUT' });
     const { ecn, revisionIds } = await approvedEcnWith([p]);
 
@@ -416,6 +422,44 @@ describe('rule E6 — atomic release', () => {
       select: { effectiveFrom: true },
     });
     expect(revision.effectiveFrom).toBeNull();
+    // ...while the ECN itself did get the release instant. That is the asymmetry.
+    const released = await prisma.ecn.findUniqueOrThrow({
+      where: { id: ecn.id },
+      select: { effectivityDate: true },
+    });
+    expect(released.effectivityDate).not.toBeNull();
+  });
+
+  it('normalises the cut-in to a calendar day, so it is in force for all of it', async () => {
+    /*
+     * A cut-in is a DAY. Stored as an arbitrary instant it was survivable while the value was
+     * only displayed; carried onto `effectiveFrom`, an 18:00 value leaves the change out of
+     * force for most of the day it names while every screen reports the cut-in as reached.
+     */
+    const p = await part({ partNumber: 'E6-NOON' });
+    // Set the date through the API while the ECN is still Draft — a write to an approved one is
+    // refused, and going round the route with prisma would not exercise the normalisation.
+    const ecn = await createEcn();
+    const item = await addItem(ecn.id, p.id);
+    const started = await engineer.post(`/api/ecn-items/${item.body.id}/revision`);
+    expect([200, 201]).toContain(started.status);
+    const revisionId = started.body.toRevision.id as number;
+
+    const res = await engineer.patch(`/api/ecns/${ecn.id}`, {
+      effectivityDate: '2027-03-01T18:30:00.000Z',
+    });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.effectivityDate).toBe('2027-03-01T00:00:00.000Z');
+
+    await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'submit' });
+    expect((await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'approve' })).status).toBe(200);
+    expect((await engineer.post(`/api/ecns/${ecn.id}/transition`, { action: 'release' })).status).toBe(200);
+
+    const revision = await prisma.partRevision.findUniqueOrThrow({
+      where: { id: revisionId },
+      select: { effectiveFrom: true },
+    });
+    expect(revision.effectiveFrom?.toISOString()).toBe('2027-03-01T00:00:00.000Z');
   });
 
   it('leaves effectiveFrom null for a unit cut-in, which carries no date', async () => {
@@ -437,6 +481,12 @@ describe('rule E6 — atomic release', () => {
 
   it('pins a parent to the child released beside it, not to the one it supersedes', async () => {
     /*
+     * Guards the carry-over and `coReleased` TOGETHER — they are one change. Without the
+     * carry, the co-released child revision is effective the moment it is released and the
+     * resolver's latest-released rule reaches the same answer, so this test only fails when
+     * `coReleased` is removed while the carry stays. That is the right coupling to pin: the map
+     * exists because of the carry.
+     *
      * The interaction a phased-in ECN creates. `pinChildRevisions` pins each line to the child
      * revision in force AT THE MOMENT OF RELEASE, deliberately — a child phasing in later is
      * not what the parent's drawings were checked against. But when parent and child are

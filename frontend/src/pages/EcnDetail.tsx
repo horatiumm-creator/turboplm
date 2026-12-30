@@ -67,13 +67,15 @@ import {
   EcnPriorityTag,
   EcnReviewDecisionTag,
   EcnStatusTag,
-  formatBusinessDay,
-  formatDate,
-  isFutureBusinessDay,
   LifecycleTag,
   TaskDecisionTag,
   WORKFLOW_RULE_META,
   WorkflowStatusTag,
+  businessDayToIso,
+  businessDayToPicker,
+  formatBusinessDay,
+  formatDate,
+  isFutureBusinessDay,
 } from '../components/meta';
 import WatchToggle from '../components/WatchToggle';
 
@@ -319,7 +321,11 @@ export default function EcnDetail() {
       priority: ecn.priority,
       reason: ecn.reason ?? undefined,
       description: ecn.description ?? undefined,
-      effectivityDate: ecn.effectivityDate ? dayjs(ecn.effectivityDate) : null,
+      // A day, not an instant: `dayjs(iso)` hands the picker the PREVIOUS day west of UTC,
+      // so opening this form and saving it untouched would move the cut-in by one — and since
+      // release carries this value onto every revision's `effectiveFrom`, moving it moves when
+      // the change actually takes force.
+      effectivityDate: businessDayToPicker(ecn.effectivityDate),
     });
     setHeaderOpen(true);
   };
@@ -339,7 +345,7 @@ export default function EcnDetail() {
         priority: values.priority,
         reason: values.reason?.trim() ? values.reason.trim() : null,
         description: values.description?.trim() ? values.description.trim() : null,
-        effectivityDate: values.effectivityDate ? values.effectivityDate.toISOString() : null,
+        effectivityDate: businessDayToIso(values.effectivityDate),
       });
       setEcn(updated);
       setHeaderOpen(false);
@@ -752,9 +758,10 @@ export default function EcnDetail() {
       */}
       {isFutureBusinessDay(ecn.effectivityDate) && (
         <p>
-          These revisions will be Released but not yet current: until{' '}
-          {formatBusinessDay(ecn.effectivityDate)} the revisions they replace stay in use on
-          BOMs, in where-used and on the parts themselves.
+          These revisions will be Released but not yet in force: until{' '}
+          {formatBusinessDay(ecn.effectivityDate)} assemblies that use these parts keep listing
+          the revisions being replaced. A part being released for the first time has nothing to
+          fall back on and is current straight away.
         </p>
       )}
     </div>
@@ -808,7 +815,7 @@ export default function EcnDetail() {
           <Descriptions.Item label="Created by">{ecn.createdBy.name}</Descriptions.Item>
           <Descriptions.Item label="Created">{formatDate(ecn.createdAt)}</Descriptions.Item>
           <Descriptions.Item label="Effectivity date">
-            {formatDate(ecn.effectivityDate)}
+            {formatBusinessDay(ecn.effectivityDate)}
           </Descriptions.Item>
           <Descriptions.Item label="Approved by">
             {ecn.approvedBy ? `${ecn.approvedBy.name} · ${formatDate(ecn.approvedAt)}` : '—'}

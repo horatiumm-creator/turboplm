@@ -2654,12 +2654,19 @@ select it would hand in an object whose `effectiveFrom` is `undefined`, which co
 compile error at the call site. Any new caller that cannot select it has to say so explicitly,
 which is a decision somebody makes rather than one a `select` omits.
 
-**Where the value comes from.** Two writes, and no others:
+**Where the value comes from.** Three writes, and no others:
 
 - `POST /revisions/:id/transition {action:'approve', effectiveFrom?}` — set it at the moment of
   release. Absent or null means in force immediately. A date in the **past** is accepted and
   simply means "in force now": backdating a release is a legitimate record-keeping act, and
   refusing it would only push people into recording the wrong date or none.
+- `POST /ecns/:id/transition {action:'release'}` — carries the change order's own
+  `effectivityDate` onto every revision it releases (rule U6). The ECN is the authority on that
+  path: the date was written on the change order and reviewed with it, so asking again at release
+  would be asking the same question twice. Only the explicit date is carried, never the ECN's own
+  fallback to the release instant, and a unit cut-in carries no date at all. Stored normalised to
+  UTC midnight, because a cut-in is a day — an un-truncated instant would leave the change out of
+  force for part of the day it names while every screen reported the cut-in as reached.
 - `PATCH /revisions/:id/effective-from {effectiveFrom}` — move it or clear it afterwards,
   **only while the revision is RELEASED** (409 quoting the lifecycle otherwise). This is a route
   of its own because `PATCH /revisions/:id` is gated to IN_WORK by the edit gate (rule 1),

@@ -11,8 +11,9 @@ import {
   ECN_PRIORITY_META,
   ECN_REVIEW_DECISION_META,
   ECN_STATUS_META,
-  formatDate,
   MEANING_META,
+  formatBusinessDay,
+  formatDate,
 } from '../components/meta';
 
 const pageStyle: CSSProperties = {
@@ -179,7 +180,7 @@ export default function EcnReport() {
         >
           <MetaItem label="Status">{ECN_STATUS_META[ecn.status].label}</MetaItem>
           <MetaItem label="Priority">{ECN_PRIORITY_META[ecn.priority].label}</MetaItem>
-          <MetaItem label="Effectivity date">{formatDate(ecn.effectivityDate)}</MetaItem>
+          <MetaItem label="Effectivity date">{formatBusinessDay(ecn.effectivityDate)}</MetaItem>
           <MetaItem label="Created">
             {ecn.createdBy.name} · {formatDate(ecn.createdAt)}
           </MetaItem>

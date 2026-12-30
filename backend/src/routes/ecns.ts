@@ -323,7 +323,25 @@ function parseEffectivityDate(value: unknown): Date | null {
   }
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) throw new HttpError(400, 'effectivityDate is not a valid date');
-  return date;
+  /*
+   * NORMALISED TO UTC MIDNIGHT, because a cut-in is a DAY and not an instant.
+   *
+   * It was stored as whatever instant the caller sent, which was survivable while the value was
+   * only ever displayed. It is not survivable now that release carries it onto every revision's
+   * `effectiveFrom`, where `resolveDisplayRevision` compares it with `effectiveFrom <= now`: a
+   * value of 2027-03-01T18:00Z leaves the change out of force for eighteen hours of the day it
+   * is supposed to cut in on, and the screens — which read the stored day with
+   * `formatBusinessDay` and ask `isFutureBusinessDay` whether to warn — all say the cut-in is
+   * today and show nothing pending. Truncating here means every reader, and the resolver, agree
+   * on the same calendar day.
+   *
+   * Taken from the UTC parts, not the local ones: the clients already send a UTC midnight
+   * (`businessDayToIso`), so this only has to defend against API callers and against the day a
+   * client regresses.
+   */
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+  );
 }
 
 /**

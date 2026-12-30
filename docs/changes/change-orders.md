@@ -83,7 +83,12 @@ Two smaller refusals come from the same gate: a "to" revision that is no longer 
 
 `Effectivity date` is the cut-in: the date from which manufacturing should build to the new revisions. Releasing the change order writes it onto every revision it releases, as that revision's effective date, so the two always say the same thing.
 
-A date in the future phases the change in. The revisions release now — they show as Released, and the change order is closed — but each one stays out of the way until the date arrives: the previous revision is still what a BOM resolves to, what where-used reports, and what anybody opening the part sees first. On the date, the new revision takes over on its own, with nobody pressing anything. A date today or in the past, or no date at all, means the new revisions are current the moment they release.
+A date in the future phases the change in. The revisions release now — they show as Released, and the change order is closed — but an assembly that uses the part keeps listing the revision this one replaces until the date arrives. On the date the new revision takes over on its own, with nobody pressing anything. A date today or in the past, or no date at all, means the new revisions are current the moment they release.
+
+The part's own page still opens on the new revision, tagged *Released, in force from* that date, so what is waiting is visible rather than hidden. It is the bills of materials above it that stay put.
+
+> [!NOTE]
+> A phase-in postpones a replacement, not an introduction. A part being released for the first time has no earlier revision to fall back on, so it is current straight away whatever date the change order carries — the alternative would be an assembly listing a part with no revision at all, which is a dead line rather than a cautious one.
 
 Where a parent and its child are released by the same change order, the parent is pinned to the child released beside it, not to the revision this change order replaced — a change approved as one piece of work phases in as one piece of work.
 

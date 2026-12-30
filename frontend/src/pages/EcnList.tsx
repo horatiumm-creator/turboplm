@@ -26,6 +26,8 @@ import {
   ECN_STATUS_OPTIONS,
   EcnPriorityTag,
   EcnStatusTag,
+  businessDayToIso,
+  formatBusinessDay,
   formatDate,
 } from '../components/meta';
 
@@ -170,7 +172,7 @@ export default function EcnList() {
         priority: values.priority,
         reason: values.reason?.trim() || undefined,
         description: values.description?.trim() || undefined,
-        effectivityDate: values.effectivityDate ? values.effectivityDate.toISOString() : undefined,
+        effectivityDate: businessDayToIso(values.effectivityDate) ?? undefined,
       });
       message.success(`${created.ecnNumber} created`);
       setModalOpen(false);
@@ -213,7 +215,7 @@ export default function EcnList() {
       title: 'Effectivity',
       key: 'effectivity',
       width: 150,
-      render: (_, ecn) => formatDate(ecn.effectivityDate),
+      render: (_, ecn) => formatBusinessDay(ecn.effectivityDate),
     },
     {
       title: 'Created by',
