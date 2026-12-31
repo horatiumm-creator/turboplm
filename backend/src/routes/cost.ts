@@ -42,6 +42,14 @@ interface CostRollupNodeDto {
   effectiveUnitCost: number | null;
   extendedCost: number | null;
   missing: boolean;
+  /**
+   * False when this position is deliberately empty.
+   *
+   * Sent so the screen can say WHY a line in the middle of a priced assembly costs nothing.
+   * Without it a zero reads as a free part or a missing price, and the one thing it must not
+   * read as is an oversight.
+   */
+  fitted: boolean;
   children: CostRollupNodeDto[];
 }
 
@@ -117,6 +125,38 @@ async function buildCostLevel(
     // exactly as an unpriced part does. Skipping it would produce a smaller number that still
     // looks authoritative; its unit cost is its own data and is withheld with its identity.
     const hidden = !visible.has(line.childPartId);
+
+    /*
+     * An empty position costs ZERO, and zero is a known number.
+     *
+     * So it does NOT join `missingCosts` and does not null the totals above it, which is the
+     * whole difference between this and an unpriced part. A position the BOM says is empty
+     * has no price to find: treating it as a gap would put a permanent "cost unknown" on every
+     * assembly above a DNP resistor, and the figure a buyer needs would never resolve.
+     *
+     * Its children are not priced either, for the reason the explode walk gives: nothing
+     * inside an uninstalled module is installed. `children` stays empty, which also keeps
+     * `effectiveUnitCost` from falling back to a sum over a subtree that is not there.
+     *
+     * Fitment is read BEFORE the access check on purpose. It is a property of the LINE, and
+     * anyone who can see this BOM can see it; the child part's identity and price are still
+     * withheld under rule X4 by `hidden`. A restricted part at an empty position costs zero,
+     * and saying so discloses nothing about the part.
+     */
+    if (!line.fitted) {
+      nodes.push({
+        part: hidden ? { ...REDACTED } : toPartRef(line.childPart),
+        quantity: line.quantity,
+        unitCost: hidden ? null : line.childPart.unitCost,
+        effectiveUnitCost: hidden ? null : line.childPart.unitCost,
+        extendedCost: 0,
+        missing: false,
+        fitted: false,
+        children: [],
+      });
+      continue;
+    }
+
     const resolved = hidden ? null : resolveDisplayRevision(line.childPart.revisions, line.childRevisionId);
     const cycle = !hidden && ancestorPartIds.has(line.childPartId);
     let children: CostRollupNodeDto[] = [];
@@ -145,6 +185,7 @@ async function buildCostLevel(
       effectiveUnitCost,
       extendedCost,
       missing,
+      fitted: true,
       children,
     });
   }

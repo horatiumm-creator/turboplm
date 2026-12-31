@@ -94,6 +94,8 @@ export async function addBomLine(options: {
   quantity?: number;
   uom?: string;
   refDesignators?: string | null;
+  /** Defaults to true, matching the column default: a line is installed unless it says not. */
+  fitted?: boolean;
   effectiveFrom?: Date | null;
   effectiveTo?: Date | null;
 }): Promise<{ id: number; findNumber: number }> {
@@ -109,6 +111,7 @@ export async function addBomLine(options: {
       quantity: options.quantity ?? 1,
       uom: options.uom ?? 'ea',
       refDesignators: options.refDesignators ?? null,
+      fitted: options.fitted ?? true,
       effectiveFrom: options.effectiveFrom ?? null,
       effectiveTo: options.effectiveTo ?? null,
     },

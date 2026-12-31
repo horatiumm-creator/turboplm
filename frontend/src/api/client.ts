@@ -416,6 +416,8 @@ export const addBomLine = (
     quantity: number;
     uom?: string;
     findNumber?: number;
+    /** Omit for an ordinary line; false marks the position as deliberately empty. */
+    fitted?: boolean;
     refDesignators?: string;
     notes?: string;
     effectiveFrom?: string | null;
@@ -428,6 +430,7 @@ export const updateBomLine = (
     quantity?: number;
     uom?: string;
     findNumber?: number;
+    fitted?: boolean;
     refDesignators?: string | null;
     notes?: string | null;
     effectiveFrom?: string | null;

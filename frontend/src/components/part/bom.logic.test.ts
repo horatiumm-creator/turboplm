@@ -47,6 +47,7 @@ const node = (
     findNumber: 10,
     quantity: 1,
     uom: 'ea',
+    fitted: true,
     refDesignators: null,
     notes: null,
     effectiveFrom: null,

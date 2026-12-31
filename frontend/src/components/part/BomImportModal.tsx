@@ -268,9 +268,14 @@ export default function BomImportModal({
                     : 'Parent / child'}
               </Tag>
             )}
+            {result.notFittedImported !== undefined && result.notFittedImported > 0 && (
+              <Tooltip title="The file marks these positions as not populated — a KiCad DNP cell or an Altium Not Fitted. They are imported as empty positions: the line keeps its reference designators so you can see which footprint is unstuffed, and nothing is costed, purchased or declared against it.">
+                <Tag color="blue">{result.notFittedImported} not fitted</Tag>
+              </Tooltip>
+            )}
             {result.notFittedSkipped !== undefined && result.notFittedSkipped > 0 && (
-              <Tooltip title="The file marks these positions as not populated — a KiCad DNP cell or an Altium Not Fitted. A BOM line cannot record that a position exists but is never stuffed, so they are left out rather than imported as parts the assembly needs.">
-                <Tag color="orange">{result.notFittedSkipped} not fitted, left out</Tag>
+              <Tooltip title="These positions are marked not populated AND name no part — a DNP test point, fiducial or mounting hole. There is nothing to attach an empty position to, so they are left out.">
+                <Tag color="orange">{result.notFittedSkipped} not fitted, no part, left out</Tag>
               </Tooltip>
             )}
             <Tag>{result.rowCount} rows read</Tag>

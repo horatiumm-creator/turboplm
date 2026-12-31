@@ -623,6 +623,14 @@ export interface BomLineDetail {
   findNumber: number;
   quantity: number;
   uom: string;
+  /**
+   * False when the position exists and nothing is installed in it.
+   *
+   * The structure views carry it; cost, material requirements, the substance roll-up and the
+   * STEP assembly all leave such positions out. A BOM is the one place that shows the empty
+   * position at all, so the table must say so rather than render an ordinary row.
+   */
+  fitted: boolean;
   refDesignators: string | null;
   notes: string | null;
   effectiveFrom: string | null;
@@ -638,6 +646,8 @@ export interface BomTreeNode {
     findNumber: number;
     quantity: number;
     uom: string;
+    /** False when the position exists and nothing is installed in it. */
+    fitted: boolean;
     refDesignators: string | null;
     notes: string | null;
     effectiveFrom: string | null;
@@ -801,6 +811,8 @@ export interface BomImportPreviewLine {
   quantity: number;
   uom: string | null;
   findNumber: number | null;
+  /** False when the file marked this position as not populated. */
+  fitted: boolean;
   refDesignators: string | null;
   notes: string | null;
   /** False for a part that does not exist yet and would be created. */
@@ -836,11 +848,19 @@ export interface BomImportResult {
   /** Which tool the user said wrote the file. Echoed back so the preview can say it. */
   profile?: BomImportProfile;
   /**
-   * Rows the file marked as not populated, which the import leaves out — a KiCad `DNP` cell or
-   * an Altium `Not Fitted`. Shown rather than applied quietly: a BOM line has nowhere to record
-   * that a position exists but is never stuffed, so the count is the user's to accept.
+   * Not-populated positions the import LEAVES OUT — now only those naming no part at all, such
+   * as a DNP test point or fiducial, which have nothing to attach an empty position to. Shown
+   * rather than dropped quietly, because this count is data the import is throwing away.
    */
   notFittedSkipped?: number;
+  /**
+   * Not-populated positions the import KEEPS, as lines marked not fitted.
+   *
+   * A KiCad `DNP` cell or an Altium `Not Fitted` on a row that names a part. These used to be
+   * dropped with the rest; `BomLine.fitted` now records that the position exists and is empty,
+   * so the designators survive the import and nothing is costed or purchased against them.
+   */
+  notFittedImported?: number;
   columns: string[];
   detectedFieldMap: BomImportFieldMap;
   fieldMap: BomImportFieldMap;

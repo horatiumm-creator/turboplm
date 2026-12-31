@@ -657,6 +657,43 @@ describe('the compliance roll-up', () => {
     );
   });
 
+  it('does not hold an empty position against the assembly', async () => {
+    /*
+     * A part that is not installed is not in the product, so its substances are not in the
+     * product either. This is the one narrowing in the compliance walk that is not the
+     * fail-open direction it looks like: it is a statement about what the assembly physically
+     * contains, not an assumption about data that is missing.
+     *
+     * Left in, an undeclared DNP footprint would hold the whole assembly at UNKNOWN for ever,
+     * and every exemption chased for it would be chased for a part that is not there.
+     */
+    const declared = await createReleasedPart({ createdById: engineer.id });
+    const empty = await createReleasedPart({ createdById: engineer.id });
+    const top = await createPart({ createdById: engineer.id });
+    await addBomLine({ parentRevisionId: top.revisionId, childPartId: declared.id });
+    await addBomLine({ parentRevisionId: top.revisionId, childPartId: empty.id, fitted: false });
+    await declare(declared.id, Regulation.ROHS, { status: ComplianceStatus.COMPLIANT });
+    await declare(top.id, Regulation.ROHS, { status: ComplianceStatus.COMPLIANT });
+
+    const rohs = forRegulation(await rollup(top.id), Regulation.ROHS);
+    expect(rohs.unknownParts.map((part) => part.partNumber)).not.toContain(empty.partNumber);
+    expect(rohs.status).toBe(ComplianceStatus.COMPLIANT);
+  });
+
+  it('still walks the parts that ARE installed beside an empty position', async () => {
+    // The guard on the guard: skipping the empty line must not skip the line after it.
+    const empty = await createReleasedPart({ createdById: engineer.id });
+    const undeclared = await createReleasedPart({ createdById: engineer.id });
+    const top = await createPart({ createdById: engineer.id });
+    await addBomLine({ parentRevisionId: top.revisionId, childPartId: empty.id, fitted: false });
+    await addBomLine({ parentRevisionId: top.revisionId, childPartId: undeclared.id });
+    await declare(top.id, Regulation.ROHS, { status: ComplianceStatus.COMPLIANT });
+
+    const rohs = forRegulation(await rollup(top.id), Regulation.ROHS);
+    expect(rohs.unknownParts.map((part) => part.partNumber)).toEqual([undeclared.partNumber]);
+    expect(rohs.status).toBe(ComplianceStatus.UNKNOWN);
+  });
+
   it('requires every contributor to be COMPLIANT or EXEMPT before it says COMPLIANT', async () => {
     const { top, leafA, leafB } = await threeLevelAssembly();
     await declare(leafA.id, Regulation.ROHS, { status: ComplianceStatus.COMPLIANT });

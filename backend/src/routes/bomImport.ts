@@ -228,6 +228,7 @@ router.post(
            * file could not be imported and never which rows went or why.
            */
           notFittedSkipped: planned.notFittedSkipped,
+          notFittedImported: 0,
           problems: planned.problems,
           lines: [],
           missingParts: [],
@@ -625,6 +626,7 @@ router.post(
         rootLine: planned.rootLine,
         profile,
         notFittedSkipped: planned.notFittedSkipped,
+        notFittedImported: planned.notFittedImported,
         mode,
         problems,
         missingParts: missingSpecs,
@@ -635,6 +637,9 @@ router.post(
           quantity: entry.edge.quantity,
           uom: entry.uom,
           findNumber: entry.findNumber,
+          // So the preview can tag the row before it is written, rather than the user finding
+          // out what fitment the file claimed only after the import.
+          fitted: entry.edge.fitted,
           refDesignators: entry.edge.refDesignators,
           notes: entry.edge.notes,
           childExists: entry.childExists,
@@ -900,6 +905,16 @@ router.post(
               // The file's unit wins; the old one survives only where the file is silent,
               // so a rebuild does not reset a deliberate unit back to the default.
               uom: entry.edge.uom ?? previous?.uom ?? undefined,
+              /*
+               * Straight from the file, NOT carried over from `previous`.
+               *
+               * Fitment is the one field here that the file always states — every row either
+               * carries a not-populated marker or does not — so there is no "the file is
+               * silent" case for it to fall back on. Carrying the old value would mean a
+               * footprint stuffed in the new revision of the schematic stayed empty in the BOM
+               * because it was empty before, which is the import failing to import the change.
+               */
+              fitted: entry.edge.fitted,
               refDesignators: entry.edge.refDesignators,
               notes: entry.edge.notes,
               effectiveFrom: previous?.effectiveFrom ?? null,

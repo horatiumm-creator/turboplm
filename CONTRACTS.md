@@ -1609,21 +1609,27 @@ parts it may create, and all-or-nothing. Same noun, two different jobs.
   component value, not a remark, and map to `name`; a `Description` column still wins for
   `description`. Overridden spellings are also WITHHELD from the generic pass — claiming first is
   not enough, because `notes` resolves before `name` and would take `Comment` anyway.
-- **Rows the file marks as not populated are left out and counted**, surfaced as
-  `notFittedSkipped`. Two polarities, because the tools chose opposite ones: KiCad's `DNP` cell
-  means do-not-place when it has a value, Altium's `Fitted` means the opposite, and a cell that
-  names itself (`DNP`, `Not Fitted`, `Fitted`) is read as what it says whatever the column is
-  called. A blank or unreadable cell reads as fitted. Fitment is read for `FLAT` only.
-- **Fitment is read BEFORE the part number, and the order is load-bearing.** A not-fitted row is
-  left out whether or not it names a part, so requiring a part number first refused files that
-  should import: KiCad's CLI emits a row per DNP component, and a test point, fiducial or
-  mounting hole marked DNP has no part number to give — the discarded row raised "No part number
-  on this row.", and one problem refuses the whole import (rule B2). A stock KiCad export could
-  not be imported without hand-editing it. Altium hid this by omitting not-fitted rows
-  altogether, so only KiCad showed it. A row that IS fitted and names no part is still reported.
-- A BOM line has **no fitment column**, which is why those rows are left out rather than imported:
-  importing one asserts the assembly needs the part, so it would be costed and chased. Out
-  understates the BOM where the user can see it; in overstates it where nothing surfaces.
+- **Rows the file marks as not populated are IMPORTED as empty positions**, as lines with
+  `BomLine.fitted` false, counted as `notFittedImported`. Two polarities, because the tools chose
+  opposite ones: KiCad's `DNP` cell means do-not-place when it has a value, Altium's `Fitted`
+  means the opposite, and a cell that names itself (`DNP`, `Not Fitted`, `Fitted`) is read as
+  what it says whatever the column is called. A blank or unreadable cell reads as fitted.
+  Fitment is read for `FLAT` only.
+- **A not-fitted row that names NO part is still dropped**, counted separately as
+  `notFittedSkipped`. There is nothing to attach an empty position to. This is the case the
+  read-order rule below exists for, and it is the only remaining drop.
+- **Fitment is read BEFORE the part number, and the order is load-bearing.** A not-fitted row
+  with no part number is dropped before the part-number check can refuse it: KiCad's CLI emits a
+  row per DNP component, and a test point, fiducial or mounting hole marked DNP has no part
+  number to give — reaching the ordinary refusal raised "No part number on this row.", and one
+  problem refuses the whole import (rule B2). A stock KiCad export could not be imported without
+  hand-editing it. Altium hid this by omitting not-fitted rows altogether, so only KiCad showed
+  it. A row that IS fitted and names no part is still reported.
+- A BOM line **has a fitment column** (`BomLine.fitted`, default true), which is why those rows
+  are now imported rather than left out. Before it existed the importer had to choose between two
+  wrong answers — out understates the BOM where the user can see it, in overstates it where
+  nothing surfaces — and it chose out. The column makes the position importable without asserting
+  the assembly needs the part: see rule BF1.
 - **No part number, no import.** A schematic export identifies a component by designator and
   value, neither of which says which part it is, and a part number is never inferred from a value.
   Under a profile the refusal says what to add to the schematic rather than only that it is
@@ -1722,6 +1728,48 @@ Bringing a vendor's parts catalog into the PLM. The hard part is not reading fil
 that every vendor names its columns differently and that a careless import silently creates
 thousands of duplicate parts. So the design is: stage everything, map explicitly, classify
 every row, show the user what will happen, and only then write.
+
+### BF1 — A BOM position that exists and is deliberately empty (`BomLine.fitted`)
+`fitted` is a `Boolean NOT NULL DEFAULT true` on `BomLine`. False means the position is part of
+the structure and nothing is installed in it: a footprint stuffed only on another variant, a
+jumper fitted at test and removed, a connector the enclosure is drilled for but the base model
+does not carry. The default is what makes every line written before the column keep meaning what
+it meant — a false is always a deliberate statement, never an absence of data.
+
+- **The structure views SHOW it; the roll-ups LEAVE IT OUT.** That split is the whole rule. A BOM
+  is the one place that can say which footprint is empty, so `GET /revisions/:id/bom`, the tree,
+  where-used and the ERP BOM export all carry the flag and keep the line. Cost, the quantity
+  roll-up, material requirements, the substance roll-up and the STEP assembly all skip it.
+- **Nothing inside an uninstalled assembly is installed.** Every reader that skips a not-fitted
+  line also skips its SUBTREE. Zeroing the line while still walking into it would roll every
+  descendant of an unstuffed module into the purchase — the expensive direction, and the one
+  nothing downstream would question.
+- **Zero is a KNOWN cost, not a missing one.** An empty position has `extendedCost: 0` and
+  `missing: false`, and does NOT join `missingCosts`. Treating it as a gap would put a permanent
+  "cost unknown" on every assembly above a DNP resistor and the buyer's figure would never
+  resolve. This is the one way it differs from an unpriced part, which nulls every total above it.
+- **Exclusion is decided per PART, after the walk, not per line.** `Explosion.notFitted` holds
+  only parts that NO fitted position reaches: presence in `quantities` means the product really
+  does contain the part, so a screw used twenty times and skipped once keeps its real total.
+- **Every exclusion is said out loud.** `explodeBom` pushes ONE note naming the parts and counting
+  the positions, so a part that vanishes from a material sheet or a summarized BOM does not make
+  the sheet read as complete. Collapsed into one sentence because a populated board routinely has
+  dozens of empty positions and thirty notes would read as thirty problems. The STEP export notes
+  each omission by find number for the same reason.
+- **The ERP BOM export KEEPS the row and adds a `Fitted` column** rather than dropping it: the ERP
+  needs the structure to add up, and a row removed from an export is a structure that disagrees
+  with the screen it came from. The column sits between `UoM` and `Ref Designators`, so a
+  positional parser downstream needs updating.
+- **Fitment is read before the access check, and discloses nothing.** It is a property of the
+  LINE, which anyone who can read the BOM can read. A restricted part at an empty position costs
+  zero; its identity and price stay withheld under rule X4.
+- **Reference designators of an empty position still count under rule BW1.** The footprint is a
+  real board location whether or not it is stuffed, so the quantity-versus-designators check is
+  unchanged.
+- **The importer writes it straight from the file, never carried over.** Every row either carries a
+  not-populated marker or does not, so there is no "the file is silent" case to fall back on.
+  Carrying the old value would leave a footprint stuffed in the new schematic empty in the BOM
+  because it was empty before — the import failing to import the change.
 
 ### What the formats actually are (why the design looks like this)
 

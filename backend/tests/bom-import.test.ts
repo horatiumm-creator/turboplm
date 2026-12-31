@@ -1030,9 +1030,11 @@ describe('what the dialog can show about rows that were dropped', () => {
      * the one case that needs it: a file refused because every row was dropped for fitment. The
      * user was told the file could not be imported and never which rows went, or why.
      */
+    // Part-less DNP rows, which is what is still dropped: a row that names a part is imported
+    // as an empty position instead, so it can no longer empty the file.
     const top = await createPart({ createdById: engineer.id, partNumber: 'NFC-100' });
     const body = Buffer.from(
-      ['Reference,Part Number,Qty,DNP', 'R1-R4,RES-701,4,DNP', 'R5,RES-701,1,DNP'].join('\n'),
+      ['Reference,Part Number,Qty,DNP', 'R1-R4,,4,DNP', 'R5,,1,DNP'].join('\n'),
       'utf8'
     );
 
@@ -1044,7 +1046,10 @@ describe('what the dialog can show about rows that were dropped', () => {
     expect(res.body.problems).toEqual([
       {
         line: null,
-        message: 'Every row in this file is marked as not fitted, so there is nothing to import.',
+        message:
+          'Every row in this file is marked as not fitted and names no part, so there is ' +
+          'nothing to import. A not-fitted row that names a part is imported as an empty ' +
+          'position.',
       },
     ]);
   });
@@ -1388,7 +1393,7 @@ describe('a schematic export', () => {
     expect(res.body.profile).toBeUndefined();
   });
 
-  it('leaves out a DNP row and says how many, reading Comment as the name not a note', async () => {
+  it('imports a DNP row as an empty position, reading Comment as the name not a note', async () => {
     const top = await createPart({ createdById: engineer.id, partNumber: 'ASM-443' });
     await createPart({ createdById: engineer.id, partNumber: 'RES-444' });
     await createPart({ createdById: engineer.id, partNumber: 'RES-445' });
@@ -1401,8 +1406,11 @@ describe('a schematic export', () => {
     );
     const res = await importInto(top.revisionId, body, { dryRun: 'true', profile: 'ALTIUM' });
     expect(res.body.ok).toBe(true);
-    expect(res.body.notFittedSkipped).toBe(1);
-    expect(res.body.lines).toHaveLength(1);
+    // BOTH rows are planned now, the second as an empty position rather than dropped.
+    expect(res.body.notFittedSkipped).toBe(0);
+    expect(res.body.notFittedImported).toBe(1);
+    expect(res.body.lines).toHaveLength(2);
+    expect(res.body.lines.map((line: { fitted: boolean }) => line.fitted)).toEqual([true, false]);
     expect(res.body.lines[0].notes).toBeNull();
     expect(res.body.fieldMap.name).toBe('Comment');
   });

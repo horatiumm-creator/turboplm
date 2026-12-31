@@ -1177,6 +1177,23 @@ model BomLine {
   findNumber       Int
   quantity         Float              @default(1)
   uom              String             @default("ea")
+  /// Whether the part is actually installed at this position.
+  ///
+  /// False is a POSITION THAT EXISTS AND IS DELIBERATELY LEFT EMPTY: a resistor footprint
+  /// stuffed only on the export variant, a jumper fitted at test and removed, a connector the
+  /// enclosure needs drilled for but the base model does not carry. The line is part of the
+  /// structure — it holds a find number, reference designators and a child part, and it is
+  /// shown on the BOM — but nothing is bought, costed, declared or shipped against it.
+  ///
+  /// Until this existed the only choices were to leave the row out of the BOM, which understates
+  /// the structure and loses the designators that say where the empty position is, or to import
+  /// it as an ordinary line, which asserts the assembly needs the part: it would be purchased,
+  /// costed and chased. Both answers are wrong, and the importer had to pick one — it dropped the
+  /// rows, which is why `notFittedSkipped` exists.
+  ///
+  /// Defaults to true so every line that already exists keeps meaning what it meant. A false
+  /// here is always a deliberate statement, never an absence of data.
+  fitted           Boolean            @default(true)
   refDesignators   String?
   notes            String?
   effectiveFrom    DateTime?

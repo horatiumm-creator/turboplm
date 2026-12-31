@@ -69,6 +69,8 @@ interface ErpBomRowDto {
   childPartNumber: string;
   quantity: number;
   uom: string;
+  /** False when the position exists and nothing is installed in it. */
+  fitted: boolean;
   refDesignators: string;
 }
 
@@ -394,6 +396,17 @@ const BOM_CSV_HEADER = [
   'Child Part Number',
   'Quantity',
   'UoM',
+  /*
+   * `Fitted` rather than dropping the row, for the reason the redaction below gives: the ERP
+   * needs the structure to add up, and a row removed from a BOM export is a structure that
+   * disagrees with the screen it came from. `false` says the position exists and is empty, so
+   * the receiving system can place it on the assembly document without demanding the part.
+   *
+   * This column is NEW. A positional parser downstream will need updating — it sits before
+   * `Ref Designators`, which has moved one to the right. It is placed here rather than at the
+   * end so that fitment reads beside the quantity it qualifies.
+   */
+  'Fitted',
   'Ref Designators',
 ];
 
@@ -429,6 +442,7 @@ async function loadErpBom(
         : REDACTED.partNumber,
       quantity: line.quantity,
       uom: line.uom,
+      fitted: line.fitted,
       refDesignators: line.refDesignators ?? '',
     })),
   };
@@ -448,6 +462,7 @@ router.get(
           row.childPartNumber,
           String(row.quantity),
           row.uom,
+          row.fitted ? 'true' : 'false',
           row.refDesignators,
         ])
       );

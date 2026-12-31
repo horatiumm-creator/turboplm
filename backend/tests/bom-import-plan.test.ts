@@ -1149,7 +1149,12 @@ describe('ECAD profiles', () => {
       );
     });
 
-    it('leaves out the positions the file says are not populated, and counts them', () => {
+    it('imports a not-populated position as an empty one rather than dropping it', () => {
+      /*
+       * The row used to be discarded. It is kept now that `BomLine.fitted` can say the position
+       * is empty, so the designator that says WHICH footprint is unstuffed survives the import
+       * and nothing is costed or purchased against it.
+       */
       const p = ecadPlan(
         ['Refs', 'Qty', 'Part Number', 'DNP'],
         [
@@ -1159,8 +1164,14 @@ describe('ECAD profiles', () => {
         ],
         'KICAD'
       );
-      expect(p.notFittedSkipped).toBe(1);
-      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001', 'C-2002']);
+      expect(p.edges.map((e) => [e.childPartNumber, e.fitted])).toEqual([
+        ['R-1001', true],
+        ['R-9999', false],
+        ['C-2002', true],
+      ]);
+      // Nothing was thrown away, so nothing is reported as skipped.
+      expect(p.notFittedSkipped).toBe(0);
+      expect(p.notFittedImported).toBe(1);
     });
 
     it('reads an Altium Fitted column the other way round', () => {
@@ -1172,22 +1183,33 @@ describe('ECAD profiles', () => {
         ],
         'ALTIUM'
       );
-      expect(p.notFittedSkipped).toBe(1);
-      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
+      // The polarity is the point: `Fitted` means the opposite of KiCad's `DNP`.
+      expect(p.edges.map((e) => [e.childPartNumber, e.fitted])).toEqual([
+        ['R-1001', true],
+        ['R-9999', false],
+      ]);
     });
 
     it('counts not-fitted PLACEMENTS, not not-fitted rows', () => {
-      // The dialog renders this as a component count, and a grouped export puts many
-      // designators on one row, so counting rows understated what was dropped.
+      /*
+       * The dialog renders this as a component count, and a grouped export puts many
+       * designators on one row, so counting rows understated what was dropped.
+       *
+       * The dropped row names NO PART, which is now what it takes to be dropped at all — and is
+       * the real case this count was written for: KiCad emits a row per DNP test point, and a
+       * test point has no part number to give.
+       */
       const p = ecadPlan(
         ['Refs', 'Value', 'Qty', 'DNP', 'Part Number'],
         [
           ['R1,R2', '10k', '2', '', 'R-1001'],
-          ['TP1,TP2,TP3', 'TestPoint', '3', 'DNP', 'TP-5000'],
+          ['TP1,TP2,TP3', 'TestPoint', '3', 'DNP', ''],
         ],
         'KICAD'
       );
       expect(p.notFittedSkipped).toBe(3);
+      // Dropped, so it is not among the positions imported as empty.
+      expect(p.notFittedImported).toBe(0);
     });
 
     it('honours a second fitment column instead of ignoring it', () => {
@@ -1205,19 +1227,40 @@ describe('ECAD profiles', () => {
         'KICAD'
       );
       expect(p.problems).toEqual([]);
-      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
-      expect(p.notFittedSkipped).toBe(2);
+      expect(p.edges.map((e) => [e.childPartNumber, e.fitted])).toEqual([
+        ['R-1001', true],
+        ['R-1002', false],
+        ['R-1003', false],
+      ]);
+      expect(p.notFittedImported).toBe(2);
     });
 
-    it('says so when every row is not fitted, and keeps the count', () => {
+    it('imports a wholly depopulated variant instead of refusing it', () => {
       /*
-       * A depopulated variant was refused with "The file has no rows with a part number on
-       * them." — untrue, since every row had one — and the early return discarded the count, so
-       * the dialog could not even show that the rows had been left out. Planned directly rather
-       * than through `ecadPlan`, which asserts a plan came back.
+       * A depopulated variant — every row marked DNP — used to be refused outright, because
+       * every row was dropped and nothing was left. It imports now: the variant genuinely IS
+       * that board with nothing stuffed, and that is exactly what a BOM of empty positions
+       * says.
+       */
+      const p = ecadPlan(
+        ['Refs', 'Value', 'Qty', 'DNP', 'Part Number'],
+        [['R1,R2,R3', '10k', '3', 'DNP', 'R-1001']],
+        'KICAD'
+      );
+      expect(p.problems).toEqual([]);
+      expect(p.edges.map((e) => [e.childPartNumber, e.fitted])).toEqual([['R-1001', false]]);
+      expect(p.notFittedImported).toBe(1);
+    });
+
+    it('refuses a file whose not-fitted rows name no part, and keeps the count', () => {
+      /*
+       * What is left of the refusal above. A file of DNP rows with no part numbers has nothing
+       * to attach an empty position to, so there is still nothing to import — and the count
+       * must survive the early return, or the dialog cannot even show that rows were left out.
+       * Planned directly rather than through `ecadPlan`, which asserts a plan came back.
        */
       const header = ['Refs', 'Value', 'Qty', 'DNP', 'Part Number'];
-      const { columns, rows } = file(header, ['R1,R2,R3', '10k', '3', 'DNP', 'R-1001']);
+      const { columns, rows } = file(header, ['R1,R2,R3', '10k', '3', 'DNP', '']);
       const result = planBomImport(rows, detectBomFieldMap(columns, rows, 'KICAD'), {
         targetPartNumber: 'ASM-100',
         profile: 'KICAD',
@@ -1225,7 +1268,10 @@ describe('ECAD profiles', () => {
       expect(result.problems).toEqual([
         {
           line: null,
-          message: 'Every row in this file is marked as not fitted, so there is nothing to import.',
+          message:
+            'Every row in this file is marked as not fitted and names no part, so there is ' +
+            'nothing to import. A not-fitted row that names a part is imported as an empty ' +
+            'position.',
         },
       ]);
       expect(result.notFittedSkipped).toBe(3);
@@ -1240,7 +1286,10 @@ describe('ECAD profiles', () => {
         ],
         'KICAD'
       );
-      expect(p.edges.map((e) => e.childPartNumber)).toEqual(['R-1001']);
+      expect(p.edges.map((e) => [e.childPartNumber, e.fitted])).toEqual([
+        ['R-1001', true],
+        ['R-1002', false],
+      ]);
     });
 
     it('keeps a row whose do-not-place cell holds something it does not recognise', () => {
@@ -1266,13 +1315,13 @@ describe('ECAD profiles', () => {
 
     it('merges the designators of DROPPED rows before counting them', () => {
       // Two dropped rows sharing R2 are three positions, not four — the same arithmetic the
-      // merge rule applies to kept rows.
+      // merge rule applies to kept rows. Part-less, since that is what is dropped now.
       const p = ecadPlan(
         ['Refs', 'Value', 'Qty', 'Part Number', 'DNP'],
         [
           ['C1', '1u', '1', 'C-1', ''],
-          ['R1,R2', '10k', '2', 'R-1001', 'DNP'],
-          ['R2,R3', '10k', '2', 'R-1001', 'DNP'],
+          ['R1,R2', '10k', '2', '', 'DNP'],
+          ['R2,R3', '10k', '2', '', 'DNP'],
         ],
         'KICAD'
       );
@@ -1280,11 +1329,12 @@ describe('ECAD profiles', () => {
     });
 
     it('counts a dropped row by its quantity when the file names no designators', () => {
-      // The grouped case the count exists for: reading designators alone reported one.
+      // The grouped case the count exists for: reading designators alone reported one. The
+      // dropped row names no part, which is what it now takes to be dropped.
       const p = ecadPlan(
         ['Part Number', 'Value', 'Qty', 'DNP'],
         [
-          ['R-1001', '10k', '20', 'DNP'],
+          ['', '10k', '20', 'DNP'],
           ['R-1002', '1k', '3', ''],
         ],
         'KICAD'
@@ -1298,11 +1348,13 @@ describe('ECAD profiles', () => {
        * number" back the moment one unrelated row had something wrong with it — which is when
        * the user most needs to know what became of the others.
        */
+      // The dropped rows name no part — what it now takes to be dropped — while the row that
+      // IS fitted and names none is the unrelated problem.
       const header = ['Refs', 'Part Number', 'DNP'];
       const { columns, rows } = file(
         header,
-        ['R1', 'RES-1', 'DNP'],
-        ['R2', 'RES-2', 'DNP'],
+        ['R1', '', 'DNP'],
+        ['R2', '', 'DNP'],
         ['TP1', '', 'no']
       );
       const result = planBomImport(rows, detectBomFieldMap(columns, rows, 'KICAD'), {
@@ -1313,7 +1365,9 @@ describe('ECAD profiles', () => {
         { line: 4, message: 'No part number on this row.' },
         {
           line: null,
-          message: 'Nothing is left to import: 2 positions are marked as not fitted, and the rows above could not be read.',
+          message:
+            'Nothing is left to import: 2 positions are marked as not fitted with no part ' +
+            'number, and the rows above could not be read.',
         },
       ]);
       expect(result.notFittedSkipped).toBe(2);

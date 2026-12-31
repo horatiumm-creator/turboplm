@@ -210,6 +210,40 @@ export const article: HelpArticle = {
         else on the line.
       </P>
 
+      <H2>Positions that are deliberately empty</H2>
+      <P>
+        Not every position on a board or in an enclosure is filled. A footprint may be stuffed
+        only on the export variant, a jumper fitted during test and removed before shipping, a
+        connector cut-out carried by the housing but not by the base model. The position is real —
+        it has a location, and somebody checking the board against the BOM needs to find it — but
+        nothing is installed in it.
+      </P>
+      <P>
+        Switch <Field>Fitted</Field> off on the line. It stays on the bill of materials with its
+        find number and its reference designators, and it is left out of everything that assumes
+        the part is there: the cost roll-up, the consolidated buy list, material requirements, the
+        substance roll-up, and the STEP export. The ERP bill of materials keeps the row and marks
+        it, so a planner sees the position without the system ordering the part.
+      </P>
+      <P>
+        Nothing inside an unfitted sub-assembly is fitted either. Switching off a module leaves
+        out everything underneath it, which is why a depopulated variant costs what an empty board
+        costs rather than what its contents would.
+      </P>
+      <Note>
+        A KiCad <Field>DNP</Field> or <Field>Exclude from BOM</Field> cell, and an Altium{' '}
+        <Field>Fitted</Field> cell, are read on import and set this for you. Rows marked that way
+        used to be dropped; they are imported as empty positions now, so the designators that say
+        which footprint is unstuffed survive the import. A marked row that names no part at all —
+        a test point or a fiducial — is still left out, because there is nothing to attach the
+        position to, and the import dialog says how many.
+      </Note>
+      <P>
+        Reference designators on an unfitted line still count towards the quantity check. The
+        footprint is a real location whether or not it is stuffed, so a line saying{' '}
+        <Field>R7, R8</Field> is still expected to have a quantity of two.
+      </P>
+
       <H2>The cycle check</H2>
       <Warn>
         A part cannot contain itself. TurboPLM refuses any line that would make it possible, with{' '}

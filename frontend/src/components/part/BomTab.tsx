@@ -15,6 +15,7 @@ import {
   Segmented,
   Select,
   Space,
+  Switch,
   Table,
   Tag,
   Tooltip,
@@ -98,6 +99,8 @@ interface BomLineFormValues {
   quantity: number;
   uom?: string;
   findNumber?: number;
+  /** True for an ordinary line. False means the position exists and is deliberately empty. */
+  fitted?: boolean;
   refDesignators?: string;
   notes?: string;
   effective?: [Dayjs | null, Dayjs | null] | null;
@@ -558,6 +561,7 @@ export default function BomTab({
       quantity: row.node.line.quantity,
       uom: row.node.line.uom,
       findNumber: row.node.line.findNumber,
+      fitted: row.node.line.fitted,
       refDesignators: row.node.line.refDesignators ?? undefined,
       notes: row.node.line.notes ?? undefined,
       effective:
@@ -604,6 +608,7 @@ export default function BomTab({
           quantity: values.quantity,
           uom: values.uom?.trim() || undefined,
           findNumber: values.findNumber ?? undefined,
+          fitted: values.fitted ?? true,
           refDesignators: values.refDesignators?.trim() ? values.refDesignators.trim() : null,
           notes: values.notes?.trim() ? values.notes.trim() : null,
           effectiveFrom,
@@ -617,6 +622,7 @@ export default function BomTab({
           quantity: values.quantity,
           uom: values.uom?.trim() || undefined,
           findNumber: values.findNumber ?? undefined,
+          fitted: values.fitted ?? true,
           refDesignators: values.refDesignators?.trim() || undefined,
           notes: values.notes?.trim() || undefined,
           effectiveFrom,
@@ -920,6 +926,16 @@ export default function BomTab({
             </Typography.Text>
           </Link>
           <Typography.Text type="secondary">{row.node.part.name}</Typography.Text>
+          {/*
+            Marked on the row rather than explained on the page. The tooltip carries the detail
+            for whoever wants it; the tag alone is enough for anyone scanning the column, which
+            is what reading a BOM actually is.
+          */}
+          {!row.node.line.fitted && (
+            <Tooltip title="This position exists and is deliberately empty. It is excluded from cost, purchasing, material requirements, the substance roll-up and the STEP export.">
+              <Tag color="default">not fitted</Tag>
+            </Tooltip>
+          )}
           {row.node.line.alternates.length > 0 && (
             <Tooltip
               title={`Alternates: ${row.node.line.alternates
@@ -1530,6 +1546,20 @@ export default function BomTab({
           </Form.Item>
           <Form.Item name="notes" label="Notes">
             <Input.TextArea rows={2} />
+          </Form.Item>
+          {/*
+            `valuePropName="checked"` because a Switch reports its state there, not in `value`.
+            The default is ON, so adding a component behaves exactly as it did before this field
+            existed — switching it off is always a deliberate act.
+          */}
+          <Form.Item
+            name="fitted"
+            label="Fitted"
+            valuePropName="checked"
+            initialValue
+            tooltip="Switch off for a position that exists but is deliberately left empty — a footprint stuffed only on another variant, or a jumper removed after test. The line stays on the bill of materials with its designators; cost, purchasing, material requirements, the substance roll-up and the STEP export all leave it out."
+          >
+            <Switch checkedChildren="Fitted" unCheckedChildren="Not fitted" />
           </Form.Item>
           {/*
             Hidden for a line on another assembly, because the server would refuse it: option

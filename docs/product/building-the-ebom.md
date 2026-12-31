@@ -76,6 +76,19 @@ Open an existing line with the pencil icon and an `Alternates` section appears b
 
 An alternate cannot be the line&rsquo;s own child part, and the same part cannot be listed twice on one line. Both are refused. Alternates follow the same edit gate as everything else on the line.
 
+## Positions that are deliberately empty
+
+Not every position on a board or in an enclosure is filled. A footprint may be stuffed only on the export variant, a jumper fitted during test and removed before shipping, a connector cut-out carried by the housing but not by the base model. The position is real — it has a location, and somebody checking the board against the BOM needs to find it — but nothing is installed in it.
+
+Switch `Fitted` off on the line. It stays on the bill of materials with its find number and its reference designators, and it is left out of everything that assumes the part is there: the cost roll-up, the consolidated buy list, material requirements, the substance roll-up, and the STEP export. The ERP bill of materials keeps the row and marks it, so a planner sees the position without the system ordering the part.
+
+Nothing inside an unfitted sub-assembly is fitted either. Switching off a module leaves out everything underneath it, which is why a depopulated variant costs what an empty board costs rather than what its contents would.
+
+> [!NOTE]
+> A KiCad `DNP` or `Exclude from BOM` cell, and an Altium `Fitted` cell, are read on import and set this for you. Rows marked that way used to be dropped; they are imported as empty positions now, so the designators that say which footprint is unstuffed survive the import. A marked row that names no part at all — a test point or a fiducial — is still left out, because there is nothing to attach the position to, and the import dialog says how many.
+
+Reference designators on an unfitted line still count towards the quantity check. The footprint is a real location whether or not it is stuffed, so a line saying `R7, R8` is still expected to have a quantity of two.
+
 ## The cycle check
 
 > [!WARNING]

@@ -36,6 +36,15 @@ export interface ExplodedPart {
   uom: string;
 }
 
+/** A position that exists in the structure with nothing installed in it. */
+export interface NotFittedPosition {
+  partNumber: string;
+  /** How many positions across the whole walk, so a count can be reported honestly. */
+  positions: number;
+  /** The designators of those positions, where the lines name any. */
+  refDesignators: string[];
+}
+
 export interface Explosion {
   /**
    * partId -> occurrences per one of the top assembly.
@@ -51,6 +60,23 @@ export interface Explosion {
   quantities: Map<number, number>;
   parts: Map<number, ExplodedPart>;
   notes: string[];
+  /**
+   * partId -> the not-fitted positions that were left out of the walk entirely.
+   *
+   * A KNOWN quantity of zero, not an unknown one, and that distinction is the whole reason
+   * this map is separate rather than folded into a "could not compute" case. The assembly
+   * genuinely needs none of the part, and saying so is the right answer rather than a gap in
+   * the data — a position reported as unknown puts a permanent blank on every total above it.
+   *
+   * A part appears here only if EVERY position that reaches it is not fitted. One fitted
+   * occurrence anywhere means the product does contain it, so it keeps its real total and is
+   * absent from this map — otherwise a screw used twenty times and skipped once would be
+   * reported as not fitted.
+   *
+   * Parts in here are absent from `quantities` AND from `parts`, so those two stay a matched
+   * pair: the walk skips the line before either is touched.
+   */
+  notFitted: Map<number, NotFittedPosition>;
   /**
    * partId -> how many times it appears in the EXPLODED structure, counted per path.
    *
@@ -92,6 +118,12 @@ export async function explodeBom(revisionId: number): Promise<Explosion> {
   const quantities = new Map<number, number>();
   const parts = new Map<number, ExplodedPart>();
   const notes: string[] = [];
+  /*
+   * Gathered during the walk and FILTERED AFTER it, because whether a part counts as not
+   * fitted is not decidable at the line that mentions it — it depends on every other position
+   * that reaches the same part. A part skipped here and installed elsewhere is installed.
+   */
+  const notFittedSeen = new Map<number, NotFittedPosition>();
   const occurrences = new Map<number, number>();
   const firstLevel = new Map<number, number>();
   const parents = new Map<number, Set<number>>();
@@ -128,6 +160,11 @@ export async function explodeBom(revisionId: number): Promise<Explosion> {
         quantity: true,
         // The pin, so a released parent explodes the children it was released with.
         childRevisionId: true,
+        // Whether anything is installed here. A roll-up that ignored this bought and costed
+        // parts for positions the BOM itself says are empty.
+        fitted: true,
+        // Only read to report WHICH positions were left out; never to compute a quantity.
+        refDesignators: true,
         childPart: {
           select: {
             id: true,
@@ -143,6 +180,35 @@ export async function explodeBom(revisionId: number): Promise<Explosion> {
 
     for (const line of lines) {
       const child = line.childPart;
+
+      /*
+       * A position with nothing in it contributes nothing, AND PLACES NONE OF ITS CHILDREN.
+       *
+       * The second half is the part worth stating. An unstuffed sub-assembly is not a
+       * sub-assembly that is present but empty — it is absent, and so is everything inside
+       * it. Skipping the quantity while still walking into the subtree would roll every
+       * descendant of an unfitted module into the purchase, which is the more expensive
+       * direction of the two and the one nothing downstream would question.
+       *
+       * Recorded before the `continue` so the exclusion can be reported. What is NOT done
+       * here is any entry in `parts`, `occurrences`, `firstLevel` or `parents`: those answer
+       * "what does this product contain", and the honest answer for an empty position is
+       * nothing. The part is still on the BOM, which is where someone looks to see the
+       * position itself.
+       */
+      if (!line.fitted) {
+        const seen = notFittedSeen.get(child.id);
+        const designators = line.refDesignators?.trim();
+        notFittedSeen.set(child.id, {
+          partNumber: child.partNumber,
+          positions: (seen?.positions ?? 0) + 1,
+          refDesignators: designators
+            ? [...(seen?.refDesignators ?? []), designators]
+            : (seen?.refDesignators ?? []),
+        });
+        continue;
+      }
+
       const contribution = multiplier * line.quantity;
       quantities.set(child.id, round6((quantities.get(child.id) ?? 0) + contribution));
       if (!parts.has(child.id)) parts.set(child.id, toExplodedPart(child));
@@ -171,7 +237,43 @@ export async function explodeBom(revisionId: number): Promise<Explosion> {
 
   await walk(revisionId, 1, 1, new Set([revisionId]), topPartId);
 
-  return { quantities, parts, notes, occurrences, firstLevel, parents };
+  /*
+   * Narrowed to the parts NO fitted position reaches. A part is in `quantities` the moment one
+   * installed occurrence is found, so presence there is the test: it means the product really
+   * does contain the part and the skipped position was one variant of several.
+   *
+   * Computed before the note because the note is built from it.
+   */
+  const notFitted = new Map<number, NotFittedPosition>();
+  for (const [partId, entry] of notFittedSeen) {
+    if (quantities.has(partId)) continue;
+    notFitted.set(partId, entry);
+  }
+
+  /*
+   * ONE note for every not-fitted part, not one per part.
+   *
+   * These parts are absent from `quantities` and from `parts`, so without a word they simply
+   * vanish from a material sheet or a summarized BOM — and a sheet that silently omits a part
+   * reads as complete. A note is the honest middle: the totals stay correct, and the omission
+   * is stated.
+   *
+   * Collapsed into a single sentence because a populated board routinely has dozens of empty
+   * positions, and thirty notes would read as thirty problems. The count is of POSITIONS rather
+   * than parts, since that is what somebody checking a board against its BOM is counting.
+   */
+  if (notFitted.size > 0) {
+    const positions = [...notFitted.values()].reduce((sum, entry) => sum + entry.positions, 0);
+    const named = [...notFitted.values()].map((entry) => entry.partNumber).sort();
+    notes.push(
+      `${positions} ${positions === 1 ? 'position is' : 'positions are'} marked not fitted and ` +
+        `${positions === 1 ? 'is' : 'are'} excluded from the totals below: ${named.join(', ')}. ` +
+        `${named.length === 1 ? 'It appears' : 'They appear'} on the bill of materials, but ` +
+        `nothing is installed there.`
+    );
+  }
+
+  return { quantities, parts, notes, notFitted, occurrences, firstLevel, parents };
 }
 
 function toExplodedPart(part: {

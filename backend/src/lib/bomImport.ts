@@ -772,6 +772,15 @@ export interface BomImportEdge {
   quantity: number;
   uom: string | null;
   findNumber: number | null;
+  /**
+   * False when the file marked this position as not populated.
+   *
+   * These rows used to be dropped, because a BOM line could not say that its position was
+   * empty and importing one as ordinary asserted the assembly needed the part. Now that
+   * `BomLine.fitted` exists the row is kept, so the designators that say WHICH footprint is
+   * empty survive the import, and nothing is bought or costed against it.
+   */
+  fitted: boolean;
   refDesignators: string | null;
   notes: string | null;
 }
@@ -790,10 +799,26 @@ export interface BomImportNewPart {
 export interface BomImportPlan {
   shape: BomImportShape;
   /**
-   * How many rows the file marked as not populated, and this plan therefore leaves out. Zero
-   * for every shape but FLAT. Reported in the preview so the count is the user's to accept.
+   * How many not-populated POSITIONS this plan leaves out of the import entirely.
+   *
+   * Now only the ones with NO PART NUMBER to attach an empty position to — a DNP test point,
+   * fiducial or mounting hole. A not-fitted row that names a part is imported as a line with
+   * `fitted: false`; see `notFittedImported` below, and `BomLine.fitted` for why both cases
+   * used to be dropped together.
+   *
+   * Zero for every shape but FLAT. Reported in the preview so the count is the user's to accept.
    */
   notFittedSkipped: number;
+  /**
+   * How many positions this plan imports as deliberately empty.
+   *
+   * Separate from `notFittedSkipped` because the two ask the user for different things. A
+   * skipped position is data the import is throwing away, and the user is being asked to accept
+   * the loss. An imported one is a line that will appear on the BOM carrying its designators,
+   * excluded from cost and purchasing — nothing is lost, and the count is there so the number of
+   * lines written is not a surprise.
+   */
+  notFittedImported: number;
   /** How the level column was read. Surfaced so the preview can state the assumption. */
   levelConvention: LevelConvention;
   /** How the quantity column's decimal separator was read. */
@@ -1022,7 +1047,13 @@ export function planBomImport(
   let notFittedSkipped = 0;
   /** Dropped positions that NAME themselves, merged so an overlap counts once. */
   let notFittedDesignators: string | null = null;
-  const dataRows: { row: BomImportSourceRow; childPartNumber: string; depth: number | null }[] = [];
+  const dataRows: {
+    row: BomImportSourceRow;
+    childPartNumber: string;
+    depth: number | null;
+    /** What the file's fitment columns said about this row, read in the loop below. */
+    fitted: boolean;
+  }[] = [];
   for (const row of rows) {
     /*
      * Fitment is read BEFORE the part number, because a not-fitted row is left out whether or
@@ -1033,14 +1064,30 @@ export function planBomImport(
      * recourse was to hand-edit the export. Altium hides this by omitting not-fitted rows
      * altogether, so it showed up on KiCad alone.
      */
-    if (fitment.some((f) => isNotFittedCell(row.values[f.column] ?? '', f.skipWhenTruthy))) {
-      /*
-       * PLACEMENTS, not rows. The dialog renders this as a component count — "N not fitted,
-       * left out", its tooltip speaking of "these positions" — and the default KiCad export is
-       * grouped, so one row can be twenty of them. Counting rows understated what the user was
-       * asked to accept, and disagreed with how every other line in this shape reads the same
-       * designator cell. A row naming no designators is one position.
-       */
+    const rowNotFitted = fitment.some((f) =>
+      isNotFittedCell(row.values[f.column] ?? '', f.skipWhenTruthy)
+    );
+    const childPartNumber = trimmedOrNull(cell(row, map, 'childPartNumber'));
+
+    /*
+     * A not-fitted row IS IMPORTED now, as long as it names a part — see `BomLine.fitted`.
+     * Only the ones with no part number are still dropped, and this branch is what keeps the
+     * two apart.
+     *
+     * The order matters as much as it did when fitment was read first for every row. KiCad's
+     * CLI emits a row per DNP component, and a test point, fiducial or mounting hole marked
+     * DNP has no part number to give; reaching the ordinary refusal below would raise "No part
+     * number on this row." and one problem refuses the whole import (rule B2), so a stock KiCad
+     * export could not be imported without hand-editing it. That row is dropped in silence here
+     * for the same reason it always was: there is no part to attach the empty position to.
+     *
+     * PLACEMENTS, not rows. The dialog renders this as a component count — its tooltip speaks
+     * of "these positions" — and the default KiCad export is grouped, so one row can be twenty
+     * of them. Counting rows understated what the user was asked to accept, and disagreed with
+     * how every other line in this shape reads the same designator cell. A row naming no
+     * designators is one position.
+     */
+    if (rowNotFitted && childPartNumber === null) {
       const dropped = trimmedOrNull(cell(row, map, 'refDesignators'));
       if (dropped !== null) {
         // Merged, not added: two dropped rows sharing a designator are one position, the
@@ -1057,7 +1104,7 @@ export function planBomImport(
       }
       continue;
     }
-    const childPartNumber = trimmedOrNull(cell(row, map, 'childPartNumber'));
+
     if (childPartNumber === null) {
       // Entirely empty rows are skipped in silence; a row with data but no part number is a
       // row the user meant to be something.
@@ -1079,7 +1126,7 @@ export function planBomImport(
         continue;
       }
     }
-    dataRows.push({ row, childPartNumber, depth });
+    dataRows.push({ row, childPartNumber, depth, fitted: !rowNotFitted });
   }
 
   /*
@@ -1110,15 +1157,21 @@ export function planBomImport(
         notFittedTotal === 0
           ? 'The file has no rows with a part number on them.'
           : problems.length === 0
-            ? 'Every row in this file is marked as not fitted, so there is nothing to import.'
+            ? `Every row in this file is marked as not fitted and names no part, so there is ` +
+              `nothing to import. A not-fitted row that names a part is imported as an empty ` +
+              `position.`
             : `Nothing is left to import: ${notFittedTotal} ${
                 notFittedTotal === 1 ? 'position is' : 'positions are'
-              } marked as not fitted, and the rows above could not be read.`,
+              } marked as not fitted with no part number, and the rows above could not be read.`,
     });
     return { problems, notFittedSkipped: notFittedTotal };
   }
 
-  const readLine = (row: BomImportSourceRow, childPartNumber: string): BomImportEdge | null => {
+  const readLine = (
+    row: BomImportSourceRow,
+    childPartNumber: string,
+    fitted: boolean
+  ): BomImportEdge | null => {
     const refDesignators = trimmedOrNull(cell(row, map, 'refDesignators'));
     /*
      * A row that states no quantity, but names its placements.
@@ -1194,13 +1247,14 @@ export function planBomImport(
       quantity,
       uom,
       findNumber,
+      fitted,
       refDesignators,
       notes: trimmedOrNull(cell(row, map, 'notes')),
     };
   };
 
   if (shape === 'PARENT_CHILD') {
-    for (const { row, childPartNumber } of dataRows) {
+    for (const { row, childPartNumber, fitted } of dataRows) {
       const parentPartNumber = trimmedOrNull(cell(row, map, 'parentPartNumber'));
       if (parentPartNumber === null) {
         problems.push({ line: row.line, message: 'No parent part number on this row.' });
@@ -1220,7 +1274,7 @@ export function planBomImport(
         });
         continue;
       }
-      const edge = readLine(row, childPartNumber);
+      const edge = readLine(row, childPartNumber, fitted);
       if (edge === null) continue;
       // The target's own rows carry no parent in the plan, so the caller does not have to
       // know the target's number to recognise them.
@@ -1261,7 +1315,7 @@ export function planBomImport(
     /** The open path from the target down to the row before this one. */
     const stack: { depth: number; partNumber: string }[] = [];
     for (let i = startIndex; i < dataRows.length; i += 1) {
-      const { row, childPartNumber, depth } = dataRows[i];
+      const { row, childPartNumber, depth, fitted } = dataRows[i];
       const level = depth as number;
 
       if (partKey(childPartNumber) === targetKey) {
@@ -1316,7 +1370,7 @@ export function planBomImport(
         continue;
       }
 
-      const edge = readLine(row, childPartNumber);
+      const edge = readLine(row, childPartNumber, fitted);
       if (edge === null) {
         // The row is still a structural position even though its quantity is unusable;
         // pushing it keeps every row BELOW it attached to the right parent instead of
@@ -1441,6 +1495,9 @@ export function planBomImport(
   return {
     shape,
     notFittedSkipped: notFittedTotal,
+    // Counted off the edges rather than tallied in the loop, so it cannot drift from what is
+    // actually written: every edge here becomes a line.
+    notFittedImported: edges.filter((edge) => !edge.fitted).length,
     levelConvention,
     numberConvention,
     edges,

@@ -1087,7 +1087,21 @@ async function walkStructure(
     }
 
     const lines = await prisma.bomLine.findMany({
-      where: { parentRevisionId: { in: frontier.map((step) => step.revisionId) } },
+      /*
+       * `fitted: true` — a position with nothing in it declares nothing.
+       *
+       * This is the one place in this file where narrowing the walk is not the fail-open
+       * direction it looks like. A part that is not installed is not in the product, so its
+       * substances are not in the product either: excluding it is a statement about the
+       * assembly's physical contents, not an assumption about missing data. Leaving it in
+       * would report lead in a board from a footprint that is empty, and every exemption and
+       * waiver chased for it would be chased for nothing.
+       *
+       * Filtering in the QUERY also prunes the subtree, because the frontier for the next
+       * level is built from the lines this returns. Nothing inside an uninstalled module is
+       * installed, so nothing inside it declares anything either.
+       */
+      where: { parentRevisionId: { in: frontier.map((step) => step.revisionId) }, fitted: true },
       orderBy: [{ parentRevisionId: 'asc' }, { findNumber: 'asc' }],
       select: {
         parentRevisionId: true,

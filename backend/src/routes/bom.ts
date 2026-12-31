@@ -67,6 +67,15 @@ interface BomLineDetail {
   findNumber: number;
   quantity: number;
   uom: string;
+  /**
+   * False when the position exists and nothing is installed in it.
+   *
+   * Carried on the STRUCTURE views even though the roll-ups skip such lines, because a BOM is
+   * where someone looks to see that the position is there at all, and the designators beside
+   * it say which footprint is empty. Cost, material requirements, the substance roll-up and the
+   * STEP assembly all leave these positions out — see those files for why.
+   */
+  fitted: boolean;
   refDesignators: string | null;
   notes: string | null;
   effectiveFrom: string | null;
@@ -82,6 +91,8 @@ interface BomTreeNode {
     findNumber: number;
     quantity: number;
     uom: string;
+    /** False when the position exists and nothing is installed in it. */
+    fitted: boolean;
     refDesignators: string | null;
     notes: string | null;
     effectiveFrom: string | null;
@@ -115,7 +126,7 @@ interface BomTreeNode {
 }
 
 interface WhereUsedEntry {
-  line: { id: number; findNumber: number; quantity: number; uom: string };
+  line: { id: number; findNumber: number; quantity: number; uom: string; fitted: boolean };
   parentRevision: RevisionRef;
   parentPart: { id: number; partNumber: string; name: string };
 }
@@ -226,6 +237,7 @@ function toBomLineDetail(line: LineWithChild, visible: ReadonlySet<number>): Bom
     findNumber: line.findNumber,
     quantity: line.quantity,
     uom: line.uom,
+    fitted: line.fitted,
     refDesignators: line.refDesignators,
     notes: line.notes,
     effectiveFrom: line.effectiveFrom ? line.effectiveFrom.toISOString() : null,
@@ -484,6 +496,7 @@ async function buildTreeLevel(
         findNumber: line.findNumber,
         quantity: line.quantity,
         uom: line.uom,
+        fitted: line.fitted,
         refDesignators: line.refDesignators,
         notes: line.notes,
         effectiveFrom: line.effectiveFrom ? line.effectiveFrom.toISOString() : null,
@@ -951,6 +964,29 @@ async function expandStepLevel(
 
   for (const line of lines) {
     const child = line.childPart;
+
+    /*
+     * An empty position is not in the physical assembly, so it is not in the STEP file.
+     *
+     * A STEP assembly is geometry: every NEXT_ASSEMBLY_USAGE_OCCURRENCE in it says a part is
+     * physically there. Writing one for a footprint that is deliberately left unstuffed puts a
+     * component in the CAD model that is not on the board — and this file is handed to
+     * manufacturing and to customers, where nothing downstream would question it.
+     *
+     * Not recursed into either: nothing inside an uninstalled module is installed.
+     *
+     * Noted rather than dropped in silence, for the reason the no-revision case below gives.
+     * The omission is deliberate and the file must still say what it left out.
+     */
+    if (!line.fitted) {
+      walk.notes.push(
+        `Omitted find number ${line.findNumber} of ${parentPartNumber}: ` +
+          `${visible.has(child.id) ? child.partNumber : REDACTED.partNumber} is not fitted at ` +
+          `that position, so no geometry was written for it.`
+      );
+      continue;
+    }
+
     if (!visible.has(child.id)) {
       addRestrictedStepNode(walk, child.id);
       addStepUsage(walk, parentPartId, line);
@@ -1089,6 +1125,11 @@ router.post(
     const childPartId = requirePositiveInt(body.childPartId, 'childPartId');
     const quantity = requirePositiveNumber(body.quantity, 'quantity');
     const uom = optionalUom(body.uom);
+    let fitted: boolean | undefined;
+    if (body.fitted !== undefined) {
+      if (typeof body.fitted !== 'boolean') throw new HttpError(400, 'fitted must be true or false');
+      fitted = body.fitted;
+    }
     const refDesignators =
       body.refDesignators === undefined
         ? null
@@ -1144,6 +1185,9 @@ router.post(
           findNumber,
           quantity,
           ...(uom !== undefined ? { uom } : {}),
+          // Omitted rather than defaulted in code, so the column default is the single
+          // statement of "a line is installed unless it says otherwise".
+          ...(fitted !== undefined ? { fitted } : {}),
           refDesignators,
           notes,
           effectiveFrom,
@@ -1187,6 +1231,7 @@ router.patch(
       quantity?: number;
       uom?: string;
       findNumber?: number;
+      fitted?: boolean;
       refDesignators?: string | null;
       notes?: string | null;
       effectiveFrom?: Date | null;
@@ -1204,6 +1249,10 @@ router.patch(
       const findNumber = requirePositiveInt(body.findNumber, 'findNumber');
       await assertFindNumberFree(line.parentRevisionId, findNumber, line.id);
       data.findNumber = findNumber;
+    }
+    if (body.fitted !== undefined) {
+      if (typeof body.fitted !== 'boolean') throw new HttpError(400, 'fitted must be true or false');
+      data.fitted = body.fitted;
     }
     if (body.refDesignators !== undefined) {
       data.refDesignators = optionalNullableText(body.refDesignators, 'refDesignators');
@@ -1378,6 +1427,10 @@ router.get(
           findNumber: line.findNumber,
           quantity: line.quantity,
           uom: line.uom,
+          // Whether that position is actually stuffed. A part whose only appearance is an
+          // empty position is not really used there, and the row says so rather than
+          // implying a use the assembly does not make.
+          fitted: line.fitted,
         },
         parentRevision: parentVisible
           ? toRevisionRef(line.parentRevision)
