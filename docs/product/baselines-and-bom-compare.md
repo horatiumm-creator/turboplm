@@ -6,7 +6,7 @@ Two ways to answer "what changed": compare any two live revisions, or freeze a s
 
 ---
 
-Two tools answer &ldquo;what changed?&rdquo;, and which one you want depends on whether the thing you are comparing against still exists as a live revision.
+Two tools answer “what changed?”, and which one you want depends on whether the thing you are comparing against still exists as a live revision.
 
 - [BOM Compare](https://saas.turboplm.com/compare) — put any two revisions side by side, right now. Nothing is stored.
 - [Baselines](https://saas.turboplm.com/baselines) — freeze a structure today, exactly as it stands, and compare against that snapshot in six months when every part in it has moved on.
@@ -24,23 +24,23 @@ Two tools answer &ldquo;what changed?&rdquo;, and which one you want depends on 
 
 Four tiles across the top count `Added`, `Removed`, `Changed` and `Unchanged`. They count every level of the structure, not just the top — a quantity changed four levels down is in the `Changed` tile.
 
-Below them is the indented tree, expanded, with the left side&rsquo;s find number, quantity and revision beside the right side&rsquo;s, and each row tagged and tinted:
+Below them is the indented tree, expanded, with the left side’s find number, quantity and revision beside the right side’s, and each row tagged and tinted:
 
 - `Added` — on the right only. Its whole subtree comes with it.
 - `Removed` — on the left only, likewise.
 - `Changed` — on both sides but not identical. The `Changed` column at the far right names exactly which fields differ, out of quantity, uom, findNumber, refDesignators, notes and revision. The differing values themselves are shown in bold.
 - `Unchanged` — the same on both sides.
 
-Children are matched by part, not by find number or by position, so renumbering a line does not read as a removal and an addition. Each side expands through the child&rsquo;s resolved revision, so `revision` appearing in the Changed column means the two sides resolve that child to different revisions — which is often the change you were looking for and did not know about.
+Children are matched by part, not by find number or by position, so renumbering a line does not read as a removal and an addition. Each side expands through the child’s resolved revision, so `revision` appearing in the Changed column means the two sides resolve that child to different revisions — which is often the change you were looking for and did not know about.
 
 > [!NOTE]
 > The comparison goes fifteen levels deep, and a part that reappears on its own ancestor branch is tagged `cycle` and stops expanding, exactly as in the BOM tree.
 
-You do not have to arrive here through the pickers. A change order&rsquo;s affected-item rows carry a **Compare** action that opens this view with the from and to revisions already filled in, which is the fastest way to see what a change actually did.
+You do not have to arrive here through the pickers. A change order’s affected-item rows carry a **Compare** action that opens this view with the from and to revisions already filled in, which is the fastest way to see what a change actually did.
 
 ## Baselines
 
-**A baseline** — a stored snapshot of one revision&rsquo;s whole resolved structure, including the revision letter of every child as it stood at the moment it was taken. That last part is the point. A revision keeps changing what it resolves to as its children are revised and released; a baseline does not. It keeps saying what it said.
+**A baseline** — a stored snapshot of one revision’s whole resolved structure, including the revision letter of every child as it stood at the moment it was taken. That last part is the point. A revision keeps changing what it resolves to as its children are revised and released; a baseline does not. It keeps saying what it said.
 
 Take one at the moments you will later want to reason about: a pilot build, a customer shipment, a design freeze, a released configuration.
 

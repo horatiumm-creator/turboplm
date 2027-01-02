@@ -77,7 +77,7 @@ Feature routers (mounted at `/api` in `src/index.ts`):
 `src/routes/parts.ts`:
 | Method/Path | Body → Response |
 |---|---|
-| GET /parts?search&category&lifecycle&page&pageSize | → Paged<PartSummary> |
+| GET /parts?search&category&lifecycle&stageId&page&pageSize | → Paged<PartSummary> |
 | POST /parts | {partNumber?,name,description?,category,uom?} → 201 PartDetail |
 | GET /parts/:id | → PartDetail |
 | PATCH /parts/:id | {name?,description?,category?,uom?} → PartDetail |
@@ -427,6 +427,7 @@ manufacturers: name → sublabel `<n> linked parts`, route /parts (no detail pag
 
 GET /my-work → MyWork (types.ts), all scoped to req.user:
 pendingReviews (my EcnReviews with decision PENDING on IN_REVIEW ECNs, newest first);
+pendingStageApprovals (my undecided stage approvals on the current step, newest first);
 inWorkRevisions (my created IN_WORK revisions + the managing active ECN ref via ecnItemsTo, newest first, max 20);
 openEcrs (my created OPEN ECRs as EcrSummary, newest first, max 20);
 activeEcns (ECNs I created with active status, as EcnSummary, newest first, max 20).
@@ -702,6 +703,7 @@ emitEvent, signPayload, dispatchPendingWebhooks). Routers `integration.ts`, `erp
   live in a system this one cannot reach; **no** `part.recalled` counterpart, because an
   earlier revision of the part may still be released and in force, so claiming the part
   was recalled would outrun the data;
+  `part.stage_changed` when a part moves (PS9 says when it is withheld);
   `ecn.submitted` / `ecn.approved` / `ecn.released` in the ECN transition;
   `ecr.raised` on ECR create; `document.created` on document create.
   Payload data: compact, ids + numbers + names (e.g. {partId, partNumber, revisionId,
@@ -3877,8 +3879,8 @@ Two consequences that are easy to get wrong, and were:
   is about to void and refuse. `GET /:entityType/:id/signatures` already accepts the same trade
   for the same reason.
 
-The five blocker kinds are `NO_WRITE_ACCESS`, `WRONG_LIFECYCLE`, `MANAGED_BY_ECN`,
-`SIGNATURES_OUTSTANDING` and `UNRELEASED_CHILDREN`. Each carries the gate's own sentence in
+The six blocker kinds are `NO_WRITE_ACCESS`, `WRONG_LIFECYCLE`, `STAGE_FORBIDS_RELEASE` (PS6),
+`MANAGED_BY_ECN`, `SIGNATURES_OUTSTANDING` and `UNRELEASED_CHILDREN`. Each carries the gate's own sentence in
 `summary` plus a `remedy`, so the screen and the 409 cannot describe one condition two ways.
 
 ### RR2 — Blockers and advisories are different fields, and advisories never block
@@ -4097,7 +4099,7 @@ not be forgeable (the reasoning rule S2 gives for mandatory re-authentication).
 So a step whose revision is `IN_WORK` is reported `NOT_IN_REVIEW` and left alone, and one with an
 incomplete manifest is reported `SIGNATURES_OUTSTANDING` — read through the same voiding
 manifest build the real gate uses, for the reason RR1 gives. The other block reasons are
-`NO_WRITE_ACCESS`, `MANAGED_BY_ECN` and `RESTRICTED`. `notes` states the refusal in words.
+`STAGE_FORBIDS_RELEASE` (PS6), `NO_WRITE_ACCESS`, `MANAGED_BY_ECN` and `RESTRICTED`. `notes` states the refusal in words.
 
 A restricted part is a step with its identity stripped and `blockedBy: 'RESTRICTED'`, and it
 makes the plan un-runnable: assuming a part nobody here can read needs nothing would produce a
@@ -4480,3 +4482,100 @@ they do not change what was decided. The row therefore always names the person b
 is now in. A lapsed qualification is still patchable, deliberately: re-dating it is the one repair
 it needs, so a state check that refused an expired row would make the repair the single thing
 nobody could do. A body naming no editable field is a 400 rather than a 200 on the unchanged row.
+
+## Part stages
+
+A revision's lifecycle says what state one version of a design is in. A part's STAGE says where
+the part itself is in its life, and spans revisions. An administrator defines **tracks**, each an
+ordered list of stages; every rule lives in `lib/partStages.ts`, and `routes/partStages.ts` is the
+surface. Vocabulary: a *track* is the configuration, a *stage* is where a part is. The words
+lifecycle, process, gate and publish already mean other things here and are not used for this.
+
+Models: PartTrack, PartTrackCategory, PartStage, PartStageCheck, PartStageApproval,
+PartStageApprover, PartStageMove (history and the waiting request in one table), PartStageTask;
+`Part.stageId` and `Part.stageEnteredAt`, null together. This edition has no migrations, so neither
+that pairing nor "one PENDING move per part" is a database constraint: both hold because every write
+goes through `lib/partStages.ts`, under the lock on the Part row (PS7).
+
+Endpoints:
+- GET /part-tracks → PartTrack[] (any user). POST, PUT /part-tracks/:id, DELETE: ADMIN. PUT takes
+  the whole definition; stages carrying an `id` are kept, the others are new, missing ones go.
+- POST /part-tracks/:id/parts {stageId, partIds?, reason?} → {added, skipped} (ADMIN). Without
+  `partIds`: every part in the track's categories that is on no track.
+- GET /parts/:id/stage → PartStageView. POST …/start {trackId?}, …/advance {toStageId?, reason?},
+  …/return {toStageId, reason}, …/withdraw (WRITE on the part). PUT /parts/:id/stage
+  {stageId|null, reason} (ADMIN). All answer with the new PartStageView.
+- POST /part-stage-tasks/:id/decision {decision, comment?} (the assigned person).
+- GET /parts takes `stageId=<id>|none`; PartSummary carries `stage`.
+
+### PS1 — Opt-in
+With no track, or a part on none, every endpoint behaves as it did before. `stageId: null` never
+blocks anything.
+
+### PS2 — One stage at a time
+Advance goes to the next stage, or to any later one marked `fromAnyStage`. Return goes to an
+earlier stage, needs a reason and runs no checks. Returning from a stage that forbids releases to
+one that allows them is ADMIN only: otherwise going back is a two-click way round PS6.
+
+### PS3 — Checks run when asked AND when completed
+A blocking check must pass at both moments; a non-blocking one is only reported. All checks that
+read revision data read ONE revision, the newest that is not OBSOLETE, so a part cannot pass on
+rev A's drawing and rev B's BOM. HAS_RELEASED_REVISION alone asks about any revision.
+COMPLIANCE_DECLARED needs COMPLIANT, or EXEMPT with an unexpired exemption: a row is not a
+declaration.
+
+### PS4 — An approval that has been given stays given
+If the last approval lands and a check has since failed, the move stays PENDING with `approvedAt`
+set, the requester is told, and advancing again completes it. Refusing the decision would hand the
+approver an error that is not theirs to fix.
+
+### PS5 — Approvers are resolved when the move is requested
+Named people plus holders of the role, never a VIEWER, and only people who can READ the part: an
+ALL step waits for each of them, so each must be able to decide. The requester is left out while
+anybody else remains. A step that resolves to nobody, or names somebody who cannot approve, is a
+409. Editing the track does not change who a waiting request is waiting for; its checks are always
+the stage's current ones (PS3). Only the requester or an ADMIN may withdraw, and so only they may
+move the part back while it waits, which withdraws it. **An API key may not decide**, whatever its scope.
+
+### PS6 — `releasesAllowed: false` refuses a release on every path
+`assertStagesAllowRelease`, one function, called inside the transaction by all three: the
+transition, the cascade and the ECN release. It is also asked when an ECN is approved, flat or by
+workflow, because an APPROVED order can neither drop a part nor be rejected. Readiness (RR1) and
+the cascade plan report it as STAGE_FORBIDS_RELEASE. A fourth release path must call it too.
+
+### PS7 — Locks
+A move locks the Part row (`FOR NO KEY UPDATE`), then its track (`FOR SHARE`); saving a track takes
+`FOR UPDATE`. Releases lock every part they touch `FOR SHARE`, on a track or not, in one statement, in
+id order. **Anything that updates several parts in one transaction calls `lockPartsInOrder` first**
+(the item and catalog imports, bulk adds), or it can deadlock with a release. With no stage that
+forbids releases a release locks nothing (PS1). A move or a release that cannot have its lock within
+a few seconds answers 409: an import can hold parts for longer than a transaction may wait. A move
+never takes the BOM-structure lock, so neither can wait for the other in a cycle. The track lock
+matters because `Part.stageId` is ON DELETE SET NULL: without it a part could enter a stage as it
+is deleted and silently leave its track.
+
+### PS8 — New parts start by themselves
+On the active track claiming their category, on every path that creates a part (form, CAD,
+BOM import, catalog, ERP items), and when a category CHANGES: a form or file that repeats the
+category a part has must not start it, or undo an administrator taking it off. Parts with a RELEASED or OBSOLETE
+revision are left alone: they have a history the first stage would contradict. Sample data is not
+started. **A new path that creates parts must call `startOnDefaultTrack`.**
+
+### PS9 — The administrator's way out
+ADMIN may set any stage, take a part off, or add parts in bulk. No checks; a reason is required
+except in bulk; a waiting move is withdrawn. Bulk adds and automatic starts emit no webhook: a few
+thousand deliveries would hold up every later event in the queue, recalls included.
+
+### PS10 — Nothing but a move changes a stage
+Recalling or obsoleting a revision does not. The view reports `unmet`, the current stage's own
+entry checks that are not met now, whether or not they ever were.
+
+### PS11 — A stage in use cannot be removed
+409 for a stage holding parts or awaited by a PENDING move, and for a track holding parts. History
+keeps names beside ids, so it outlives both.
+
+### PS12 — Restricted parts
+A part the caller cannot read is 404 on every route here, a waiting approval on it included. A
+hidden child failing a check is counted and called Restricted, never named. The totals on GET
+/part-tracks count only parts the caller can read. Notifications ask who can read the part when they
+are sent, not when the move was requested.

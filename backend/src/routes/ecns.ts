@@ -23,6 +23,7 @@ import {
   REDACTED,
   visibleIds,
 } from '../lib/acl';
+import { assertStagesAllowRelease } from '../lib/partStages';
 import { assertSignaturesComplete } from './signatures';
 import { pinChildRevisions, nextRevisionLabel, withNumberLock } from '../lib/plm';
 import { notifyUsers } from '../lib/notify';
@@ -1306,6 +1307,11 @@ router.post(
           .sort();
         throw new HttpError(409, `Cannot approve: no working revision for: ${names.join(', ')}`);
       }
+      // Rule PS6 — asked again at release, which is the gate that counts. Here so that APPROVED
+      // keeps meaning releasable: an approved order cannot drop a part or be rejected.
+      await prisma.$transaction((tx) =>
+        assertStagesAllowRelease(tx, ecn.items.map((item) => item.part.id), user, 'approve')
+      );
       // Rule S4 — every active ECN signature requirement must hold a valid signature.
       // No requirements configured means nothing is gated, so an unregulated shop is
       // unaffected by the feature existing.
@@ -1392,6 +1398,9 @@ router.post(
         );
         const partName = (partId: number, partNumber: string) =>
           visibleParts.has(partId) ? partNumber : REDACTED.partNumber;
+        // Rule PS6.
+        await assertStagesAllowRelease(tx, [...affectedPartIds], user);
+
         // Keyed by part id, so several hidden offenders stay several — collapsing them into
         // one "Restricted" would understate what blocks the release.
         const offenders = new Map<number, string>();

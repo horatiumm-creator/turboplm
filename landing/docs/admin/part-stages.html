@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Part stages: the steps a part goes through · TurboPLM documentation</title>
+<meta name="description" content="How to define the stages a part or product goes through over its life, and what it must pass before each one." />
+<link rel="canonical" href="https://turboplm.com/docs/admin/part-stages" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Part stages: the steps a part goes through · TurboPLM documentation" />
+<meta property="og:description" content="How to define the stages a part or product goes through over its life, and what it must pass before each one." />
+<meta property="og:url" content="https://turboplm.com/docs/admin/part-stages" />
+<meta property="og:image" content="https://turboplm.com/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220" />
+<style>
+:root{
+  --bg:#ffffff; --bg-alt:#f6f8fb; --text:#111a28; --muted:#5b6a80; --line:#e3e8ef;
+  --accent:#1e6fd9; --accent-soft:#e8f1fd; --ok:#1f9d55; --warn:#c47f0a;
+  --radius:12px; --max:1180px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --bg-alt:#111a2b; --text:#e8edf5; --muted:#93a2b8; --line:#1e2a3d;
+         --accent:#4d94f0; --accent-soft:#12233c; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:var(--max);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.12rem;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.nav-links{display:flex;gap:22px;align-items:center;font-size:.94rem}
+.nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text);text-decoration:none}
+.layout{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:260px 1fr;gap:48px;align-items:start}
+.side{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;padding:28px 0;font-size:.9rem}
+.side h4{margin:18px 0 6px;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.side a{display:block;padding:3px 0;color:var(--muted);line-height:1.45}
+.side a:hover{color:var(--text);text-decoration:none}
+.side a.on{color:var(--accent);font-weight:600}
+main{padding:34px 0 80px;min-width:0;max-width:760px}
+h1{font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.2;letter-spacing:-0.02em;margin:0 0 .4em}
+h2{font-size:1.38rem;line-height:1.25;letter-spacing:-0.01em;margin:2.1em 0 .5em}
+h3{font-size:1.06rem;margin:1.7em 0 .4em}
+.lede{font-size:1.1rem;color:var(--muted);margin:0 0 1.4em}
+code{background:var(--bg-alt);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:1.2em 0}
+.callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+ul,ol{padding-left:22px} li{margin:.3em 0}
+.crumb{font-size:.86rem;color:var(--muted);margin-bottom:.9em}
+.approutes{font-size:.86rem;color:var(--muted);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;margin:0 0 1.6em;background:var(--bg-alt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:1em 0 2.4em}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--bg-alt)}
+.card a{font-weight:600} .card p{margin:.35em 0 0;font-size:.9rem;color:var(--muted);line-height:1.5}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;color:var(--muted);font-size:.88rem}
+@media (max-width:900px){ .layout{grid-template-columns:1fr;gap:0} .side{position:static;max-height:none;border-bottom:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://turboplm.com/"><span class="mark">T</span> TurboPLM</a>
+  <nav class="nav-links">
+    <a href="https://turboplm.com/docs/">Docs</a>
+    <a href="https://turboplm.com/#pricing">Pricing</a>
+    <a href="https://turboplm.com/#selfhosted">Self-hosted</a>
+    <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">GitHub</a>
+    <a href="https://saas.turboplm.com/register" rel="noopener">Start free</a>
+  </nav>
+</div></header>
+<div class="layout">
+  <aside class="side"><a href="../">Documentation home</a><h4>Getting started</h4><a href="../getting-started/comments-mentions-and-follows">Comments, mentions and follows</a><a href="../getting-started/finding-your-way-around">Finding your way around</a><a href="../getting-started/signing-in-and-your-account">Signing in and your account</a><a href="../getting-started/using-help">Using this help</a><h4>Concepts</h4><a href="../concepts/ebom-mbom-and-cbom">eBOM, mBOM and cBOM: three structures, one product</a><a href="../concepts/electronic-signatures">Electronic signatures and controlled release</a><a href="../concepts/effectivity-alternates-and-find-numbers">Find numbers, effectivity and alternates</a><a href="../concepts/lifecycle-and-the-edit-gate">Lifecycle, and why a revision stops being editable</a><a href="../concepts/parts-and-revisions">Parts and revisions</a><h4>Product</h4><a href="../product/building-the-ebom">Building the eBOM</a><a href="../product/baselines-and-bom-compare">Comparing structures: BOM Compare and Baselines</a><a href="../product/documents-and-the-vault">Documents, versions and the vault</a><a href="../product/kicad-and-altium-boms">Electronics: importing a KiCad or Altium BOM</a><a href="../product/finding-duplicate-parts">Finding duplicate parts</a><a href="../product/freecad">FreeCAD: from model to BOM</a><a href="../product/managing-a-release">Managing a release: effective dates, recalls and records</a><a href="../product/materials-and-what-to-buy">Materials and what a build needs</a><a href="../product/options-and-the-configurator">Product options and the configurator</a><a href="../product/projects-and-phase-gates">Projects and phase gates</a><a href="../product/releasing-an-assembly">Releasing an assembly</a><a href="../product/requirements-and-traceability">Requirements and the traceability matrix</a><a href="../product/reworking-a-bom">Reworking a BOM</a><a href="../product/substance-compliance">Substance compliance and the assembly roll-up</a><a href="../product/risk-register-and-fmea">The risk register and FMEA</a><a href="../product/working-with-parts">Working with parts</a><h4>Changes</h4><a href="../changes/change-orders">Change orders: affected items, effectivity and release</a><a href="../changes/change-requests">Change requests</a><a href="../changes/reviews-and-approval-workflows">Reviews and approval workflows</a><h4>Manufacturing</h4><a href="../manufacturing/build-units-genealogy-and-recall">Build units, as-built records and recall</a><a href="../manufacturing/quality-ncrs-and-capas">Nonconformances and corrective actions</a><a href="../manufacturing/process-plans-and-the-mbom">Process plans and the mBOM</a><a href="../manufacturing/service-and-as-maintained">Service records and the as-maintained configuration</a><a href="../manufacturing/waivers">Waivers</a><h4>Sourcing</h4><a href="../sourcing/component-obsolescence">Component obsolescence</a><a href="../sourcing/rfqs-and-quotes">Requests for quote, quotes and awards</a><a href="../sourcing/supplier-qualification">Supplier qualification</a><a href="../sourcing/suppliers-and-manufacturers">Suppliers and manufacturers: two different lists</a><h4>Insights</h4><a href="../insights/analytics-and-activity">Analytics and the activity log</a><h4>Administration</h4><a href="../admin/access-groups-and-item-access">Access groups and restricting individual items</a><a href="../admin/api-keys-webhooks-and-email">API keys, webhooks and email delivery</a><a href="../admin/custom-attributes">Custom attributes per part category</a><a href="../admin/part-stages" class="on">Part stages: the steps a part goes through</a></aside>
+  <main><div class="crumb"><a href="../">Documentation</a> › Administration</div><h1>Part stages: the steps a part goes through</h1><p class="lede">How to define the stages a part or product goes through over its life, and what it must pass before each one.</p><p class="approutes">In the app: <code>/admin/workflows</code>, <code>/parts</code>, <code>/parts/:id</code></p><p>A revision is In Work, In Review, Released or Obsolete. That describes one version of the design. It does not say whether the product itself is a prototype or has been in production for ten years. Stages say that: they belong to the part, and carry on across all its revisions.</p>
+<p>Nothing changes until an administrator creates a track. A part that is not on a track has no stage, and everything about it works as it always did.</p>
+<h2 id="setting-up-a-track">Setting up a track</h2>
+<p>A <strong>track</strong> — an ordered list of stages. You can have several, for example one for products and a shorter one for purchased parts. Go to <a href="https://saas.turboplm.com/admin/workflows" rel="noopener">Admin → Workflows</a>, tab <code>Part stages</code>. This needs <strong>ADMIN</strong>.</p>
+<ol><li><strong>Choose Use the standard track or New track</strong> The standard track is a starting point; change anything in it before saving.</li><li><strong>Choose categories under <code>Parts that start on it</code></strong> New parts in them begin at the first stage, however they are created: by hand, from a CAD assembly or by an import. So does an existing part when its category is changed to one of them, unless it is already on a track or has a released or obsolete revision. Each category belongs to one track.</li><li><strong>Name the stages and put them in order</strong></li><li>**For each stage after the first, add what a part needs <em>before it may enter</em>**</li></ol>
+<h3>Checks</h3>
+<p>Checks are answered by TurboPLM from what is already recorded. Each is either <strong>Must pass</strong> or <strong>Warn only</strong>.</p>
+<ul><li>A revision is released.</li><li>Every BOM child is released.</li><li>Required attributes are filled in.</li><li>A document of a given kind is attached to the part or its latest revision.</li><li>Compliance is declared for a regulation: compliant, or exempt with an exemption that has not expired.</li><li>No open NCRs on the part, its revisions or units built from it.</li></ul>
+<h3>Approvals</h3>
+<p>An approval names a role, particular people, or both, and needs any one of them or all of them. Several approvals run in order. Viewers cannot approve.</p>
+<h3>Two settings on each stage</h3>
+<ul><li><code>Revisions can be released</code>. Clear it for a stage such as Retired. No revision of the part can then be released, whether on its own, with its assembly, or through a change order.</li><li><code>Reachable from any earlier stage</code>. Parts normally go one stage at a time. Set this for a stage a part may jump to, again such as Retired.</li></ul>
+<h2 id="adding-the-parts-you-already-have">Adding the parts you already have</h2>
+<p>Creating a track does not touch existing parts. The list shows <strong>Add existing parts</strong> with how many there are; choose the stage to put them at. Checks are not run. Parts already on a track are left alone. To place parts at different stages, use <strong>Set stage</strong> on each part.</p>
+<h2 id="moving-a-part">Moving a part</h2>
+<p>The stage is at the top of the part page. Anyone who can edit the part can move it. If something is missing, the row says how many things, and <strong>Details</strong> lists them.</p>
+<ul><li>With no approvals, the part moves straight away.</li><li>With approvals, the request goes to the approvers. They are notified, it appears in their My Work, and they decide on the part page.</li><li>You are not asked to approve your own request, unless nobody else can.</li><li><strong>Withdraw</strong> takes a request back. The person who asked can do it, or an administrator.</li><li><strong>Move back</strong> returns to an earlier stage and needs a reason. Nothing is checked. Only an administrator can move a part back from a stage where releases are not allowed to one where they are. Going back also withdraws a waiting request, so it needs the person who asked, or an administrator.</li></ul>
+<aside class="callout note">Checks run when the move is requested and again when the last approval is given. If one has failed in between, the approval is kept. Put the problem right and press the move button again; nobody has to approve twice.</aside>
+<p>Recalling or obsoleting a revision does not move the part. Its stage stays, and <strong>Details</strong> lists what is not met.</p>
+<h2 id="when-a-part-is-stuck">When a part is stuck</h2>
+<p>An administrator can use <strong>Set stage</strong> to put a part at any stage of any track, or take it off. No checks are run, a reason is required, and the move is recorded in the part’s history with their name.</p>
+<h2 id="changing-a-track-later">Changing a track later</h2>
+<p>Rename, reorder and add stages freely; parts stay where they are. A request already waiting keeps the approvers it was sent to. Checks are always the ones on the stage now, so a check you add also applies to a request that is waiting.</p>
+<aside class="callout warn">A stage that holds parts, or that a part is waiting to enter, cannot be removed. Nor can a track that holds parts. Switch a track off instead: new parts stop starting on it, and the parts already on it carry on.</aside>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="../concepts/lifecycle-and-the-edit-gate">Lifecycle, and why a revision stops being editable</a></li><li><a href="../product/managing-a-release">Managing a release: effective dates, recalls and records</a></li><li><a href="../changes/reviews-and-approval-workflows">Reviews and approval workflows</a></li><li><a href="../admin/custom-attributes">Custom attributes per part category</a></li></ul></main>
+</div>
+<footer><div class="nav" style="height:auto;display:block">
+  These pages are generated from TurboPLM's in-app help, so they are the same text the
+  application shows. Source: <a href="https://github.com/horatiumm-creator/turboplm" rel="noopener">github.com/horatiumm-creator/turboplm</a>.
+</div></footer>
+</body>
+</html>

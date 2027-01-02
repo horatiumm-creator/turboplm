@@ -36,6 +36,7 @@ const { Text, Paragraph } = Typography;
 
 const REASON_LABEL: Record<StepBlockReason, string> = {
   NOT_IN_REVIEW: 'Not in review',
+  STAGE_FORBIDS_RELEASE: 'Stage does not allow releases',
   NO_WRITE_ACCESS: 'No write access',
   MANAGED_BY_ECN: 'Managed by a change order',
   SIGNATURES_OUTSTANDING: 'Signatures outstanding',

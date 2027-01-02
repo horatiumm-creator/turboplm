@@ -13,6 +13,7 @@ import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { AclUser, assertCanWrite } from '../lib/acl';
+import { lockPartsInOrder, startOnDefaultTrack } from '../lib/partStages';
 import { absoluteStoragePath, removeStoredFile, uploadSingle } from '../middleware/upload';
 import { generatePartNumber, withNumberLock } from '../lib/plm';
 import {
@@ -925,6 +926,45 @@ async function assertRowCanAmend(partId: number, user: AclUser): Promise<void> {
   }
 }
 
+async function amendPart(
+  tx: Prisma.TransactionClient,
+  partId: number,
+  data: Prisma.PartUpdateInput & { category?: PartCategory },
+  userId: number,
+  user: AclUser
+): Promise<void> {
+  await assertRowCanAmend(partId, user);
+  const was = await tx.part.findUnique({ where: { id: partId }, select: { category: true } });
+  await tx.part.update({ where: { id: partId }, data });
+  // Rule PS8 — a category that changed, not one the file merely repeats.
+  if (data.category !== undefined && data.category !== was?.category) {
+    await startOnDefaultTrack(tx, [partId], userId);
+  }
+}
+
+/**
+ * Lock the parts a chunk will amend, in id order, before amending them in file order (rule PS7).
+ * They are resolved as `commitRow` resolves them. A part that appears in between is merely not
+ * locked early, and a row that still deadlocks is replayed on its own.
+ */
+async function lockAmendedParts(
+  tx: Prisma.TransactionClient,
+  chunk: readonly CommitTask[]
+): Promise<void> {
+  const numbers = chunk.flatMap(({ mapped }) => (mapped.partNumber ?? '').trim() || []);
+  const pairs = chunk.flatMap(({ manufacturerId, mapped }) =>
+    manufacturerId === null ? [] : [{ manufacturerId, mpn: (mapped.mpn ?? '').trim() }]
+  );
+  const found = await tx.$queryRaw<{ id: number }[]>`
+    SELECT id FROM "Part" WHERE "partNumber" = ANY(${numbers}::text[])
+    UNION
+    SELECT aml."partId" FROM "ManufacturerPart" aml
+    JOIN unnest(${pairs.map((p) => p.manufacturerId)}::int[], ${pairs.map((p) => p.mpn)}::text[])
+      AS wanted(maker, mpn)
+      ON aml."manufacturerId" = wanted.maker AND lower(aml."mpn") = lower(wanted.mpn)`;
+  await lockPartsInOrder(tx, found.map((row) => row.id));
+}
+
 async function commitRow(
   tx: Prisma.TransactionClient,
   task: CommitTask,
@@ -973,8 +1013,7 @@ async function commitRow(
   let partId: number;
   if (existingAml) {
     partId = existingAml.partId;
-    await assertRowCanAmend(partId, user);
-    await tx.part.update({ where: { id: partId }, data: partData });
+    await amendPart(tx, partId, partData, userId, user);
   } else {
     const wanted = (mapped.partNumber ?? '').trim();
     const existingPart =
@@ -983,8 +1022,7 @@ async function commitRow(
         : await tx.part.findUnique({ where: { partNumber: wanted }, select: { id: true } });
     if (existingPart) {
       partId = existingPart.id;
-      await assertRowCanAmend(partId, user);
-      await tx.part.update({ where: { id: partId }, data: partData });
+      await amendPart(tx, partId, partData, userId, user);
     } else {
       // Generated numbers are allocated under the numbering lock the caller holds, which
       // is what keeps a 5,000-row burst from colliding on scan-max.
@@ -999,6 +1037,7 @@ async function commitRow(
         select: { id: true },
       });
       partId = created.id;
+      await startOnDefaultTrack(tx, [partId], userId);
     }
   }
 
@@ -1174,6 +1213,7 @@ router.post(
       const chunk = tasks.slice(start, start + COMMIT_CHUNK);
       try {
         await withNumberLock(async (tx) => {
+          await lockAmendedParts(tx, chunk);
           for (const task of chunk) await commitRow(tx, task, userId, aclUser(req));
         });
         committed += chunk.length;

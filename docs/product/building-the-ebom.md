@@ -39,7 +39,7 @@ A **VIEWER** never sees the editing controls at all, on any revision.
 If the component does not exist yet, **New part** at the bottom of the `Component part` list creates it without losing the line you were writing. It asks for a name and a category; the part number can be left blank for the next one TurboPLM allocates, and the stock unit defaults to `ea`. The new part is selected into the line and its unit is copied onto it.
 
 > [!NOTE]
-> The part is created the moment you press **Create and use**, separately from the line — that is why it is announced with its own message. If the line then fails to save, the part still exists and is yours to use or delete. It is created at revision A, In Work, so the line shows the amber &ldquo;no released revision&rdquo; flag and this assembly cannot be released until the new part has one. That is the honest state of a part invented thirty seconds ago, not a problem to hide.
+> The part is created the moment you press **Create and use**, separately from the line — that is why it is announced with its own message. If the line then fails to save, the part still exists and is yours to use or delete. It is created at revision A, In Work, so the line shows the amber “no released revision” flag and this assembly cannot be released until the new part has one. That is the honest state of a part invented thirty seconds ago, not a problem to hide.
 
 ## Editing without opening the form
 
@@ -58,7 +58,7 @@ If a save is refused — most often `Find number already used` — the cell stay
 A line three levels down belongs to the sub-assembly above it, not to the product you are looking at. When that sub-assembly is itself In Work and you have write access to it, you can fix the line here: the cells are editable and the row carries the same pencil and bin icons as the top level. A **+** icon appears on any assembly whose own BOM you may change, and adds a component underneath it.
 
 > [!WARNING]
-> An edit to a sub-assembly&rsquo;s line changes that sub-assembly everywhere it is used, not only under the product on screen. The form says whose BOM you are in before you save, and the remove confirmation names it too. If a sub-assembly is shared across several products, check **Where Used** on it before changing a quantity.
+> An edit to a sub-assembly’s line changes that sub-assembly everywhere it is used, not only under the product on screen. The form says whose BOM you are in before you save, and the remove confirmation names it too. If a sub-assembly is shared across several products, check **Where Used** on it before changing a quantity.
 
 Where the sub-assembly is Released, its lines stay read-only — the dash in the Actions column tells you which part to revise. That is the same edit gate as everywhere else, applied to the assembly that actually owns the line.
 
@@ -72,9 +72,9 @@ The same child part cannot appear twice on the same parent revision — the seco
 
 ### Alternates
 
-Open an existing line with the pencil icon and an `Alternates` section appears below the form: parts that may be fitted instead of the one on the line. Search for a part, add an optional note (&ldquo;second source, longer lead time&rdquo;), and press **Add**. The BOM row then carries a small `+1 alt` tag listing them.
+Open an existing line with the pencil icon and an `Alternates` section appears below the form: parts that may be fitted instead of the one on the line. Search for a part, add an optional note (“second source, longer lead time”), and press **Add**. The BOM row then carries a small `+1 alt` tag listing them.
 
-An alternate cannot be the line&rsquo;s own child part, and the same part cannot be listed twice on one line. Both are refused. Alternates follow the same edit gate as everything else on the line.
+An alternate cannot be the line’s own child part, and the same part cannot be listed twice on one line. Both are refused. Alternates follow the same edit gate as everything else on the line.
 
 ## Positions that are deliberately empty
 
@@ -100,8 +100,8 @@ The check is deliberately conservative: it looks at BOM lines across *every*  re
 
 The table is the whole multi-level structure, not just the first level. Rows are indented by level and expanded by default.
 
-- A row is editable when the assembly it belongs to is In Work — which is the revision on this page for the first level, and the sub-assembly above it for a deeper row. A row that is not editable shows a dash in the Actions column, and hovering it gives the reason: either the assembly holding the line is Released (&ldquo;revise SUB-204 to change its BOM&rdquo;) or you have no write access to that assembly.
-- Each child is shown at its *resolved revision* — its latest Released revision; or, if it has never been released, its latest revision, flagged with an amber warning icon reading &ldquo;This part has no released revision; showing its latest revision.&rdquo; That flag is the one worth acting on before you try to release the parent.
+- A row is editable when the assembly it belongs to is In Work — which is the revision on this page for the first level, and the sub-assembly above it for a deeper row. A row that is not editable shows a dash in the Actions column, and hovering it gives the reason: either the assembly holding the line is Released (“revise SUB-204 to change its BOM”) or you have no write access to that assembly.
+- Each child is shown at its *resolved revision* — its latest Released revision; or, if it has never been released, its latest revision, flagged with an amber warning icon reading “This part has no released revision; showing its latest revision.” That flag is the one worth acting on before you try to release the parent.
 - The tree stops at fifteen levels. Deeper structure exists but is not expanded here.
 - A repeated part on its own branch is marked with a red `cycle` tag and stops expanding, so a loop that predates the cycle check cannot hang the page.
 
@@ -127,7 +127,7 @@ Products are matched to parts by part number first, then by name, both ignoring 
 
 ### The three checkboxes
 
-- **Import every level** — by default only the CAD assembly&rsquo;s top level is imported, because the contents of a subassembly belong to that part&rsquo;s own eBOM. Ticking this walks the whole tree, writing each subassembly&rsquo;s children into that part&rsquo;s own In Work revision. A matched part with no In Work revision is skipped and listed with the reason rather than failing the import.
+- **Import every level** — by default only the CAD assembly’s top level is imported, because the contents of a subassembly belong to that part’s own eBOM. Ticking this walks the whole tree, writing each subassembly’s children into that part’s own In Work revision. A matched part with no In Work revision is skipped and listed with the reason rather than failing the import.
 - **Create parts for the unmatched products** — makes one part per CAD product with no match, with a generated part number, the CAD name, category Mechanical and revision A, then puts them on the BOM. The box is disabled when nothing is unmatched.
 - **Remove the eBOM lines absent from the CAD assembly** — off by default, and it stays off unless you tick it. A partial CAD export must not be able to strip a BOM that took a week to build.
 
@@ -153,7 +153,7 @@ Parts you have no access to keep their quantities and lose their names — they 
 
 ### Export CSV
 
-**Export CSV** downloads the multi-level BOM as `&lt;part number&gt;_rev&lt;letter&gt;_bom.csv`, one row per line at every level. The columns are, in order:
+**Export CSV** downloads the multi-level BOM as `<part number>_rev<letter>_bom.csv`, one row per line at every level. The columns are, in order:
 
 1. Level — 1 for a direct child, 2 for its children, and so on
 2. Find

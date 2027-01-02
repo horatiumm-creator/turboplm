@@ -105,7 +105,7 @@ export const article: HelpArticle = {
         void and refuse.
       </Note>
 
-      <H3>The five blockers</H3>
+      <H3>The six blockers</H3>
       <UL
         items={[
           <>
@@ -119,6 +119,11 @@ export const article: HelpArticle = {
             <Field>Wrong state</Field> — release requires In Review:{' '}
             <Msg>Revision B is IN_WORK (release requires IN_REVIEW)</Msg>. From In Work the remedy
             is to submit it for review first.
+          </>,
+          <>
+            <Field>The stage does not allow releases</Field> — the part is in a{' '}
+            <Link to="/help/part-stages">stage</Link>, such as Retired, where revisions cannot be
+            released. Move the part to another stage first.
           </>,
           <>
             <Field>Managed by a change order</Field> —{' '}
@@ -281,6 +286,10 @@ export const article: HelpArticle = {
           <>
             <Field>Signatures outstanding</Field> —{' '}
             <Msg>Signatures outstanding for: Quality approval.</Msg> Go and get them.
+          </>,
+          <>
+            <Field>Stage does not allow releases</Field> — the part is in a stage where revisions
+            cannot be released.
           </>,
           <>
             <Field>No write access</Field> —{' '}

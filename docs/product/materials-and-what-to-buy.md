@@ -6,9 +6,9 @@ Recording what a part is made from — the stock, the spec, the net quantity and
 
 ---
 
-[Materials](https://saas.turboplm.com/materials) is the raw-stock catalogue: the alloys, polymers and composites your parts are made from, each with its controlling specification and what it costs. The **Materials** tab on a part says what that particular part is made from and how much of it. Put the two together and the `Material requirements` report on the **mBOM / Manufacturing** tab can answer the buyer&rsquo;s question: what do we need to order to build this?
+[Materials](https://saas.turboplm.com/materials) is the raw-stock catalogue: the alloys, polymers and composites your parts are made from, each with its controlling specification and what it costs. The **Materials** tab on a part says what that particular part is made from and how much of it. Put the two together and the `Material requirements` report on the **mBOM / Manufacturing** tab can answer the buyer’s question: what do we need to order to build this?
 
-## Three different things that all look like &ldquo;material&rdquo;
+## Three different things that all look like “material”
 
 TurboPLM keeps them separate on purpose, and mixing them up is the usual source of a confusing report.
 
@@ -60,10 +60,10 @@ The `Material requirements` card sits on the **mBOM / Manufacturing** tab of a p
 It walks the whole product structure from the selected revision — every child at its resolved revision, the same rule the BOM tree uses — adds up how many of each part a build needs, and turns that into one row per material:
 
 - `Net` — what ends up in the product, summed across every part that declares this material.
-- `Gross (incl. scrap)` — the same figure with each part&rsquo;s scrap factor applied. This is the number to order against.
-- `Est. cost` — gross times the material&rsquo;s unit cost, or a `no cost` tag where the material has no cost recorded. The summary row at the foot totals the estimated material cost for the whole build.
+- `Gross (incl. scrap)` — the same figure with each part’s scrap factor applied. This is the number to order against.
+- `Est. cost` — gross times the material’s unit cost, or a `no cost` tag where the material has no cost recorded. The summary row at the foot totals the estimated material cost for the whole build.
 
-Under each material&rsquo;s name is the list of parts that contributed and how many of each the build needs, so a total that looks wrong can be traced back to the part that caused it. **CSV** downloads the whole report for the buyer.
+Under each material’s name is the list of parts that contributed and how many of each the build needs, so a total that looks wrong can be traced back to the part that caused it. **CSV** downloads the whole report for the buyer.
 
 ### The gaps are reported as loudly as the totals
 
@@ -72,7 +72,7 @@ Under each material&rsquo;s name is the list of parts that contributed and how m
 
 ### Notes
 
-Blue notes under the panel carry two things worth knowing. An assembly that carries material directly is reported by name — that is allowed, not blocked, because adhesives and potting compound are real, and an assembly&rsquo;s material normally coming from its children does not make the exception impossible. And if the structure is deeper than fifteen levels the report says it was not expanded fully, so you know the totals stop somewhere.
+Blue notes under the panel carry two things worth knowing. An assembly that carries material directly is reported by name — that is allowed, not blocked, because adhesives and potting compound are real, and an assembly’s material normally coming from its children does not make the exception impossible. And if the structure is deeper than fifteen levels the report says it was not expanded fully, so you know the totals stop somewhere.
 
 ## See also
 

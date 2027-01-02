@@ -44,6 +44,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://turboplm.com/docs/admin/part-stages</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://turboplm.com/docs/changes/change-orders</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>

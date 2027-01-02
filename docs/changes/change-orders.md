@@ -8,7 +8,7 @@ The record that moves a design from one released revision to the next, and relea
 
 A change order is the thing that actually moves a design forward. It collects the parts being changed, it creates the working revision for each of them, it carries the reason and the manufacturing instructions, and when it is released every one of those revisions becomes Released in the same instant. Nothing half-releases: either the whole change goes out or none of it does.
 
-Change orders live under `Changes &rsaquo; Change Orders`, listed with the heading "Engineering Changes". Numbers run from **ECN-10001** upwards and are allocated when the record is created.
+Change orders live under `Changes › Change Orders`, listed with the heading "Engineering Changes". Numbers run from **ECN-10001** upwards and are allocated when the record is created.
 
 ## Creating one
 

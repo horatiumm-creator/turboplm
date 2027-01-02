@@ -39,12 +39,12 @@ Only the first level moves, and only the find numbers. Deeper rows in the tree b
 
 ## Replacing a part across BOMs
 
-**Replace across BOMs** is on the revision row above the tabs, with the other revision actions, rather than on any one revision&rsquo;s eBOM tab. That placement is the point: the action rewrites *other* assemblies&rsquo; BOMs, not this part&rsquo;s own structure. A **VIEWER** does not see it.
+**Replace across BOMs** is on the revision row above the tabs, with the other revision actions, rather than on any one revision’s eBOM tab. That placement is the point: the action rewrites *other* assemblies’ BOMs, not this part’s own structure. A **VIEWER** does not see it.
 
 This is the action the obsolescence report implies. When a component is going end-of-life and you have settled on what replaces it, **Where Used** names the assemblies that carry it; this makes the swap without opening each of them by hand.
 
 > [!WARNING]
-> **Most usages normally cannot be changed, and that is not a fault.** A BOM may only be edited while its revision is In Work, and a released BOM is the record of what was released — editing it would rewrite what shipped. So on a part that has been in production for a while, &ldquo;three of these forty can be changed&rdquo; is the normal answer, and the other thirty-seven are listed with a reason each rather than left out. The screen is built this way because the alternative is worse than useless: quietly changing the three and reporting success would leave you believing the part was gone from your product.
+> **Most usages normally cannot be changed, and that is not a fault.** A BOM may only be edited while its revision is In Work, and a released BOM is the record of what was released — editing it would rewrite what shipped. So on a part that has been in production for a while, “three of these forty can be changed” is the normal answer, and the other thirty-seven are listed with a reason each rather than left out. The screen is built this way because the alternative is worse than useless: quietly changing the three and reporting success would leave you believing the part was gone from your product.
 
 1. **Press Replace across BOMs**
    The dialog is titled "Replace \<part number\> across BOMs" and opens with nothing selected.
@@ -64,7 +64,7 @@ The preview being the default is not caution for its own sake. A structural edit
 - `Cannot change` — the lines left exactly as they are, each with its own reason.
 - `Restricted` — usages in assemblies you are not allowed to read.
 
-All four sit in one row at the same size, and the table of blocked usages is never collapsed behind a &ldquo;show more&rdquo;. The count that cannot be changed is not a footnote to the count that can — on an established part it is usually the larger of the two, and it is the number that tells you how much work is left.
+All four sit in one row at the same size, and the table of blocked usages is never collapsed behind a “show more”. The count that cannot be changed is not a footnote to the count that can — on an established part it is usually the larger of the two, and it is the number that tells you how much work is left.
 
 ### Why a usage cannot be changed
 
@@ -87,7 +87,7 @@ Whether those are two uses of one part or one use and a spare is a judgement abo
 
 Where you cannot read the parent, the row still appears — as a plain `Restricted` tag instead of a link to the part — and it is still counted:
 
-`2 usages are in an assembly you may not read, shown as &ldquo;Restricted&rdquo;. They are counted here and were not changed — somebody with access to them has to make the same swap.`
+`2 usages are in an assembly you may not read, shown as “Restricted”. They are counted here and were not changed — somebody with access to them has to make the same swap.`
 
 Dropping those rows would be the more comfortable screen and the wrong one. A total that silently omitted them would tell you the part had been dealt with everywhere while two assemblies still carried it, and nothing on the page would ever say otherwise.
 

@@ -34,6 +34,7 @@ import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { AclUser, aclFilter, assertCanWrite, REDACTED, visibleIds } from '../lib/acl';
+import { assertStagesAllowRelease, partsInNoReleaseStage, stageForbidsRelease } from '../lib/partStages';
 import { pinChildRevisions } from '../lib/plm';
 import { emitEvent } from '../lib/webhooks';
 import { buildManifest } from './signatures';
@@ -67,6 +68,7 @@ const redactedPart: RedactedPartRefDto = { ...REDACTED };
 
 type StepBlockReason =
   | 'NOT_IN_REVIEW'
+  | 'STAGE_FORBIDS_RELEASE'
   | 'NO_WRITE_ACCESS'
   | 'MANAGED_BY_ECN'
   | 'SIGNATURES_OUTSTANDING'
@@ -225,6 +227,8 @@ async function buildPlan(
   });
   const partsById = new Map<number, PartNode>(parts.map((p) => [p.id, p]));
 
+  const noReleaseStage = await partsInNoReleaseStage(prisma, [...partsById.keys()]);
+
   // Deepest first: children before parents, which is the only order rule 2 permits.
   const ordered = [...levels.entries()].sort((a, b) => b[1] - a[1]);
 
@@ -283,6 +287,9 @@ async function buildPlan(
         `Revision ${candidate.revision} is ${candidate.lifecycle}. A cascade only releases ` +
         'revisions already in review — submitting one is a decision with somebody’s name ' +
         'on it, so it is left to a person.';
+    } else if (noReleaseStage.has(partId)) {
+      step.blockedBy = 'STAGE_FORBIDS_RELEASE';
+      step.explanation = `${stageForbidsRelease(part.partNumber, noReleaseStage.get(partId)!.stageName)}.`;
     } else if (!(await canWrite(partId, user))) {
       step.blockedBy = 'NO_WRITE_ACCESS';
       step.explanation = 'You do not have write access to this part.';
@@ -390,6 +397,13 @@ router.post(
     const released: CascadeResultDto['released'] = [];
 
     await prisma.$transaction(async (tx) => {
+      // Rule PS6 — every part at once, so the locks are taken in id order by one statement.
+      await assertStagesAllowRelease(
+        tx,
+        runnable.flatMap((step) => ('redacted' in step.part ? [] : [step.part.id])),
+        user
+      );
+
       for (const step of runnable) {
         if (!step.revision || 'redacted' in step.part) continue;
         const revisionId = step.revision.id;

@@ -19,6 +19,8 @@ export const WEBHOOK_EVENTS = [
    * unannounced would mean the one event a subscriber most needs is the one event never sent.
    */
   'revision.recalled',
+  // A part changed stage (PS9). Not sent for bulk placement or for a new part's first stage.
+  'part.stage_changed',
   'ecn.submitted',
   'ecn.approved',
   'ecn.released',

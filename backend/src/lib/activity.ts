@@ -70,6 +70,7 @@ export type ActivityKind =
   | 'COMMENT_WITHDRAWN'
   | 'REVISION_CREATED'
   | 'REVISION_RELEASED'
+  | 'STAGE_CHANGED'
   | 'ECN_APPROVED'
   | 'ECN_RELEASED'
   | 'ECN_REVIEW'
@@ -369,6 +370,40 @@ async function partScope(id: number, user: AclUser, notes: string[]): Promise<Su
         link: `${link}?rev=${rev.id}`,
       });
     }
+  }
+
+  // Read from the moves, not the audit rows, because a bulk add or an automatic start writes no
+  // audit row that names this part. REMOVE has no target stage.
+  const stageMoves = await readSource(
+    'stage history',
+    notes,
+    () =>
+      prisma.partStageMove.findMany({
+        where: { partId: part.id, status: 'COMPLETED', completedAt: { not: null } },
+        orderBy: { id: 'desc' },
+        take: BOUNDED_CAP + 1,
+        select: {
+          completedAt: true,
+          trackName: true,
+          toStageName: true,
+          reason: true,
+          requestedBy: ACTOR,
+        },
+      }),
+    []
+  );
+  noteCap(notes, stageMoves, 'stage changes of this part');
+  for (const move of stageMoves.slice(0, BOUNDED_CAP)) {
+    entries.push({
+      at: move.completedAt!.toISOString(),
+      kind: 'STAGE_CHANGED',
+      actor: move.requestedBy,
+      summary: move.toStageName
+        ? `Stage changed to ${move.toStageName}`
+        : `Taken off ${move.trackName}`,
+      link,
+      ...(move.reason ? { detail: move.reason } : {}),
+    });
   }
 
   const matchers: Prisma.AuditLogWhereInput[] = [

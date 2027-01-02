@@ -1,7 +1,7 @@
 /*
  * Turns the in-app help centre into public documentation.
  *
- * The 39 articles under frontend/src/help/articles are the best writing in this project and
+ * The 42 articles under frontend/src/help/articles are the best writing in this project and
  * until now they could only be read by someone who had already installed and signed in to the
  * software — invisible to search engines, to anyone evaluating TurboPLM, and to the AI
  * assistants that are currently the single largest source of referrals to this repository.
@@ -34,6 +34,22 @@ const OUT = join(ROOT, 'docs')
 
 const txt = (s) => s.replace(/\s+/g, ' ')
 
+/*
+ * The parser hands JSX text over as it is written, entities included. Left alone they reach
+ * turboplm.com escaped a second time, and the reader sees `part&rsquo;s`.
+ */
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…',
+  rsaquo: '›', rarr: '→', harr: '↔', times: '×',
+}
+const decode = (s) =>
+  s.replace(/&(?:#(\d+)|([a-zA-Z]+));/g, (whole, code, name) => {
+    if (code) return String.fromCodePoint(Number(code))
+    if (ENTITIES[name] === undefined) throw new Error(`unknown entity ${whole} — add it to build-docs.mjs`)
+    return ENTITIES[name]
+  })
+
 /** Escape the characters that would otherwise be read as Markdown syntax in running prose. */
 const esc = (s) => s.replace(/([*_`[\]<>])/g, '\\$1')
 
@@ -54,7 +70,7 @@ function render(node, ctx) {
     // JSX collapses whitespace; a run that is only whitespace but spans a newline is a
     // formatting break in the source, not a space in the output.
     if (!t.trim()) return /\n/.test(t) ? '' : ' '
-    return esc(txt(t))
+    return esc(decode(txt(t)))
   }
 
   // An `items` entry, or a child, may be a plain string rather than JSX.

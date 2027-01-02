@@ -6,6 +6,7 @@ import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { csvRow, safeFileToken, sendCsv } from '../lib/csv';
 import { requireAuth } from '../middleware/auth';
 import { AclUser, aclFilter, assertCanWrite, REDACTED, visibleIds } from '../lib/acl';
+import { lockPartsInOrder, startOnDefaultTrack } from '../lib/partStages';
 
 const router = Router();
 
@@ -572,6 +573,16 @@ async function runPartsImport(
       // Fail-closed: unreadable and read-only both land here.
     }
   }
+  // The loop below updates them in file order, and a release locks parts in id order (rule PS7).
+  const categoryById = new Map<number, PartCategory>();
+  if (apply) {
+    await lockPartsInOrder(db, [...writableIds]);
+    const current = await db.part.findMany({
+      where: { id: { in: [...writableIds] } },
+      select: { id: true, category: true },
+    });
+    for (const part of current) categoryById.set(part.id, part.category);
+  }
   // Also tracks parts created earlier in this same import, so a part number
   // repeated in the CSV updates the first occurrence instead of colliding.
   const partIdByNumber = new Map<string, number | null>(
@@ -580,6 +591,8 @@ async function runPartsImport(
 
   let created = 0;
   let updated = 0;
+  /** Parts this file created or recategorised, started on their track after the loop (PS8). */
+  const categorised: number[] = [];
   for (const spec of specs) {
     const known = partIdByNumber.has(spec.partNumber);
     if (known) {
@@ -602,6 +615,10 @@ async function runPartsImport(
             ...(spec.description !== undefined ? { description: spec.description } : {}),
           },
         });
+        // Rule PS8 — a category that changed, not one the file merely repeats.
+        if (spec.category !== undefined && spec.category !== categoryById.get(partId)) {
+          categorised.push(partId);
+        }
       }
       updated += 1;
       continue;
@@ -624,11 +641,13 @@ async function runPartsImport(
         select: { id: true },
       });
       partIdByNumber.set(spec.partNumber, part.id);
+      categorised.push(part.id);
     } else {
       partIdByNumber.set(spec.partNumber, null);
     }
     created += 1;
   }
+  if (apply) await startOnDefaultTrack(db, categorised, userId);
 
   return {
     dryRun: !apply,

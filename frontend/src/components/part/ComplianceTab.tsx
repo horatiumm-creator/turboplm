@@ -41,21 +41,12 @@ import type {
 // expiry are business DATES, and putting one through the reader's timezone shows a DIFFERENT
 // CALENDAR DAY to two colleagues. `formatDate` is for timestamps and is deliberately not used
 // here. `businessDayToIso` is the inverse, for the values the DatePicker hands back.
-import { businessDayToIso, formatBusinessDay } from '../meta';
+import { businessDayToIso, formatBusinessDay, REGULATION_LABEL } from '../meta';
 import { Hint } from '../Hint';
 
 const { Text, Paragraph } = Typography;
 
 const EM_DASH = '—';
-
-const REGULATION_LABEL: Record<Regulation, string> = {
-  ROHS: 'RoHS',
-  REACH_SVHC: 'REACH SVHC',
-  PFAS: 'PFAS',
-  PROP65: 'Prop 65',
-  CONFLICT_MINERALS: 'Conflict minerals',
-  TSCA: 'TSCA',
-};
 
 /**
  * `UNKNOWN` is grey with the word on it — never green, never blank, never an icon alone

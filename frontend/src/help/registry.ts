@@ -33,6 +33,7 @@ import { article as lifecycleAndTheEditGate } from './articles/concepts/lifecycl
 import { article as managingARelease } from './articles/product/managing-a-release';
 import { article as materialsAndWhatToBuy } from './articles/product/materials-and-what-to-buy';
 import { article as optionsAndTheConfigurator } from './articles/product/options-and-the-configurator';
+import { article as partStages } from './articles/admin/part-stages';
 import { article as partsAndRevisions } from './articles/concepts/parts-and-revisions';
 import { article as processPlansAndTheMbom } from './articles/manufacturing/process-plans-and-the-mbom';
 import { article as projectsAndPhaseGates } from './articles/product/projects-and-phase-gates';
@@ -85,6 +86,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   managingARelease,
   materialsAndWhatToBuy,
   optionsAndTheConfigurator,
+  partStages,
   partsAndRevisions,
   processPlansAndTheMbom,
   projectsAndPhaseGates,

@@ -29,7 +29,7 @@ A withdrawn comment takes no further replies — `That comment was withdrawn —
 
 ### Editing and withdrawing
 
-**Edit** and **Delete** appear only on comments you are allowed to change, and whether they appear is the server&rsquo;s answer rather than a guess made on the page. Only the author can edit — `Only the author can edit this comment` — and only the author or an **ADMIN** can delete: `Only the author or an administrator can delete this comment`.
+**Edit** and **Delete** appear only on comments you are allowed to change, and whether they appear is the server’s answer rather than a guess made on the page. Only the author can edit — `Only the author can edit this comment` — and only the author or an **ADMIN** can delete: `Only the author or an administrator can delete this comment`.
 
 Deleting asks `Withdraw this comment?` and warns what it does: the text goes, and the comment keeps its place. What is left reads *This comment was withdrawn.* with the author and the timestamp still on it.
 
@@ -51,7 +51,7 @@ Mentions are resolved when you post and stored as part of the comment — they a
 How the text is matched, since it decides who hears about it:
 
 - An `@` only starts a mention at the beginning of the body or after a space, a bracket or a quote. So `ana@example.com` names nobody.
-- The words after it are matched against people&rsquo;s names, ignoring case, over spans of up to six words, and the **longest match wins**: with both Ana and Ana Maria on the books, `@Ana Maria` is Ana Maria.
+- The words after it are matched against people’s names, ignoring case, over spans of up to six words, and the **longest match wins**: with both Ana and Ana Maria on the books, `@Ana Maria` is Ana Maria.
 - An `@` followed by something that matches nobody is just text. People type `@` for other reasons and it is not an error.
 
 > [!WARNING]
@@ -72,7 +72,7 @@ Two button states are worth recognising. **Checking…** means your follows are 
 
 ### If you lose access to something you follow
 
-A follow is a standing feed of an object, and access can be taken away after it was granted. So every recipient is re-checked against the item&rsquo;s access at the moment a comment is written: somebody who can no longer read the item stops being notified about it, and that applies to a mention exactly as it does to a follow, because a mention notification quotes the comment and so discloses the discussion just as surely.
+A follow is a standing feed of an object, and access can be taken away after it was granted. So every recipient is re-checked against the item’s access at the moment a comment is written: somebody who can no longer read the item stops being notified about it, and that applies to a mention exactly as it does to a follow, because a mention notification quotes the comment and so discloses the discussion just as surely.
 
 The follow itself is not deleted, and it is not hidden either. When your follows are read back, that one is still there and still counted, named only as `Restricted`. Dropping it would leave a follow nobody can see and nobody can cancel; naming it would disclose an item you have lost access to. Unfollowing it still works — that is the one action on this surface that is not access-checked at all, because a control that cannot be used reads as a bug in the product rather than as a decision about you.
 
@@ -92,20 +92,20 @@ What did not widen, and will not:
 > [!NOTE]
 > A read-scoped API key is excluded from both exemptions. It acts as the person who created it, so letting it comment would post under their name and letting it follow would fill their bell with things they never asked about.
 
-Where you may not add to a discussion at all, the composer is replaced by `You cannot add to this discussion` and the server&rsquo;s own sentence underneath — rather than being offered a box whose button then refuses.
+Where you may not add to a discussion at all, the composer is replaced by `You cannot add to this discussion` and the server’s own sentence underneath — rather than being offered a box whose button then refuses.
 
 ## The Activity tab
 
-Activity is the question &ldquo;what has happened to this thing&rdquo;, newest first. Nothing on it is recorded for its benefit: every entry is read out of a source that was already being written — the audit trail, this thread, the revision history, an ECN&rsquo;s own transitions and its review decisions, a project&rsquo;s gate passes. What the tab adds is the merge and the order, which is the part that used to cost five screens.
+Activity is the question “what has happened to this thing”, newest first. Nothing on it is recorded for its benefit: every entry is read out of a source that was already being written — the audit trail, this thread, the revision history, an ECN’s own transitions and its review decisions, a project’s gate passes. What the tab adds is the merge and the order, which is the part that used to cost five screens.
 
 Each entry carries its own label and icon: `Created`, `Change recorded`, `Comment`, `Reply`, `Comment withdrawn`, `Revision created`, `Revision released`, `Change approved`, `Change released`, `Review decision`, `Request resolved` and `Gate passed`.
 
-Some entries say `no recorded user` where a name would be. A released revision carries a date and nothing else — no column records who did it. That is said plainly rather than filled in with &ldquo;system&rdquo; or with whoever is reading the page, either of which would name somebody who did not do it.
+Some entries say `no recorded user` where a name would be. A released revision carries a date and nothing else — no column records who did it. That is said plainly rather than filled in with “system” or with whoever is reading the page, either of which would name somebody who did not do it.
 
 It is paged, 25 entries at a time, with **Load earlier activity** at the foot. When there is nothing earlier it says so — `This is the beginning of the recorded history.` — so the end of the list tells you which end it is.
 
 > [!WARNING]
-> An incomplete answer always says it is incomplete, under `Some of this history could not be read`. A timeline that quietly dropped a source would read as &ldquo;nothing happened&rdquo;, and on this screen that is a lie somebody acts on — they conclude a part has never been touched. For the same reason, a failed read is never drawn as an empty history: it says `This is a failure to read the history, not an empty history.` and offers **Try again**.
+> An incomplete answer always says it is incomplete, under `Some of this history could not be read`. A timeline that quietly dropped a source would read as “nothing happened”, and on this screen that is a lie somebody acts on — they conclude a part has never been touched. For the same reason, a failed read is never drawn as an empty history: it says `This is a failure to read the history, not an empty history.` and offers **Try again**.
 
 Two gaps are permanent and are stated rather than left to be discovered. Edits recorded against a BOM line, an alternate, a process plan or an operation are held against that row rather than against the part, and cannot be reached from here without walking every line of every revision — so they are absent and the note says so. And a project deliverable records no timestamp for a status change at all, so the timeline can tell you a deliverable changed without being able to tell you what it changed to.
 
@@ -114,7 +114,7 @@ Two gaps are permanent and are stated rather than left to be discovered. Edits r
 A `Change recorded` entry has a `Recorded request` disclosure under it for an **ADMIN** and for nobody else. That is not caution; it is a known leak being closed. The stored detail is the request body that made the change, so it can name part numbers, prices and people belonging to items you hold no access to — adding a child to an assembly you may read records the id of a part you may not. No filter can reach inside that payload, so the payload does not travel. An administrator keeps it because an administrator can read those items directly anyway.
 
 > [!NOTE]
-> The other audit view is `Insights &rsaquo; Activity`, not something under `Admin`, and it is open to every role &mdash; but it shows an **ADMIN** the whole workspace and everyone else only their own actions. This history is the opposite trade: every entry is pinned to one item you are already allowed to read, so it shows you what colleagues did, which is the whole question a per-item history exists to answer. The two differ in both scope and who may look.
+> The other audit view is `Insights › Activity`, not something under `Admin`, and it is open to every role — but it shows an **ADMIN** the whole workspace and everyone else only their own actions. This history is the opposite trade: every entry is pinned to one item you are already allowed to read, so it shows you what colleagues did, which is the whole question a per-item history exists to answer. The two differ in both scope and who may look.
 
 ## See also
 

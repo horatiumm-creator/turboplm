@@ -6,7 +6,7 @@ Why an assembly can only be released from the bottom up, how to see everything b
 
 ---
 
-Releasing a single part is one button: **Approve &amp; release** on a revision that is In Review. Releasing an *assembly* is a different problem, because a revision cannot be released while any part on its BOM lacks a released revision. The structure has to go out from the bottom upwards.
+Releasing a single part is one button: **Approve & release** on a revision that is In Review. Releasing an *assembly* is a different problem, because a revision cannot be released while any part on its BOM lacks a released revision. The structure has to go out from the bottom upwards.
 
 That rule is not a sequencing preference. A released assembly is a statement that this exact set of parts, at these exact revisions, is what suppliers and production should build. An assembly released over children that are still in work would be a statement about parts that can still change underneath it, which is no statement at all.
 
@@ -25,15 +25,16 @@ The header is the answer: either `Revision B is ready to release`, or `Revision 
 
 This is the whole value of the screen and the one thing that can really break it. A readiness check that says ready and then refuses is worse than no check at all, because people stop reading it after the first time it lies.
 
-So every blocker is computed from the **same source** as the gate it mirrors — the same signature manifest, the same change-order lookup, the same child-revision test — never from a second implementation that could drift. Each blocker carries the gate&rsquo;s own sentence, so the screen and the refusal cannot describe one condition in two different ways. Nothing checks automatically that the two agree — they stay in step only because they read the same source.
+So every blocker is computed from the **same source** as the gate it mirrors — the same signature manifest, the same change-order lookup, the same child-revision test — never from a second implementation that could drift. Each blocker carries the gate’s own sentence, so the screen and the refusal cannot describe one condition in two different ways. Nothing checks automatically that the two agree — they stay in step only because they read the same source.
 
 > [!NOTE]
-> Reading this report changes nothing about the revision, with one deliberate exception: the signature check voids any signature whose content has changed since it was given. That is what stops a stale signature satisfying a gate. A cheaper check that did not void would let this screen report &ldquo;signatures complete&rdquo; on a manifest the release is about to void and refuse.
+> Reading this report changes nothing about the revision, with one deliberate exception: the signature check voids any signature whose content has changed since it was given. That is what stops a stale signature satisfying a gate. A cheaper check that did not void would let this screen report “signatures complete” on a manifest the release is about to void and refuse.
 
-### The five blockers
+### The six blockers
 
-- `You cannot release this` — write access, which is two gates rather than one. A **VIEWER** (and a read-scoped API key, which acts as one) is refused before the part&rsquo;s own grants are even consulted (`Viewers have read-only access, so you cannot release this revision`); then the part&rsquo;s grants apply (`You do not have write access to this part, so you cannot release it`).
+- `You cannot release this` — write access, which is two gates rather than one. A **VIEWER** (and a read-scoped API key, which acts as one) is refused before the part’s own grants are even consulted (`Viewers have read-only access, so you cannot release this revision`); then the part’s grants apply (`You do not have write access to this part, so you cannot release it`).
 - `Wrong state` — release requires In Review: `Revision B is IN_WORK (release requires IN_REVIEW)`. From In Work the remedy is to submit it for review first.
+- `The stage does not allow releases` — the part is in a [stage](../admin/part-stages.md), such as Retired, where revisions cannot be released. Move the part to another stage first.
 - `Managed by a change order` — `Revision is managed by ECN-1004 (IN_REVIEW) — progress the change through the ECN`. A revision under a change order is released by releasing the change order, not around it.
 - `Signatures outstanding` — `Signatures outstanding for: Engineering approval, Quality approval`, with each outstanding meaning listed as a tag. Each needs a valid signature from somebody who satisfies it.
 - `Child parts are not released` — `Cannot release: 3 child parts without a released revision`, with the offending part numbers listed as links. This is the one that sends you to **Release with children**.
@@ -87,17 +88,18 @@ The plan is rebuilt inside the run rather than taken from what is on your screen
 ### It never submits and never signs
 
 > [!WARNING]
-> A cascade does not submit a revision for review and does not sign one on anybody&rsquo;s behalf. A revision reaches In Review because somebody decided it was ready, and it is released because the people named in the signature manifest said so. Both are human acts with a name attached, and a tool that quietly performed either would be forging the one output of this product that must not be forgeable.
+> A cascade does not submit a revision for review and does not sign one on anybody’s behalf. A revision reaches In Review because somebody decided it was ready, and it is released because the people named in the signature manifest said so. Both are human acts with a name attached, and a tool that quietly performed either would be forging the one output of this product that must not be forgeable.
 
 So a step that is not ready is reported and left alone:
 
-- `Not in review` — `Revision B is IN_WORK. A cascade only releases revisions already in review — submitting one is a decision with somebody&rsquo;s name on it, so it is left to a person.` A part with no revisions at all reports `This part has no revisions at all.`
+- `Not in review` — `Revision B is IN_WORK. A cascade only releases revisions already in review — submitting one is a decision with somebody’s name on it, so it is left to a person.` A part with no revisions at all reports `This part has no revisions at all.`
 - `Signatures outstanding` — `Signatures outstanding for: Quality approval.` Go and get them.
+- `Stage does not allow releases` — the part is in a stage where revisions cannot be released.
 - `No write access` — `You do not have write access to this part.`
 - `Managed by a change order` — `Managed by ECN-1004 — progress the change through the ECN.`
 - `Restricted` — see below.
 
-The notes repeat it in the server&rsquo;s own words, on every plan: `Nothing here is submitted for review or signed on your behalf. Both are decisions with a person&rsquo;s name on them.`
+The notes repeat it in the server’s own words, on every plan: `Nothing here is submitted for review or signed on your behalf. Both are decisions with a person’s name on them.`
 
 ### A restricted part makes the plan un-runnable
 

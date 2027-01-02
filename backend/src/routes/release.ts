@@ -39,6 +39,7 @@ import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { AclUser, aclFilter, assertCanWrite, REDACTED, visibleIds } from '../lib/acl';
+import { partsInNoReleaseStage, stageForbidsRelease } from '../lib/partStages';
 import { buildManifest } from './signatures';
 
 const router = Router();
@@ -73,6 +74,7 @@ type MaybePartRefDto = PartRefDto | RedactedPartRefDto;
 type BlockerKind =
   | 'NO_WRITE_ACCESS'
   | 'WRONG_LIFECYCLE'
+  | 'STAGE_FORBIDS_RELEASE'
   | 'MANAGED_BY_ECN'
   | 'SIGNATURES_OUTSTANDING'
   | 'UNRELEASED_CHILDREN';
@@ -232,6 +234,16 @@ router.get(
           revision.lifecycle === Lifecycle.IN_WORK
             ? 'Submit it for review first.'
             : 'Only a revision in review can be released.',
+      });
+    }
+
+    // --- The part's stage may forbid releasing (rule PS6) --------------------
+    const noRelease = (await partsInNoReleaseStage(prisma, [revision.partId])).get(revision.partId);
+    if (noRelease) {
+      blockers.push({
+        kind: 'STAGE_FORBIDS_RELEASE',
+        summary: stageForbidsRelease(noRelease.partNumber, noRelease.stageName),
+        remedy: 'Move the part to a stage that allows releases first.',
       });
     }
 

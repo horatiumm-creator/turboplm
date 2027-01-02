@@ -39,6 +39,7 @@ import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { absoluteStoragePath, removeStoredFile, uploadSingle } from '../middleware/upload';
 import { aclFilter, AclUser, assertCanWrite } from '../lib/acl';
+import { startOnDefaultTrack } from '../lib/partStages';
 import { parseDelimitedTable } from '../lib/catalogParse';
 import {
   addEdge,
@@ -707,6 +708,8 @@ router.post(
             latestRevision: part.revisions[0] ?? null,
           });
         }
+
+        await startOnDefaultTrack(tx, created.map((part) => part.id), user.id);
 
         /** The revision each parent's lines go on. */
         const revisionFor = (parentPartId: number, parentPartNumber: string | null): number => {

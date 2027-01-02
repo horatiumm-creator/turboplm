@@ -6,11 +6,11 @@ Connecting TurboPLM to the systems around it, and making sure the notifications 
 
 ---
 
-Two screens, both **ADMIN** only. [Admin &rsaquo; Integration](https://saas.turboplm.com/admin/integration) is where other systems get permission to talk to TurboPLM (API keys) and where TurboPLM is told to talk to them (webhooks). [Admin &rsaquo; Email](https://saas.turboplm.com/admin/email) is where you check that the notifications the tool raises can reach an inbox.
+Two screens, both **ADMIN** only. [Admin › Integration](https://saas.turboplm.com/admin/integration) is where other systems get permission to talk to TurboPLM (API keys) and where TurboPLM is told to talk to them (webhooks). [Admin › Email](https://saas.turboplm.com/admin/email) is where you check that the notifications the tool raises can reach an inbox.
 
 ## API keys
 
-An unattended job cannot sign in, so it carries an **API key** — a credential a script or another system uses instead of a password. The `API keys` card at the top of `Admin &rsaquo; Integration` lists the ones this deployment has.
+An unattended job cannot sign in, so it carries an **API key** — a credential a script or another system uses instead of a password. The `API keys` card at the top of `Admin › Integration` lists the ones this deployment has.
 
 1. **Click New API key**
    Give it a Name that says which system it is for — "ERP nightly sync", "MES label printer". You will be reading that name in a year deciding whether it is safe to revoke.
@@ -26,10 +26,10 @@ An unattended job cannot sign in, so it carries an **API key** — a credential 
 
 ### What a key is allowed to do
 
-A key acts as the person who created it, with its power capped by its scope: a read key behaves like a **VIEWER**, a write key like an **ENGINEER**. A key never grants **ADMIN** rights, so an administrator&apos;s key is a strictly weaker credential than the administrator — it cannot manage users, attributes, workflows, or this screen.
+A key acts as the person who created it, with its power capped by its scope: a read key behaves like a **VIEWER**, a write key like an **ENGINEER**. A key never grants **ADMIN** rights, so an administrator's key is a strictly weaker credential than the administrator — it cannot manage users, attributes, workflows, or this screen.
 
 > [!NOTE]
-> Item-level access follows the creator too. If the person who minted the key has no grant on a restricted part, the key cannot read that part either — it returns the same &ldquo;not found&rdquo; they would get. That is worth knowing when an export through the API comes back shorter than the same export on screen.
+> Item-level access follows the creator too. If the person who minted the key has no grant on a restricted part, the key cannot read that part either — it returns the same “not found” they would get. That is worth knowing when an export through the API comes back shorter than the same export on screen.
 
 ### Revoking
 
@@ -54,7 +54,8 @@ A webhook is the other direction: TurboPLM POSTs a small JSON body to a URL of y
 
 - `revision.released` and `part.released` — both fire whenever a revision reaches Released, whether that was a direct approval on the part or the release of a change order.
 - `revision.recalled` — a release has been withdrawn and the revision is back In Work. Subscribe to this wherever you subscribe to the release: anything that acted on `revision.released` has that revision marked live in a system TurboPLM cannot reach, and this is the only event that says it is not. There is deliberately no `part.recalled` to go with it — an earlier revision of the part may still be released and in force, so the part itself has not necessarily stopped being the thing to build.
-- `ecn.submitted`, `ecn.approved`, `ecn.released` — the change order&apos;s transitions.
+- `part.stage_changed` — a part has moved to another stage of its track, or been taken off it. Not sent when parts are added to a track in bulk, or start on one because they were just created or their category changed.
+- `ecn.submitted`, `ecn.approved`, `ecn.released` — the change order's transitions.
 - `ecr.raised` — a change request has been raised, including one raised from a drawing markup.
 - `document.created` — a document was added to the vault.
 
@@ -89,7 +90,7 @@ Deliveries are queued in the same transaction as the change that caused them and
 
 TurboPLM raises a notification whenever something needs your attention — a review assigned to you, a change order released. Those always appear under the bell in the header. Email is delivery *on top of* that, for the people who will not be looking at the bell.
 
-`Admin &rsaquo; Email` shows one card, `SMTP status`: `Status` reads Configured or Not configured, and `Host` and `From` show the relay and the sending mailbox. Those come from `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` in the `.env` file at the project root; when the card reads Not configured it prints the block to paste there, and the `docker compose up -d api` that applies it. Configured means those three values are set, not proven: only the test below shows a message actually arriving.
+`Admin › Email` shows one card, `SMTP status`: `Status` reads Configured or Not configured, and `Host` and `From` show the relay and the sending mailbox. Those come from `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` in the `.env` file at the project root; when the card reads Not configured it prints the block to paste there, and the `docker compose up -d api` that applies it. Configured means those three values are set, not proven: only the test below shows a message actually arriving.
 
 > [!NOTE]
 > What the status is *for* is knowing whether the notifications the tool raises also reach an inbox. If it reads Not configured, notifications are still raised and still appear under the bell — nothing is lost — but nobody is emailed.
@@ -99,7 +100,7 @@ TurboPLM raises a notification whenever something needs your attention — a rev
 **Send test email** sends one message to your own address — the one you signed in with, not an address you can type. Success reports the address it went to. Two failures are worth recognising:
 
 - *SMTP is not configured — set SMTP\_HOST/SMTP\_USER/SMTP\_PASS in .env* (409) — the status card already said Not configured. Nothing has been sent; the bell still works.
-- *SMTP send failed: …* (502) — the relay is configured but refused the send. The trailing detail is the relay&apos;s own words, shown in a red alert on the card; it is your relay, so that is the message to act on.
+- *SMTP send failed: …* (502) — the relay is configured but refused the send. The trailing detail is the relay's own words, shown in a red alert on the card; it is your relay, so that is the message to act on.
 
 > [!WARNING]
 > Only notifications raised in the last hour are ever emailed. Email coming back does not release a backlog of everything that happened while it was off — that is deliberate, so configuring email late does not send hundreds of stale messages — but it does mean that an outage of more than an hour costs those emails permanently. The notifications themselves are still in the bell.

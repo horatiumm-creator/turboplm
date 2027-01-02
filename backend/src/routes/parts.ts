@@ -18,6 +18,7 @@ import {
   REDACTED,
   type AclUser,
 } from '../lib/acl';
+import { assertStagesAllowRelease, startOnDefaultTrack } from '../lib/partStages';
 import { pinChildRevisions, escapeLike, generatePartNumber, nextRevisionLabel, withNumberLock } from '../lib/plm';
 import { assertSignaturesComplete } from './signatures';
 import { emitEvent } from '../lib/webhooks';
@@ -70,6 +71,8 @@ interface PartSummaryDto extends PartRefDto {
   createdBy: UserRefDto;
   latestRevision: RevisionRefDto | null;
   revisionCount: number;
+  /** Where the part is on its track; null when it is not on one (rule PS1). */
+  stage: { id: number; name: string } | null;
   /**
    * Where to go instead. On the SUMMARY and not only the detail payload, because the screen
    * that most needs it is a list: a search that turns up four obsolete parts is useless unless
@@ -214,6 +217,7 @@ async function fetchPartDetail(id: number) {
     include: {
       createdBy: { select: { id: true, name: true } },
       supersededByPart: { select: { id: true, partNumber: true, name: true } },
+      stage: { select: { id: true, name: true } },
       revisions: {
         orderBy: { id: 'desc' },
         include: {
@@ -274,6 +278,7 @@ type PartSummaryRow = {
   createdBy: { id: number; name: string };
   /** Must be ordered newest first (highest id first). */
   revisions: { id: number; revision: string; lifecycle: Lifecycle }[];
+  stage: { id: number; name: string } | null;
   supersessionNote: string | null;
   /*
    * Both the id and the relation, and neither optional. The id is what the visibility question
@@ -321,6 +326,7 @@ function toPartSummary(part: PartSummaryRow, visibleTargets: Set<number>): PartS
       ? { id: latest.id, revision: latest.revision, lifecycle: latest.lifecycle }
       : null,
     revisionCount: part.revisions.length,
+    stage: part.stage,
     supersededByPart: part.supersededByPart
       ? visibleTargets.has(part.supersededByPart.id)
         ? {
@@ -686,6 +692,11 @@ router.get(
       where.category = parseCategory(categoryRaw);
     }
 
+    const stageRaw = req.query.stageId;
+    if (stageRaw !== undefined && stageRaw !== '') {
+      where.stageId = stageRaw === 'none' ? null : parsePositiveInt(stageRaw, 'stageId', 1);
+    }
+
     let lifecycleFilter: Lifecycle | undefined;
     const lifecycleRaw = req.query.lifecycle;
     if (lifecycleRaw !== undefined && lifecycleRaw !== '') {
@@ -712,6 +723,7 @@ router.get(
          * is nothing here to bound — a part has at most one replacement.
          */
         supersededByPart: { select: { id: true, partNumber: true, name: true } },
+        stage: { select: { id: true, name: true } },
         revisions: {
           select: { id: true, revision: true, lifecycle: true },
           orderBy: { id: 'desc' },
@@ -779,8 +791,8 @@ router.post(
       if (existing) throw new HttpError(409, `Part number ${partNumber} already exists`);
     }
 
-    const createPartRecord = (pn: string, db: Prisma.TransactionClient = prisma) =>
-      db.part.create({
+    const createPartRecord = async (pn: string, db: Prisma.TransactionClient) => {
+      const part = await db.part.create({
         data: {
           partNumber: pn,
           name,
@@ -795,6 +807,9 @@ router.post(
         },
         select: { id: true },
       });
+      await startOnDefaultTrack(db, [part.id], userId);
+      return part;
+    };
 
     // Scan-and-insert under the numbering lock so concurrent creates queue instead of all
     // reading the same maximum. The retry stays as a backstop for a number a user typed
@@ -810,7 +825,7 @@ router.post(
             }
           }
         })
-      : await createPartRecord(partNumber);
+      : await prisma.$transaction((tx) => createPartRecord(partNumber, tx));
 
     const detail = await getPartDetailOrThrow(created.id);
     res.status(201).json(await toPartDetail(detail, aclUser(req)));
@@ -858,7 +873,25 @@ router.patch(
     if ('unitCost' in body) data.unitCost = parseOptionalUnitCost(body);
 
     if (Object.keys(data).length > 0) {
-      await prisma.part.update({ where: { id }, data });
+      // Rule PS8 — otherwise creating a part in a category no track covers, then correcting the
+      // category, would be a way around the track. Changed, not merely sent: the edit form always
+      // sends it.
+      const before =
+        data.category === undefined
+          ? null
+          : await prisma.part.findUnique({ where: { id }, select: { category: true } });
+      if (data.category !== undefined && data.category !== before?.category) {
+        await prisma.$transaction(
+          async (tx) => {
+            await tx.part.update({ where: { id }, data });
+            await startOnDefaultTrack(tx, [id], user.id);
+          },
+          // Long enough to wait for an item import holding this part, as the plain update does.
+          { timeout: 130_000 }
+        );
+      } else {
+        await prisma.part.update({ where: { id }, data });
+      }
     }
 
     const detail = await getPartDetailOrThrow(id);
@@ -1362,6 +1395,10 @@ router.post(
 
     await prisma.$transaction(async (tx) => {
       if (action === 'approve') {
+        // Rule PS6 — the part's stage may forbid releasing. First, because it locks the part row
+        // against a concurrent stage change for the rest of this transaction.
+        await assertStagesAllowRelease(tx, [revision.partId], aclUser(req));
+
         // Rule 2 — release gate: every BOM child part must have a RELEASED revision.
         const lines = await tx.bomLine.findMany({
           where: { parentRevisionId: id },

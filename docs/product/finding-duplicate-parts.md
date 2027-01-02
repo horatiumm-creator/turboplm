@@ -8,7 +8,7 @@ A shortlist of parts that are probably the same physical thing entered twice —
 
 A part master grows duplicates the way a shared drive grows copies of a spreadsheet. An engineer cannot find the 10k resistor that is already there, enters it again under a new number, and from then on two part numbers mean one physical thing. Nobody notices until a BOM roll-up double-counts it or two purchase orders buy the same reel twice.
 
-The shortlist is at `Product &rsaquo; Parts &rsaquo; Duplicate candidates`. It is computed from scratch every time you open it — there is no stored list and no overnight job, so what you see is the part master as it is right now.
+The shortlist is at `Product › Parts › Duplicate candidates`. It is computed from scratch every time you open it — there is no stored list and no overnight job, so what you see is the part master as it is right now.
 
 ## There is no merge button, and there will not be one
 
@@ -32,7 +32,7 @@ Each group names every signal that fired on it, with what that signal means *and
 - `Same category and attributes` (1) — same category, and every custom attribute value both parts carry is equal. The weakest signal here: two genuinely different parts can share every attribute anybody bothered to fill in.
 
 > [!NOTE]
-> A group&rsquo;s `score` is the strength of the strongest signal that fired, and nothing else. It is never a sum. Two weak signals must not add up to a strong one — a part sharing a category and one attribute value with another is not evidence of anything, and arithmetic that made it look like evidence would rank it above a genuine same-MPN duplicate. The whole scale is printed on the screen so the number is never unexplained.
+> A group’s `score` is the strength of the strongest signal that fired, and nothing else. It is never a sum. Two weak signals must not add up to a strong one — a part sharing a category and one attribute value with another is not evidence of anything, and arithmetic that made it look like evidence would rank it above a genuine same-MPN duplicate. The whole scale is printed on the screen so the number is never unexplained.
 
 The `Minimum score` control filters on that number. Whenever it is filtering, the screen says how many groups it excluded, so the filter cannot hide its own effect.
 
@@ -60,7 +60,7 @@ A few bounds keep the list usable, and every one of them is reported rather than
 ## What you can see
 
 > [!WARNING]
-> A part you have no access to keeps its place in its group, shown as `Restricted`  with nothing to click on, and the group&rsquo;s size still counts it. A group in which you can read nothing at all is not listed — four `Restricted` rows are not something you can act on — but it *is* counted, with a note saying so. Otherwise the answer &ldquo;no duplicates&rdquo; would depend on who was asking.
+> A part you have no access to keeps its place in its group, shown as `Restricted`  with nothing to click on, and the group’s size still counts it. A group in which you can read nothing at all is not listed — four `Restricted` rows are not something you can act on — but it *is* counted, with a note saying so. Otherwise the answer “no duplicates” would depend on who was asking.
 
 Open the [duplicate candidates](https://saas.turboplm.com/parts/duplicates) for your part master.
 

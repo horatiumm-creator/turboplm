@@ -9,22 +9,22 @@ A TurboPLM deployment is a single installation with a single list of accounts. T
 There are two ways an account comes into existence. Either you register yourself on the registration form, which gives you whatever role the deployment grants to self-registration, or whoever runs the deployment creates it from the command line with the `create-admin` script. An address can hold one account, so there is no account switcher.
 
 > [!NOTE]
-> An administrator cannot create an account for you. `Admin &rsaquo; Users` lists everyone and changes roles; it has no button that makes a new user, and there are no emailed invitations. Someone who needs an account either registers, or has one made for them with the script — `node dist/create-admin.js &lt;email&gt; &lt;password&gt; [&quot;Full Name&quot;]`, run on the server, which refuses a password shorter than 12 characters.
+> An administrator cannot create an account for you. `Admin › Users` lists everyone and changes roles; it has no button that makes a new user, and there are no emailed invitations. Someone who needs an account either registers, or has one made for them with the script — `node dist/create-admin.js <email> <password> ["Full Name"]`, run on the server, which refuses a password shorter than 12 characters.
 
 ## Registering an account
 
-The sign-in page ends with &ldquo;No account? Create one&rdquo;, and that link opens the registration form. It asks for `Name`, `Email`, `Password` and `Confirm password`, then **Create account** signs you in.
+The sign-in page ends with “No account? Create one”, and that link opens the registration form. It asks for `Name`, `Email`, `Password` and `Confirm password`, then **Create account** signs you in.
 
-The password must be at least 8 characters, the name at least 2, and an address that already has an account is refused with &ldquo;An account with this email already exists&rdquo;.
+The password must be at least 8 characters, the name at least 2, and an address that already has an account is refused with “An account with this email already exists”.
 
-Registering does not make you an administrator. The account is created as a read-only **VIEWER**, so a deployment reachable from the internet cannot be edited by strangers who sign themselves up; a deployment that wants visitors to be able to change data is started with `REGISTRATION_ROLE=ENGINEER` and registers them as **ENGINEER** instead. **ADMIN** is not reachable by registering under any setting: an existing administrator raises the role afterwards under `Admin &rsaquo; Users`, and the first administrator of all comes from the `create-admin` script or the demo seed.
+Registering does not make you an administrator. The account is created as a read-only **VIEWER**, so a deployment reachable from the internet cannot be edited by strangers who sign themselves up; a deployment that wants visitors to be able to change data is started with `REGISTRATION_ROLE=ENGINEER` and registers them as **ENGINEER** instead. **ADMIN** is not reachable by registering under any setting: an existing administrator raises the role afterwards under `Admin › Users`, and the first administrator of all comes from the `create-admin` script or the demo seed.
 
 > [!NOTE]
-> Self-registration can be switched off on a deployment. Where it is, the **Create account** button answers &ldquo;Self-registration is disabled — ask an administrator for an account&rdquo;.
+> Self-registration can be switched off on a deployment. Where it is, the **Create account** button answers “Self-registration is disabled — ask an administrator for an account”.
 
 ## Signing in
 
-Enter `Email` and `Password` and press **Sign in**. A wrong address and a wrong password give the same &ldquo;Invalid email or password&rdquo;, so there is no reading anything into which half was wrong.
+Enter `Email` and `Password` and press **Sign in**. A wrong address and a wrong password give the same “Invalid email or password”, so there is no reading anything into which half was wrong.
 
 ### Continue with Google
 

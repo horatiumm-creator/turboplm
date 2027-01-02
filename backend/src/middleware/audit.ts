@@ -72,6 +72,8 @@ export const ENTITY_PATTERNS: [RegExp, string][] = [
   [/^\/baselines\/(\d+)/, 'BASELINE'],
   [/^\/attribute-defs\/(\d+)/, 'ATTRIBUTE_DEF'],
   [/^\/users\/(\d+)/, 'USER'],
+  [/^\/part-tracks\/(\d+)/, 'PART_TRACK'],
+  [/^\/part-stage-tasks\/(\d+)/, 'PART_STAGE_APPROVAL'],
   // Collection creates (no id in path):
   [/^\/parts/, 'PART'],
   [/^\/ecns/, 'ECN'],
@@ -79,6 +81,7 @@ export const ENTITY_PATTERNS: [RegExp, string][] = [
   [/^\/documents/, 'DOCUMENT'],
   [/^\/manufacturers/, 'MANUFACTURER'],
   [/^\/baselines/, 'BASELINE'],
+  [/^\/part-tracks/, 'PART_TRACK'],
   [/^\/attribute-defs/, 'ATTRIBUTE_DEF'],
 ];
 

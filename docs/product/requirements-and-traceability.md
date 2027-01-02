@@ -25,7 +25,7 @@ Requirements are numbered automatically — REQ-10001 upwards. The list searches
 
 ### Parents and children
 
-A requirement can have a parent and any number of children, which is how a top-level statement is decomposed into the specific ones that implement it. The child list is on the parent&rsquo;s page. A requirement cannot be its own parent, and it cannot be re-parented under one of its own descendants — that is refused with `Setting this parent would create a requirement cycle`.
+A requirement can have a parent and any number of children, which is how a top-level statement is decomposed into the specific ones that implement it. The child list is on the parent’s page. A requirement cannot be its own parent, and it cannot be re-parented under one of its own descendants — that is refused with `Setting this parent would create a requirement cycle`.
 
 ## The edit gate
 
@@ -43,7 +43,7 @@ There is no route from Obsolete back to Draft, and none from Draft straight to O
 
 ## Linking a requirement to what satisfies it
 
-The `Linked parts &amp; documents` card takes one target per link: a part, or a document. Search for it, then press **Link part** or **Link document**. **Remove** takes a link off again.
+The `Linked parts & documents` card takes one target per link: a part, or a document. Search for it, then press **Link part** or **Link document**. **Remove** takes a link off again.
 
 > [!NOTE]
 > Links are not gated by status. You can add and remove them on a Draft, an Approved or an Obsolete requirement. Coverage is a fact about the design that carries on changing after the requirement text has been frozen, so locking the links with the text would be wrong.

@@ -53,7 +53,7 @@ A workflow is worth setting up when the same route runs every time: engineering,
 
 ### Defining a template
 
-Templates live under `Admin &rsaquo; Workflows`, a page only an **ADMIN** can open. The table shows each template's name, description, an active switch, the step summary and how many change orders have used it.
+Templates live under `Admin › Workflows › Change approvals`, a page only an **ADMIN** can open. The table shows each template's name, description, an active switch, the step summary and how many change orders have used it.
 
 1. **Click New template and give it a `Name`**
    Required, at most 100 characters, and unique across the organisation — a duplicate is refused with A workflow template named "Standard ECN approval" already exists. The name is what people pick from when they submit a change order, so name it after the route, not the department.

@@ -4,7 +4,13 @@ import { App as AntdApp, Badge, Card, Col, Empty, Row, Space, Table, Tag, Typogr
 import type { ColumnsType } from 'antd/es/table';
 import * as api from '../api/client';
 import { ApiError } from '../api/client';
-import type { EcnSummary, EcrSummary, MyWork as MyWorkDto, MyWorkReviewEntry } from '../api/types';
+import type {
+  EcnSummary,
+  EcrSummary,
+  MyWork as MyWorkDto,
+  MyWorkReviewEntry,
+  StageApprovalEntry,
+} from '../api/types';
 import { EcnPriorityTag, EcnStatusTag, formatDate } from '../components/meta';
 
 type InWorkEntry = MyWorkDto['inWorkRevisions'][number];
@@ -27,6 +33,33 @@ const taskColumns: ColumnsType<PendingTaskEntry> = [
     width: 220,
     render: (_, record) => record.stepName,
   },
+  {
+    title: 'Assigned',
+    key: 'assigned',
+    width: 150,
+    render: (_, record) => formatDate(record.createdAt),
+  },
+];
+
+const stageColumns: ColumnsType<StageApprovalEntry> = [
+  {
+    title: 'Part',
+    key: 'part',
+    ellipsis: true,
+    render: (_, record) => (
+      <Link to={`/parts/${record.part.id}`}>
+        {record.part.partNumber} — {record.part.name}
+      </Link>
+    ),
+  },
+  {
+    title: 'Move',
+    key: 'move',
+    ellipsis: true,
+    render: (_, record) => `${record.fromStage ?? '—'} → ${record.toStage ?? '—'}`,
+  },
+  { title: 'Approval', key: 'step', ellipsis: true, render: (_, r) => r.stepName },
+  { title: 'Asked by', key: 'by', ellipsis: true, render: (_, r) => r.requestedBy.name },
   {
     title: 'Assigned',
     key: 'assigned',
@@ -212,6 +245,30 @@ export default function MyWork() {
           }}
         />
       </Card>
+      {/* Only when there is one: an installation without part stages never sees the card. */}
+      {(work?.pendingStageApprovals?.length ?? 0) > 0 && (
+        <Card
+          title={
+            <Space size={8}>
+              Stage approvals waiting on you
+              <Badge
+                count={work?.pendingStageApprovals?.length}
+                style={{ backgroundColor: '#1677ff' }}
+              />
+            </Space>
+          }
+          style={{ borderColor: '#1677ff' }}
+          styles={{ body: { padding: 0 } }}
+        >
+          <Table<StageApprovalEntry>
+            size="small"
+            rowKey="taskId"
+            columns={stageColumns}
+            dataSource={work?.pendingStageApprovals}
+            pagination={false}
+          />
+        </Card>
+      )}
       <Card
         title={
           <Space size={8}>

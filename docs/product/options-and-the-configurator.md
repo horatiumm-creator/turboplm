@@ -33,9 +33,9 @@ Conditions are set from the eBOM, not from the Options tab. Open a line with **E
 - Pick one or more values and the line is included only for configurations that selected at least one of them.
 
 > [!NOTE]
-> On an existing line, selecting values *replaces* that line&rsquo;s conditions rather than adding to them. Leave the field untouched and the conditions stay as they are.
+> On an existing line, selecting values *replaces* that line’s conditions rather than adding to them. Leave the field untouched and the conditions stay as they are.
 
-The values offered are only the ones belonging to this part&rsquo;s own option groups. Conditioning a line on another part&rsquo;s option is refused with `Option values must belong to an option group of this part`. Like every other BOM edit, this needs the revision to be In Work.
+The values offered are only the ones belonging to this part’s own option groups. Conditioning a line on another part’s option is refused with `Option values must belong to an option group of this part`. Like every other BOM edit, this needs the revision to be In Work.
 
 ### The rule that decides what is in
 
@@ -63,7 +63,7 @@ The card header repeats the part, the revision and the selections you made, so a
 > [!WARNING]
 > Two things are refused rather than guessed at, both by name. Leaving a required group unanswered gives `Select an option for Battery pack`. Giving two values to a group that is not multi-select gives `Battery pack accepts a single option`. In both cases the message names the group, so you know which control to go back to.
 
-Resolution is a read. It works on any revision, released or not, and it changes nothing — it does not create a variant part, and it does not write to the BOM. What you get is the answer to &ldquo;what does this configuration need?&rdquo;, which is the question a build or a quote actually asks.
+Resolution is a read. It works on any revision, released or not, and it changes nothing — it does not create a variant part, and it does not write to the BOM. What you get is the answer to “what does this configuration need?”, which is the question a build or a quote actually asks.
 
 Deleting an option value, or a whole group, removes the conditions built on it from every BOM line — the confirmation tells you how many lines that is. A line left with no conditions at all afterwards is unconditional, which means it starts appearing in every configuration. Read the count before you confirm.
 

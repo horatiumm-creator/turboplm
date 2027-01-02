@@ -8,11 +8,11 @@ Raise the problem before anyone commits to a solution, and see what happens to t
 
 A change request is the place to write down that something is wrong before anyone has decided what to do about it. It changes nothing on its own: no revision moves, no part is touched. It is a numbered record — **ECR-10001** upwards, allocated when you create it — that someone else can accept or reject, with the reason kept on the record either way.
 
-Requests live under `Changes &rsaquo; Change Requests`. The work of actually changing a design happens on a change order, which is a separate record with its own lifecycle.
+Requests live under `Changes › Change Requests`. The work of actually changing a design happens on a change order, which is a separate record with its own lifecycle.
 
 ## Raising a request
 
-1. **Open `Changes &rsaquo; Change Requests` and click New request**
+1. **Open `Changes › Change Requests` and click New request**
    The button is not shown to a **VIEWER**; read-only accounts can open and read requests but not raise them.
 2. **Fill in `Title`**
    Required, at most 200 characters. This becomes the title of the change order if the request is accepted, so write it as the thing that needs to change rather than as a complaint.
@@ -33,13 +33,13 @@ The **Edit** button on a request appears only while its status is Open. Once a r
 
 Two buttons accept, and they differ only in which change order the request ends up pointing at.
 
-- **Accept &amp; create ECN** — a new change order is created in Draft, titled from the request, carrying the request's description as its reason for change and its priority. If the request named a part, that part is added as the first affected item, with its latest released revision recorded as the "from" revision. A dialog then offers **Open ECN** so you can carry straight on.
+- **Accept & create ECN** — a new change order is created in Draft, titled from the request, carrying the request's description as its reason for change and its priority. If the request named a part, that part is added as the first affected item, with its latest released revision recorded as the "from" revision. A dialog then offers **Open ECN** so you can carry straight on.
 - **Accept — link existing ECN** — search an existing change order by number or title and attach the request to it. Use this when the work is already in flight.
 
 Either way the request moves to Accepted, its resolution is filled in as "Accepted — see ECN-10007", the person who accepted it and the time are recorded, and whoever raised the request is notified. A green banner on the request links through to the change order.
 
 > [!WARNING]
-> A part can be on only one active change order at a time. If the request's part is already on another Draft, In Review or Approved change order, **Accept &amp; create ECN** is refused with "Part P-10004 is already on active ECN ECN-10007 — accept this ECR by linking that ECN instead". Do exactly that: use **Accept — link existing ECN** and pick ECN-10007, so both problems are solved by one change rather than two competing ones.
+> A part can be on only one active change order at a time. If the request's part is already on another Draft, In Review or Approved change order, **Accept & create ECN** is refused with "Part P-10004 is already on active ECN ECN-10007 — accept this ECR by linking that ECN instead". Do exactly that: use **Accept — link existing ECN** and pick ECN-10007, so both problems are solved by one change rather than two competing ones.
 
 ## Rejecting a request
 

@@ -92,7 +92,7 @@ installation is one organisation with no bill. Their absence is the design, not 
 
 Recent direction is visible in the commit history rather than in a plan: the last few months
 brought the consolidated BOM, BOM pinning at release, release recall, phase-in by effective
-date, part supersession, the compliance and obsolescence screens, waivers, the risk register
+date, part stages, part supersession, the compliance and obsolescence screens, waivers, the risk register
 and supplier qualification. **If something here is the reason you would or would not adopt
 TurboPLM, open an issue and say so** — with one maintainer and no sales team, that is genuinely
 the input that reorders this list.
@@ -104,6 +104,19 @@ the input that reorders this list.
 - **Parts & revisions** — part master with lettered revisions (A, B, … Z, AA) and a
   lifecycle state machine: *In Work → In Review → Released → Obsolete*, with reject.
   Released revisions are immutable, enforced server-side.
+- **Part stages** — where the part itself is in its life, across all its revisions: from
+  prototype through production to retired, or whatever steps your company uses. An
+  administrator defines the stages, and what a part needs before it may enter each one:
+  checks TurboPLM answers from its own records (a released revision, released BOM children,
+  required attributes, a document, a compliance declaration, no open NCRs) and approvals by a
+  role or by named people, in order. A stage can also forbid releases, which then refuses them
+  on every release path. Every move is kept in the part's history. Entirely optional: with no
+  stages defined, nothing behaves differently.
+
+![A quadcopter's part page with its stage, Pilot build, in the header, and a side panel listing
+the five stages, what is needed before In production, and who requested and approved the last
+move](media/screenshots/part-stages.png)
+
 - **Multi-level eBOM** — find numbers, quantities, units, reference designators, notes,
   rendered as an indented product-structure tree. Cycle prevention, where-used lookup,
   and children resolving to the latest released revision that is in force — or, once the
@@ -554,7 +567,7 @@ screen is approved.*
 - **Global search** — header omnibox across parts, documents, ECNs, ECRs, requirements
   and manufacturers. It matches record metadata — numbers, titles, statuses — not the
   contents of uploaded files.
-- **Help centre** — 39 articles, searchable, served from the app itself with no network
+- **Help centre** — 42 articles, searchable, served from the app itself with no network
   call. The header's `?` reads the route you are on and offers the article for that screen,
   which is why the registers explain the mechanism once in an article rather than in a
   paragraph above every table. Five of the hosted service's articles are absent here
@@ -728,7 +741,7 @@ truncating your development data between tests.
 ```bash
 cd backend
 npm run test:db:setup     # creates turboplm_test and pushes the schema into it
-npm test                  # 32 suites, every table truncated between tests
+npm test                  # 39 suites, every table truncated between tests
 
 cd ../frontend
 npm test                  # the pure-logic suites: BOM arithmetic, warnings, auth redirect
@@ -860,9 +873,9 @@ turboplm/
 ├── CONTRACTS.md              # pinned API / DTO / business-rule spec
 ├── .github/workflows/ci.yml  # typecheck + both test suites, on every push
 ├── backend/
-│   ├── prisma/schema.prisma  # 87 models: parts, BOM, ECN, quality, projects, RFQ…
+│   ├── prisma/schema.prisma  # 95 models: parts, BOM, ECN, quality, projects, RFQ…
 │   ├── scripts/              # one-off maintenance an operator runs (see Deployment Notes)
-│   ├── tests/                # 32 vitest suites against a real Postgres
+│   ├── tests/                # 39 vitest suites against a real Postgres
 │   └── src/
 │       ├── index.ts          # app wiring, middleware chain
 │       ├── lib/              # prisma, errors, notify, mailer, webhooks, csv, plm helpers

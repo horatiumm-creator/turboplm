@@ -14,7 +14,7 @@ A part carries two parts lists in this tool, and they are separate structures on
 The mBOM is not the eBOM with extra columns. It says where each part goes in, it can consume the same part at two different operations, and it carries material the eBOM never mentions — adhesive, solder, thread-lock. That is why the two are compared rather than merged, and the comparison sits at the top of the tab.
 
 > [!WARNING]
-> Everything on this tab follows the same edit gate as the eBOM: the plan, its operations and their materials can only be changed while the revision you are looking at is In Work. Once it is In Review, Released or Obsolete the buttons are gone, and the server refuses with &ldquo;Revision B is RELEASED and cannot be modified&rdquo;. To change a released process, take a new revision of the part — the new revision starts with a copy of the previous plan, operations and materials included.
+> Everything on this tab follows the same edit gate as the eBOM: the plan, its operations and their materials can only be changed while the revision you are looking at is In Work. Once it is In Review, Released or Obsolete the buttons are gone, and the server refuses with “Revision B is RELEASED and cannot be modified”. To change a released process, take a new revision of the part — the new revision starts with a copy of the previous plan, operations and materials included.
 
 ## Creating the plan
 
@@ -27,7 +27,7 @@ The faster start is **Generate from eBOM**, described below. It creates the plan
 **Add operation** opens a form with these fields:
 
 - `Name` — required. The operation as the floor knows it: Kitting, Press fit, Final assembly, Test.
-- `Seq` — the order operations run in. Leave it blank and the next multiple of ten is assigned (10, 20, 30 and so on), which leaves room to insert an operation later without renumbering everything after it. Type a number that is already used and the save is refused with &ldquo;Sequence number already used&rdquo;.
+- `Seq` — the order operations run in. Leave it blank and the next multiple of ten is assigned (10, 20, 30 and so on), which leaves room to insert an operation later without renumbering everything after it. Type a number that is already used and the save is refused with “Sequence number already used”.
 - `Work center` — free text: the cell, the bench or the machine.
 - `Description` — what the operator does.
 - `Setup minutes` and `Run minutes` — the tool stores both and sums them into the totals line above the table. It does not multiply run time by a build quantity, so record them the way your own costing expects to read them.
@@ -59,7 +59,7 @@ In the materials table the allowance shows in the `Scrap` column, and `Type` sho
 3. **That operation consumes every eBOM line nothing has consumed yet**
    Quantity and unit of measure are copied from the eBOM line. Any part already consumed somewhere in the plan is left alone.
 
-Because it only picks up what is not yet consumed, the button is safe to press twice. The second press changes nothing and says &ldquo;Every eBOM line is already consumed by an operation&rdquo;. With an empty eBOM it refuses with &ldquo;Add eBOM lines before generating a manufacturing plan&rdquo; — build the eBOM first.
+Because it only picks up what is not yet consumed, the button is safe to press twice. The second press changes nothing and says “Every eBOM line is already consumed by an operation”. With an empty eBOM it refuses with “Add eBOM lines before generating a manufacturing plan” — build the eBOM first.
 
 Treat the result as a starting point. One Assembly operation that consumes everything is rarely how the part is really built: split it into real operations and move each material on to the operation that actually draws it.
 
@@ -79,7 +79,7 @@ Rows are sorted worst first, then by part number. The statuses are:
 
 - `eBOM` — the quantity on the engineering line.
 - `mBOM` — the total nominal quantity across every operation that consumes the part. This is the figure the status compares.
-- `With scrap` — the same total with each material&rsquo;s scrap factor applied, highlighted when it differs from the nominal figure. Nothing is wrong when these two disagree; that is what a scrap allowance is for.
+- `With scrap` — the same total with each material’s scrap factor applied, highlighted when it differs from the nominal figure. Nothing is wrong when these two disagree; that is what a scrap allowance is for.
 - `Consumed by` — which operations draw the part, with the quantity and scrap percentage on each. This is how you find the one operation with the wrong quantity when a part is consumed at three of them.
 
 ## Material requirements

@@ -57,6 +57,7 @@ import {
   LifecycleTag,
   LIFECYCLE_META,
 } from '../components/meta';
+import StageRow from '../components/part/StageRow';
 import BomTab from '../components/part/BomTab';
 import SignaturePanel from '../components/SignaturePanel';
 import CbomTab from '../components/part/CbomTab';
@@ -806,6 +807,7 @@ export default function PartDetailPage() {
             <Descriptions.Item label="Created by">{part.createdBy.name}</Descriptions.Item>
             <Descriptions.Item label="Created">{formatDate(part.createdAt)}</Descriptions.Item>
           </Descriptions>
+          <StageRow partId={part.id} refreshKey={part} onChanged={() => void fetchPart()} />
         </Space>
       </Card>
 

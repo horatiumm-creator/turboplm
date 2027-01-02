@@ -21,6 +21,7 @@ import {
   visibleIds,
   writableIds,
 } from '../lib/acl';
+import { startOnDefaultTrack } from '../lib/partStages';
 import { explodeBom } from '../lib/bomExplode';
 import type { Ap242Node, Ap242Usage } from '../lib/ap242';
 import { writeAp242 } from '../lib/ap242';
@@ -1810,6 +1811,7 @@ async function createPartsForUnmatched(
   userId: number,
   sourceFileName: string
 ): Promise<void> {
+  const createdIds: number[] = [];
   for (const node of unmatched) {
     // The scan-max number generator must run on this transaction client, or parts created
     // here are invisible to it and it hands out the same number twice.
@@ -1828,7 +1830,9 @@ async function createPartsForUnmatched(
     });
     byPart.set(created.id, { name: node.name, quantity: node.quantity, by: 'NAME' });
     refs.set(created.id, toPartRef(created));
+    createdIds.push(created.id);
   }
+  await startOnDefaultTrack(tx, createdIds, userId);
   unmatched.length = 0;
 }
 

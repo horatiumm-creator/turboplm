@@ -41,6 +41,7 @@ import type {
   TaskDecision,
   WorkflowRule,
   WorkflowStatus,
+  Regulation,
 } from '../api/types';
 
 export const LIFECYCLE_META: Record<Lifecycle, { label: string; color: string }> = {
@@ -777,3 +778,12 @@ export const SERVICE_STATUS_OPTIONS = (Object.keys(SERVICE_STATUS_META) as Servi
  * server will refuse.
  */
 export const SERVICEABLE_BUILD_STATUSES = ['SHIPPED', 'COMPLETED'] as const;
+
+export const REGULATION_LABEL: Record<Regulation, string> = {
+  ROHS: 'RoHS',
+  REACH_SVHC: 'REACH SVHC',
+  PFAS: 'PFAS',
+  PROP65: 'Prop 65',
+  CONFLICT_MINERALS: 'Conflict minerals',
+  TSCA: 'TSCA',
+};

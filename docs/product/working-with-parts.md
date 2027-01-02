@@ -12,7 +12,9 @@ A part is the thing everything else in TurboPLM hangs off. It has one identity t
 
 The search box, `Search part number or name`, matches either field, anywhere in it and ignoring case: typing `bracket` finds `Motor Mount Bracket`, and typing `10042` finds `P-10042`. It does not search descriptions or attribute values.
 
-Two filters sit beside it. `Category` matches the part&rsquo;s category exactly. `Lifecycle` is the one worth understanding: it filters on the state of the part&rsquo;s *latest* revision, not on whether the part has ever had a revision in that state. A part on rev A Released and rev B In Work answers to In Work and not to Released, because B is the latest.
+Two filters sit beside it. `Category` matches the part’s category exactly. `Lifecycle` is the one worth understanding: it filters on the state of the part’s *latest* revision, not on whether the part has ever had a revision in that state. A part on rev A Released and rev B In Work answers to In Work and not to Released, because B is the latest.
+
+If an administrator has set up [part stages](../admin/part-stages.md), there is also a `Stage` filter, which can pick out parts that are not on a track, and a Stage column.
 
 The list shows twenty parts a page, sorted by part number, and the page-size control at the bottom goes up to 100. The columns are Part Number, Name, Category, Rev, State, UoM, Revisions (how many the part has) and Created.
 
@@ -31,28 +33,28 @@ The list shows twenty parts a page, sorted by part number, and the page-size con
 
 ### What the six categories mean
 
-The category is TurboPLM&rsquo;s classification. It is not decoration: it decides which custom attributes the part has, and it is what the material-planning report uses to decide which parts ought to have a material declared.
+The category is TurboPLM’s classification. It is not decoration: it decides which custom attributes the part has, and it is what the material-planning report uses to decide which parts ought to have a material declared.
 
 - **Assembly** — something built from other parts. This is the category that normally carries an eBOM.
 - **Mechanical** — a made part: machined, moulded, fabricated, printed. Mechanical parts are expected to declare a material.
 - **Electrical** — a component with reference designators: resistors, connectors, boards.
-- **Purchased** — bought complete to a supplier&rsquo;s specification, with nothing of yours inside it.
+- **Purchased** — bought complete to a supplier’s specification, with nothing of yours inside it.
 - **Raw material** — stock consumed rather than assembled. Also expected to declare a material.
 - **Software** — firmware or an application that ships as part of the product.
 
 > [!NOTE]
-> You can change a part&rsquo;s category later from **Edit** on the part page. Attributes belong to a category, so a part that moves category answers to a different set of attributes afterwards.
+> You can change a part’s category later from **Edit** on the part page. Attributes belong to a category, so a part that moves category answers to a different set of attributes afterwards.
 
 ## The part page
 
-The header carries the part number, the name and the category, plus **Edit** and **Delete**. Below it is the revision bar: a `Revision` selector listing every revision as &ldquo;Rev B &mdash; In Work&rdquo;, the lifecycle tag, and whichever actions that revision allows — **Submit for review**, **Approve &amp; release**, **Reject**, **Mark obsolete**, **New revision**.
+The header carries the part number, the name and the category, plus **Edit** and **Delete**. Below it is the revision bar: a `Revision` selector listing every revision as “Rev B — In Work”, the lifecycle tag, and whichever actions that revision allows — **Submit for review**, **Approve & release**, **Reject**, **Mark obsolete**, **New revision**.
 
 Everything under the revision bar is about the *selected revision*, not about the part in general. Switching revision switches the BOM, the process plan and the cost with it. The selected revision is in the address bar, so a link you paste into a ticket reopens the same one.
 
 ### The tabs
 
 - **Overview** — the revision at a glance: lifecycle, how many BOM lines, whether it has a process plan, who created it, when it was released, and the change note. While the revision is In Work the change note is editable in place, with **Save change note** beneath it.
-- **Attributes** — the custom fields defined for this part&rsquo;s category. The tab only appears when the category has any defined (an **ADMIN** always sees it, so they can tell that none are defined yet).
+- **Attributes** — the custom fields defined for this part’s category. The tab only appears when the category has any defined (an **ADMIN** always sees it, so they can tell that none are defined yet).
 - **cBOM** — the assembly structure read out of a linked CAD model, and how it compares with the eBOM.
 - **eBOM** — the engineering bill of materials: what this revision is made of.
 - **Where Used** — every BOM that contains this part.
@@ -61,31 +63,31 @@ Everything under the revision bar is about the *selected revision*, not about th
 - **Compliance** — the substance declarations behind this part and what they add up to. See [Substance compliance and the assembly roll-up](../product/substance-compliance.md) .
 - **Options** — option groups and values, if this is a configurable product.
 - **Documents** — two lists: documents attached to the part, and documents attached to this specific revision.
-- **Sourcing** — the approved manufacturer list, and the part&rsquo;s unit cost.
-- **Cost** — the rolled-up cost of this revision&rsquo;s whole structure.
+- **Sourcing** — the approved manufacturer list, and the part’s unit cost.
+- **Cost** — the rolled-up cost of this revision’s whole structure.
 - **Requirements** — the requirements this part satisfies.
 - **History** — every revision of the part, with its change note, who created it and when it was released. Clicking a revision here selects it.
 
 ## Custom attributes
 
-Attributes are extra fields defined per category — a thickness and a finish on Mechanical parts, an IP rating on Electrical ones. Only an **ADMIN** can define them, at `Admin &rsaquo; Attributes`; everyone with a write role fills them in, from **Edit attributes** on the **Attributes** tab.
+Attributes are extra fields defined per category — a thickness and a finish on Mechanical parts, an IP rating on Electrical ones. Only an **ADMIN** can define them, at `Admin › Attributes`; everyone with a write role fills them in, from **Edit attributes** on the **Attributes** tab.
 
 An attribute has a type — text, number, date, yes/no, or a list of allowed values — and the editor gives you the right control for it. A definition marked required shows a red `required` tag while the value is empty. That tag is a prompt, not a gate: nothing in the part lifecycle refuses to move because an attribute is blank.
 
 ## Unit cost, and how it rolls up
 
-A part&rsquo;s unit cost lives on the **Sourcing** tab, beside the approved manufacturer list, under `Unit cost`. Press the small **Edit** beside the figure, type it, and confirm.
+A part’s unit cost lives on the **Sourcing** tab, beside the approved manufacturer list, under `Unit cost`. Press the small **Edit** beside the figure, type it, and confirm.
 
-The **Cost** tab walks the selected revision&rsquo;s whole structure and totals it. For each part in the tree it uses the part&rsquo;s own unit cost where one is set; otherwise it adds up its children, which is why a subassembly with no cost of its own still shows a figure, marked `roll-up`. Extended cost is that figure times the quantity on the line.
+The **Cost** tab walks the selected revision’s whole structure and totals it. For each part in the tree it uses the part’s own unit cost where one is set; otherwise it adds up its children, which is why a subassembly with no cost of its own still shows a figure, marked `roll-up`. Extended cost is that figure times the quantity on the line.
 
 > [!NOTE]
-> Where a part has no unit cost *and* no children to add up, it has nothing to contribute and the total cannot be completed. The tab says so — a warning naming every part with no cost, so a total is never presented as complete when it is not. Fill those in on each part&rsquo;s **Sourcing** tab and the total resolves.
+> Where a part has no unit cost *and* no children to add up, it has nothing to contribute and the total cannot be completed. The tab says so — a warning naming every part with no cost, so a total is never presented as complete when it is not. Fill those in on each part’s **Sourcing** tab and the total resolves.
 
 ## Where Used — what breaks if I change this
 
 **Where Used** answers the question you ask before touching anything: who depends on this part? It lists every BOM line anywhere in the workspace that has this part as a child — the parent part, the parent revision and its state, the find number and the quantity — newest parent revision first. Released parents are the ones that matter: changing this part means a change order against each of them.
 
-A part used nowhere says &ldquo;This part is not used in any BOM&rdquo;, which is also the condition for being able to delete it.
+A part used nowhere says “This part is not used in any BOM”, which is also the condition for being able to delete it.
 
 ## Deleting a part
 

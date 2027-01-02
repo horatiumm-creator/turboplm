@@ -149,6 +149,20 @@ const SHOTS = [
     fullPage: true,
   },
   /*
+   * The stage panel of a part that has moved at least once, so there is a history to show. The
+   * seed defines no stages: use the standard track under Admin > Workflows, add the existing
+   * parts to it and move the part before running this one.
+   */
+  {
+    file: 'part-stages.png',
+    path: PART_PATH,
+    tab: null,
+    email: 'admin@turboplm.local',
+    password: 'admin1234',
+    click: 'button:has-text("Details")',
+    wait: '.ant-drawer-open >> text=History',
+  },
+  /*
    * The KiCad import, mid-preview. Framed on the dialog rather than the page because the dialog
    * IS the subject and the part page behind it is dimmed to nothing anyway.
    *

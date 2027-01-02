@@ -2,7 +2,7 @@
 
 ## Documentation
 
-The 39 help articles under `frontend/src/help/articles` are the reference documentation for
+The 42 help articles under `frontend/src/help/articles` are the reference documentation for
 TurboPLM. They are written once, as TSX, and published three ways from that single source so
 the in-app help, the repository docs and turboplm.com can never disagree:
 

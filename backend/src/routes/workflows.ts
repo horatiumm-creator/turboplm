@@ -11,6 +11,7 @@ import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { AclUser, aclFilter } from '../lib/acl';
+import { assertStagesAllowRelease } from '../lib/partStages';
 import { requireAdmin } from '../middleware/rbac';
 import { notifyUsers } from '../lib/notify';
 
@@ -749,6 +750,17 @@ router.post(
             `Cannot approve: no working revision for: ${names} — the change owner must start the change before final approval`
           );
         }
+        // Rule PS6, for the same reason: an order approved here has to be releasable.
+        const affected = await tx.ecnItem.findMany({
+          where: { ecnId: ecn.id },
+          select: { partId: true },
+        });
+        await assertStagesAllowRelease(
+          tx,
+          affected.map((item) => item.partId),
+          aclUser(req),
+          'approve'
+        );
         await conditionalWorkflowUpdate(
           { currentSeq: task.seq },
           { status: WorkflowStatus.COMPLETED, completedAt: now }

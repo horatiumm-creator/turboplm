@@ -12,14 +12,14 @@ Attributes belong to a category, not to the whole workspace. A thickness defined
 
 ## Who does what
 
-Only an **ADMIN** creates, changes or deletes a definition, at [Admin &rsaquo; Attributes](https://saas.turboplm.com/admin/attributes). The Admin menu is not shown to anyone else, and typing the address directly sends a non-admin back to the dashboard.
+Only an **ADMIN** creates, changes or deletes a definition, at [Admin › Attributes](https://saas.turboplm.com/admin/attributes). The Admin menu is not shown to anyone else, and typing the address directly sends a non-admin back to the dashboard.
 
 Filling the values in needs an **ENGINEER** or **ADMIN** role. A **VIEWER** sees the values but gets no **Edit attributes** button.
 
 ## Defining an attribute
 
 1. **Pick the category first**
-   The `Part category` selector at the top of `Admin &rsaquo; Attributes` decides which definitions you are looking at and which category a new one lands on. The choices are Assembly, Mechanical, Electrical, Purchased, Raw material and Software.
+   The `Part category` selector at the top of `Admin › Attributes` decides which definitions you are looking at and which category a new one lands on. The choices are Assembly, Mechanical, Electrical, Purchased, Raw material and Software.
 2. **Click New attribute**
    The dialog is titled "New attribute" and has five fields.
 3. **Name — the internal identifier**
@@ -36,15 +36,15 @@ Filling the values in needs an **ENGINEER** or **ADMIN** role. A **VIEWER** sees
 
 ### What each type accepts
 
-Values are checked against the definition&apos;s type when the part is saved, and a value that does not fit is refused with a message naming the label.
+Values are checked against the definition's type when the part is saved, and a value that does not fit is refused with a message naming the label.
 
 - `Text` — anything. No validation at all.
-- `Number` — must parse as a finite number, otherwise *&ldquo;Wall thickness&rdquo; must be a number*. The part page gives you a numeric field.
+- `Number` — must parse as a finite number, otherwise *“Wall thickness” must be a number*. The part page gives you a numeric field.
 - `Date` — a date picker on the part page; a value that is not a readable date is refused with *must be a valid date*.
 - `Yes/No` — a switch. It reads back as Yes or No on the part.
 - `List of choices` — a dropdown limited to the choices you supplied. Anything else is refused with *must be one of:* followed by the list, which is also the quickest way to see what the choices currently are.
 
-### What &ldquo;Required&rdquo; actually does
+### What “Required” actually does
 
 It marks the attribute. In the definitions table the row gets a red `required` tag, and on a part where the value is still empty the value column shows a red `required` tag instead of a dash — so the gap is visible to whoever opens the part.
 
@@ -63,9 +63,9 @@ It marks the attribute. In the definitions table the row gets a red `required` t
 > [!NOTE]
 > Attribute values are part data, not revision data. They are not versioned, they are not frozen when a revision is released, and changing one does not create a revision. If a value has to be controlled — a tested breakdown voltage, say — it belongs in a released document or on the drawing, not only here.
 
-## Changing a part&apos;s category
+## Changing a part's category
 
-A part&apos;s category is editable from **Edit** on the part page. Move a part to a different category and it immediately shows that category&apos;s attributes instead. The values recorded under the old category are not shown any more, but they are not thrown away either: move the part back and they reappear.
+A part's category is editable from **Edit** on the part page. Move a part to a different category and it immediately shows that category's attributes instead. The values recorded under the old category are not shown any more, but they are not thrown away either: move the part back and they reappear.
 
 ## Changing or deleting a definition
 
@@ -80,10 +80,10 @@ A part&apos;s category is editable from **Edit** on the part page. Move a part t
 
 ## When something is refused
 
-- *Attribute &ldquo;wall\_thickness&rdquo; already exists for category MECHANICAL* (409) — that internal name is taken on this category. The same name on a different category is fine; uniqueness is per category, not workspace-wide.
+- *Attribute “wall\_thickness” already exists for category MECHANICAL* (409) — that internal name is taken on this category. The same name on a different category is fine; uniqueness is per category, not workspace-wide.
 - *name must be lowercase letters, digits and underscores (starting with a letter), at most 40 characters* — a capital letter, a space, a hyphen or a leading digit. The dialog catches most of these before it sends.
 - *options are required for a LIST attribute* — a list type with no choices. Add at least one.
-- *&ldquo;Finish&rdquo; does not apply to SOFTWARE parts* (400) — a value was sent for a definition belonging to a different category than the part. From the screen this only happens if somebody changed the part&apos;s category in another tab while your dialog was open; reload the part.
+- *“Finish” does not apply to SOFTWARE parts* (400) — a value was sent for a definition belonging to a different category than the part. From the screen this only happens if somebody changed the part's category in another tab while your dialog was open; reload the part.
 - No **New attribute** button, or the address bounces you to the dashboard — you are not an **ADMIN**. Ask an administrator to add the definition; you can still fill the values in once it exists.
 
 ## See also

@@ -13,6 +13,7 @@ import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
 import { AclUser, REDACTED, aclFilter, visibleIds } from '../lib/acl';
+import { StageApprovalEntryDto, waitingStageApprovals } from '../lib/partStages';
 
 const router = Router();
 router.use(requireAuth);
@@ -74,6 +75,7 @@ interface MyWorkDto {
     ecn: { id: number; ecnNumber: string; title: string };
     createdAt: string;
   }[];
+  pendingStageApprovals: StageApprovalEntryDto[];
   inWorkRevisions: {
     id: number;
     revision: string;
@@ -192,7 +194,8 @@ router.get(
     const userId = currentUserId(req);
     const user = aclUser(req);
 
-    const [reviews, tasks, revisions, ecrs, ecns] = await Promise.all([
+    const [stageApprovals, reviews, tasks, revisions, ecrs, ecns] = await Promise.all([
+      waitingStageApprovals(prisma, user),
       // My PENDING reviews on ECNs currently in review, newest first. The filter
       // belongs on the `ecn` relation, not on the review — the ECN is what owns
       // the grants, and it is what this row's nested select exposes.
@@ -317,6 +320,7 @@ router.get(
           },
           createdAt: task.createdAt.toISOString(),
         })),
+      pendingStageApprovals: stageApprovals,
       inWorkRevisions: revisions.map((rev) => {
         const managing = rev.ecnItemsTo.length > 0 ? rev.ecnItemsTo[0].ecn : null;
         return {

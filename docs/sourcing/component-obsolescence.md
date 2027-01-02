@@ -6,7 +6,7 @@ Filing manufacturer notices against the MPNs they name, what attaching one write
 
 ---
 
-`Sourcing &rsaquo; Obsolescence` has two tabs. **Notices** is the register of what manufacturers have told you, as received. **Risk** is the report of what this organisation is exposed to as a result. Open it from [Obsolescence](https://saas.turboplm.com/obsolescence) in the Sourcing section of the rail.
+`Sourcing › Obsolescence` has two tabs. **Notices** is the register of what manufacturers have told you, as received. **Risk** is the report of what this organisation is exposed to as a result. Open it from [Obsolescence](https://saas.turboplm.com/obsolescence) in the Sourcing section of the rail.
 
 **notice** — one letter or bulletin from one manufacturer, filed once and then attached to each of the manufacturer part numbers it names. The filing is the record; the attachment is what makes it reach your parts.
 
@@ -39,10 +39,10 @@ Notice numbers run in one sequence across all four kinds rather than one per kin
 
 Click a row in the register to open the notice. Underneath its details is the list of `MPNs on this notice` with the count beside it, and, for anybody who can edit, an `Attach an MPN` panel.
 
-Choose the `Part` the MPN sits on, then the `MPN` itself from that part&rsquo;s approved manufacturer list. The MPN list stays disabled until a part is chosen, because there is no way to search manufacturer parts across the whole master — and a notice names an MPN you already know the part for. Each option shows the manufacturer beside the MPN, so a row made by the wrong manufacturer is visible before you press anything rather than after. Add an optional `Disposition` — your decision about this MPN in a few words, *last-time-buy* or *requalify* — and press **Attach**.
+Choose the `Part` the MPN sits on, then the `MPN` itself from that part’s approved manufacturer list. The MPN list stays disabled until a part is chosen, because there is no way to search manufacturer parts across the whole master — and a notice names an MPN you already know the part for. Each option shows the manufacturer beside the MPN, so a row made by the wrong manufacturer is visible before you press anything rather than after. Add an optional `Disposition` — your decision about this MPN in a few words, *last-time-buy* or *requalify* — and press **Attach**.
 
 > [!WARNING]
-> **Attaching writes the part&rsquo;s lifecycle.** This is not a filing action with no consequences: the notice&rsquo;s assertion is copied onto the manufacturer part there and then — lifecycle, end-of-life announced date, last-time-buy date and replacement MPN. The toast says what happened: &ldquo;MPN attached — the part lifecycle was advanced if the notice said so.&rdquo;
+> **Attaching writes the part’s lifecycle.** This is not a filing action with no consequences: the notice’s assertion is copied onto the manufacturer part there and then — lifecycle, end-of-life announced date, last-time-buy date and replacement MPN. The toast says what happened: “MPN attached — the part lifecycle was advanced if the notice said so.”
 
 The MPN must be made by the manufacturer that sent the notice. Anything else comes back as `That manufacturer part is made by a different manufacturer than the notice is from` . There is no database relationship forcing that — the check exists because an item attached across manufacturers means somebody picked the wrong row out of a long list, and the next thing the server would do is write an end-of-life date onto whatever they picked. A conflict costs one re-click; the alternative is a live part reported obsolete, or an obsolete one nobody looks at again. One item per notice and MPN, so a repeat is refused with `This notice already names that manufacturer part`.
 
@@ -50,27 +50,27 @@ The MPN must be made by the manufacturer that sent the notice. Anything else com
 
 The order is `Unknown` → `Active` → `Not recommended` → `EOL announced` → `Obsolete`, and attaching a notice only ever moves a part along it. Never back.
 
-Notices arrive out of order in real life. A distributor forwards an old NRND bulletin months after the manufacturer&rsquo;s EOL letter, and the inbox order has nothing to do with the order things were decided in. A bulletin saying the part is merely not recommended must not be able to un-announce an end-of-life, so it cannot. A `PCN` asserts no lifecycle at all and moves nothing.
+Notices arrive out of order in real life. A distributor forwards an old NRND bulletin months after the manufacturer’s EOL letter, and the inbox order has nothing to do with the order things were decided in. A bulletin saying the part is merely not recommended must not be able to un-announce an end-of-life, so it cannot. A `PCN` asserts no lifecycle at all and moves nothing.
 
 Where two notices name two last-time-buy dates on the same MPN, **the earliest binds**. The column header on the register says so. Taking the later date would tell purchasing they have more time than they do, which is the single most expensive error this feature can make; taking the earlier one at worst buys stock sooner than strictly necessary.
 
 ### The facts are carried onto the part, so deleting the notice changes nothing
 
-Everything a notice asserts is copied onto the manufacturer part, rather than being read back through the notice whenever somebody asks. That has one visible consequence, and both the **Detach** and the **Delete notice** confirmations spell it out before you commit: the lifecycle, end-of-life announced date, last-time-buy date and replacement MPN *survive*. Deleting removes the filing, not the facts, and the toast repeats it: &ldquo;Notice deleted. The lifecycle facts it carried onto the parts remain.&rdquo;
+Everything a notice asserts is copied onto the manufacturer part, rather than being read back through the notice whenever somebody asks. That has one visible consequence, and both the **Detach** and the **Delete notice** confirmations spell it out before you commit: the lifecycle, end-of-life announced date, last-time-buy date and replacement MPN *survive*. Deleting removes the filing, not the facts, and the toast repeats it: “Notice deleted. The lifecycle facts it carried onto the parts remain.”
 
 That is the point of carrying them across. If the lifecycle lived only on the notice, a tidy-up — a superseded bulletin deleted, a duplicate filing removed — would quietly make an ending part look live again. A record that forgets an end-of-life when somebody deletes an email is worse than no record.
 
 > [!NOTE]
-> For the same reason, editing a notice&rsquo;s dates does not reach back into the parts already attached to it. A correction to a notice is a prompt for a human to go and look at the part, not a licence for an edit to rewrite facts somebody has since acted on.
+> For the same reason, editing a notice’s dates does not reach back into the parts already attached to it. A correction to a notice is a prompt for a human to go and look at the part, not a licence for an edit to rewrite facts somebody has since acted on.
 
-## The manufacturer&rsquo;s lifecycle is not your sourcing status
+## The manufacturer’s lifecycle is not your sourcing status
 
 Rule OB3, and the reason the risk table has two chip columns that look deliberately different. They are two different facts about the same MPN and they are never merged.
 
-- `Lifecycle` is **the manufacturer&rsquo;s fact**: Active, Not recommended, EOL announced, Obsolete, Unknown. It is written by the notices you attach, and it is theirs, not yours.
-- `Sourcing status — ours` is **this organisation&rsquo;s own decision**: preferred, approved, alternate, or one you have stopped using. It is changed on the part&rsquo;s **Sourcing** tab and nowhere on this screen. The chip is prefixed `OURS` and styled differently so no glance can read one column as the other.
+- `Lifecycle` is **the manufacturer’s fact**: Active, Not recommended, EOL announced, Obsolete, Unknown. It is written by the notices you attach, and it is theirs, not yours.
+- `Sourcing status — ours` is **this organisation’s own decision**: preferred, approved, alternate, or one you have stopped using. It is changed on the part’s **Sourcing** tab and nowhere on this screen. The chip is prefixed `OURS` and styled differently so no glance can read one column as the other.
 
-They disagree constantly and both answers are legitimate. A part you still call preferred can be end-of-life at the factory — that is exactly what the months between an EOL announcement and the last ship date look like while you burn down stock and qualify a replacement. A manufacturer announcing EOL does not get to decide that you have dropped the part, and a supplier&rsquo;s email does not get to edit a procurement decision. Merging them would let one silently rewrite the other, in whichever direction happened to be written last.
+They disagree constantly and both answers are legitimate. A part you still call preferred can be end-of-life at the factory — that is exactly what the months between an EOL announcement and the last ship date look like while you burn down stock and qualify a replacement. A manufacturer announcing EOL does not get to decide that you have dropped the part, and a supplier’s email does not get to edit a procurement decision. Merging them would let one silently rewrite the other, in whichever direction happened to be written last.
 
 ## Reading the risk report
 
@@ -89,7 +89,7 @@ The counts come from count queries over everything. The two tables below them ar
 
 One row per MPN the manufacturer has stopped standing behind, with the internal part it hangs off, both status columns, the last-time-buy, the units of the products it reaches, and the sort inputs that placed it where it is. Expand a row for the products it reaches, with the BOM path to each, and the notices that said so.
 
-There is no composite risk score. The report publishes its sort *inputs* instead — `Last-time-buy bucket`, `Units shipped`, `Lifecycle`, in precedence order, with each row&rsquo;s own values in its `Sort inputs` cell — because one blended number would hide which input mattered for a given row.
+There is no composite risk score. The report publishes its sort *inputs* instead — `Last-time-buy bucket`, `Units shipped`, `Lifecycle`, in precedence order, with each row’s own values in its `Sort inputs` cell — because one blended number would hide which input mattered for a given row.
 
 ### No date is its own bucket
 
@@ -97,19 +97,19 @@ The last-time-buy buckets are `Passed`, `Within 30 days`, `Within 90 days`, `Wit
 
 That last one is not a tidy-up for missing data. An absent last-time-buy is not a distant one, and it is certainly not a passed one, so it is never rendered as either. The cell says it in words beneath the tag: *No last-time-buy date has been given — that is not the same as a distant one.* `Passed` is true only when a date exists and has gone by, and days remaining go negative once it has — *42 days ago — the window has shut*.
 
-These rows sort last because they cannot be ordered against a date, and the report says so rather than letting the position imply safety: &ldquo;They sort last because they cannot be ordered against a date, not because they are less urgent — nobody has been told when the window shuts.&rdquo;
+These rows sort last because they cannot be ordered against a date, and the report says so rather than letting the position imply safety: “They sort last because they cannot be ordered against a date, not because they are less urgent — nobody has been told when the window shuts.”
 
 ### The Unknown lifecycle table
 
-Its own section, never folded in with the at-risk rows and never counted as Active. `Unknown` means nobody has asked the manufacturer, which is a different state from &ldquo;we asked and they still ship it&rdquo; and a far more common one — it is the default for every AML row until somebody files something. The report states that too: &ldquo;That is not low risk: nobody has asked the manufacturer. They are listed separately rather than counted as active.&rdquo;
+Its own section, never folded in with the at-risk rows and never counted as Active. `Unknown` means nobody has asked the manufacturer, which is a different state from “we asked and they still ship it” and a far more common one — it is the default for every AML row until somebody files something. The report states that too: “That is not low risk: nobody has asked the manufacturer. They are listed separately rather than counted as active.”
 
-These rows are deliberately lighter than the at-risk rows: the MPN, the manufacturer, the internal part, and whether there is a `Notice on file`. The action an unknown row implies is &ldquo;go and ask the manufacturer&rdquo;, which needs nothing more than that. A notice on file with no lifecycle recorded from it is the interesting case — it is evidence that a conversation happened and that its answer was never written down.
+These rows are deliberately lighter than the at-risk rows: the MPN, the manufacturer, the internal part, and whether there is a `Notice on file`. The action an unknown row implies is “go and ask the manufacturer”, which needs nothing more than that. A notice on file with no lifecycle recorded from it is the interesting case — it is evidence that a conversation happened and that its answer was never written down.
 
 ### Rows you cannot read are counted, not dropped
 
 An at-risk MPN hanging off an internal part your access does not reach appears as a `Restricted` tag with its identity stripped, and it is counted in `At risk, restricted` and `Unknown, restricted`. Those two cards are on screen at zero as well as above it, so a zero is a statement rather than an absence. Unit counts carry their own excluded figure for the same reason: *12 units excluded because you may not read them*.
 
-A report that silently omitted them would answer &ldquo;no outstanding exposure&rdquo; when there are three, which is the one error this screen must not make. Nothing in the notification path leaks the other way either: telling somebody that an MPN on a part they cannot see is going end-of-life would hand them everything the access rules are there to withhold.
+A report that silently omitted them would answer “no outstanding exposure” when there are three, which is the one error this screen must not make. Nothing in the notification path leaks the other way either: telling somebody that an MPN on a part they cannot see is going end-of-life would hand them everything the access rules are there to withhold.
 
 ## There is no recommended buy quantity
 

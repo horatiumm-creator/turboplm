@@ -1,5 +1,5 @@
 import type { HelpArticle } from '../../types';
-import { Btn, Field, H2, H3, Note, P, Path, SeeAlso, Term, UL, Warn } from '../../prose';
+import { Btn, Field, H2, H3, Note, P, Path, SeeAlso, Term, UL, Warn, Link } from '../../prose';
 
 export const article: HelpArticle = {
   slug: 'lifecycle-and-the-edit-gate',
@@ -60,8 +60,13 @@ export const article: HelpArticle = {
         and change with the state: <Btn>Submit for review</Btn> in In Work,{' '}
         <Btn>Approve &amp; release</Btn> and <Btn>Reject</Btn> in In Review,{' '}
         <Btn>Mark obsolete</Btn> once Released. Reject sends the revision back to In Work with
-        nothing lost. Once a revision is Released there is no way back to In Work — changing the
-        design again means a new revision.
+        nothing lost. Changing a Released design means a new revision; the one exception is
+        recalling a release that should not have happened, described in{' '}
+        <Link to="/help/managing-a-release">Managing a release</Link>.
+      </P>
+      <P>
+        These states describe one revision. Where the part itself is in its life, from prototype
+        to retirement, is its stage: see <Link to="/help/part-stages">Part stages</Link>.
       </P>
 
       <H2>The edit gate</H2>

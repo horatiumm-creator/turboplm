@@ -173,6 +173,11 @@ export const article: HelpArticle = {
             the thing to build.
           </>,
           <>
+            <Path>part.stage_changed</Path> — a part has moved to another stage of its track, or
+            been taken off it. Not sent when parts are added to a track in bulk, or start on one
+            because they were just created or their category changed.
+          </>,
+          <>
             <Path>ecn.submitted</Path>, <Path>ecn.approved</Path>, <Path>ecn.released</Path> — the
             change order&apos;s transitions.
           </>,

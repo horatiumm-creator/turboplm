@@ -6,7 +6,7 @@ A schematic export is a flat list keyed by reference designator, not an indented
 
 ---
 
-Export the bill of materials from your schematic as CSV, attach it to the assembly&#39;s part in TurboPLM, and import it into the eBOM. There is nothing to install, and nothing is ever written back into your design.
+Export the bill of materials from your schematic as CSV, attach it to the assembly's part in TurboPLM, and import it into the eBOM. There is nothing to install, and nothing is ever written back into your design.
 
 ## Choose the tool that wrote the file
 
@@ -14,7 +14,7 @@ On the import dialog, the first choice is **Spreadsheet**, **KiCad** or **Altium
 
 - A mechanical BOM is a **tree**, keyed by part number, with a level or parent column saying where each row sits. TurboPLM refuses a file with neither, because a list of parts with no parent could equally be a catalog.
 - A schematic BOM is **one flat level**, keyed by reference designator. There is no deeper structure in a netlist to lose. Choosing the tool says so, and every row is read as a component of the assembly you are importing into.
-- KiCad&#39;s `Value` and Altium&#39;s `Comment` hold what the component *is* — `10k`, `100nF` — not a remark about it. Read as an ordinary spreadsheet, `Comment` would be filed as a note and the one column that says what the part is would be lost. Under the KiCad and Altium profiles it becomes the part&#39;s name instead, and a `Description` column, where the file has one, is still the description.
+- KiCad's `Value` and Altium's `Comment` hold what the component *is* — `10k`, `100nF` — not a remark about it. Read as an ordinary spreadsheet, `Comment` would be filed as a note and the one column that says what the part is would be lost. Under the KiCad and Altium profiles it becomes the part's name instead, and a `Description` column, where the file has one, is still the description.
 
 ## Your schematic has to carry the part number
 
@@ -27,12 +27,12 @@ This is the one column a stock export does not come with, and the only one Turbo
 3. **Export the BOM with that column, and map it on the import screen**
 
 > [!NOTE]
-> The column can hold your own part numbers or the manufacturer&#39;s. Manufacturer part numbers make a usable part number as long as they are letters, digits, dots, dashes and underscores — a number containing a space or a slash will be refused later when you try to edit the part.
+> The column can hold your own part numbers or the manufacturer's. Manufacturer part numbers make a usable part number as long as they are letters, digits, dots, dashes and underscores — a number containing a space or a slash will be refused later when you try to edit the part.
 
 ## What the import does with each column
 
-- `Refs`, `Reference`, `Reference(s)`, `Ref` and Altium&#39;s `Designator` all become the line&#39;s reference designators. A collapsed run like `C13-C15` counts as the three components it stands for.
-- `Qty`, `Qnty` and `Quantity` become the quantity. If the file has no quantity column at all — some of KiCad&#39;s older scripts export one row per designator and no count — the designators are counted instead.
+- `Refs`, `Reference`, `Reference(s)`, `Ref` and Altium's `Designator` all become the line's reference designators. A collapsed run like `C13-C15` counts as the three components it stands for.
+- `Qty`, `Qnty` and `Quantity` become the quantity. If the file has no quantity column at all — some of KiCad's older scripts export one row per designator and no count — the designators are counted instead.
 - The same part appearing on several rows is **merged onto one line**, and the quantity is counted off the designators those rows name between them. An ungrouped export listing R1, R2 and R3 on three rows becomes one line with a quantity of three. A row printed twice stays at the quantity it states, and two groups that share a designator count it once. Where a file names no designators at all there is nothing to count, so the quantities are added instead.
 - `Footprint`, `Datasheet` and `LibRef` are not imported. They describe the symbol and the land pattern, which belong to the design, not to the part master.
 

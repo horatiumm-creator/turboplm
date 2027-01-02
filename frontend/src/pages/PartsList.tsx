@@ -19,7 +19,7 @@ import { CopyOutlined, PlusOutlined } from '@ant-design/icons';
 import * as api from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
-import type { Lifecycle, Paged, PartCategory, PartSummary } from '../api/types';
+import type { Lifecycle, Paged, PartCategory, PartSummary, PartTrack } from '../api/types';
 import { CATEGORY_OPTIONS, CategoryTag, formatDate, LIFECYCLE_OPTIONS, LifecycleTag } from '../components/meta';
 
 interface NewPartValues {
@@ -42,6 +42,8 @@ export default function PartsList() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<PartCategory | undefined>(undefined);
   const [lifecycle, setLifecycle] = useState<Lifecycle | undefined>(undefined);
+  const [stage, setStage] = useState<number | 'none' | undefined>(undefined);
+  const [tracks, setTracks] = useState<PartTrack[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
@@ -56,6 +58,7 @@ export default function PartsList() {
         search: search || undefined,
         category,
         lifecycle,
+        stage,
         page,
         pageSize,
       });
@@ -65,11 +68,16 @@ export default function PartsList() {
     } finally {
       setLoading(false);
     }
-  }, [search, category, lifecycle, page, pageSize, message]);
+  }, [search, category, lifecycle, stage, page, pageSize, message]);
 
   useEffect(() => {
     void fetchParts();
   }, [fetchParts]);
+
+  useEffect(() => {
+    // Silent on failure: without the tracks the page is the one it always was.
+    api.listPartTracks().then(setTracks, () => setTracks([]));
+  }, []);
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
     setPage(pagination.current ?? 1);
@@ -136,6 +144,15 @@ export default function PartsList() {
       render: (_value, record) =>
         record.latestRevision ? <LifecycleTag lifecycle={record.latestRevision.lifecycle} /> : '—',
     },
+    ...(tracks.length > 0
+      ? [
+          {
+            title: 'Stage',
+            key: 'stage',
+            render: (_value: unknown, record: PartSummary) => record.stage?.name ?? '—',
+          },
+        ]
+      : []),
     {
       title: 'UoM',
       dataIndex: 'uom',
@@ -216,6 +233,25 @@ export default function PartsList() {
                 setPage(1);
               }}
             />
+            {tracks.length > 0 && (
+              <Select
+                placeholder="Stage"
+                allowClear
+                style={{ width: 200 }}
+                value={stage}
+                onChange={(value?: number | 'none') => {
+                  setStage(value);
+                  setPage(1);
+                }}
+                options={[
+                  ...tracks.map((track) => ({
+                    label: track.name,
+                    options: track.stages.map((s) => ({ value: s.id, label: s.name })),
+                  })),
+                  { value: 'none', label: 'Not on a track' },
+                ]}
+              />
+            )}
           </Space>
 
           <Table<PartSummary>

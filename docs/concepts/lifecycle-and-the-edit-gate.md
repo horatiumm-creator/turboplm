@@ -15,7 +15,9 @@ A lifecycle state belongs to a revision, not to a part. One part can hold a Rele
 - **Released** — this is the design of record. It is what other BOMs resolve to, what production is built against, and it cannot be edited again.
 - **Obsolete** — superseded, and kept. Nothing is deleted; the revision simply stops being the one other BOMs pick up.
 
-The buttons that move between them sit to the right of the `Revision` selector and change with the state: **Submit for review** in In Work, **Approve &amp; release** and **Reject** in In Review, **Mark obsolete** once Released. Reject sends the revision back to In Work with nothing lost. Once a revision is Released there is no way back to In Work — changing the design again means a new revision.
+The buttons that move between them sit to the right of the `Revision` selector and change with the state: **Submit for review** in In Work, **Approve & release** and **Reject** in In Review, **Mark obsolete** once Released. Reject sends the revision back to In Work with nothing lost. Changing a Released design means a new revision; the one exception is recalling a release that should not have happened, described in [Managing a release](../product/managing-a-release.md).
+
+These states describe one revision. Where the part itself is in its life, from prototype to retirement, is its stage: see [Part stages](../admin/part-stages.md).
 
 ## The edit gate
 
@@ -34,7 +36,7 @@ Attempting any of them anyway answers "Revision B is RELEASED and cannot be modi
 
 ### Child parts without a released revision
 
-**Approve &amp; release** is refused when any component on the revision's eBOM has no Released revision of its own: "Cannot release: child parts without a released revision: P-10004, P-10007". The message names the offenders, and the same parts carry an amber warning triangle in the `Rev` column of the eBOM.
+**Approve & release** is refused when any component on the revision's eBOM has no Released revision of its own: "Cannot release: child parts without a released revision: P-10004, P-10007". The message names the offenders, and the same parts carry an amber warning triangle in the `Rev` column of the eBOM.
 
 There are two ways out, and which one you want depends on the change:
 

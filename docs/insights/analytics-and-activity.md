@@ -8,9 +8,9 @@ Two read-only screens: one says how change is flowing and where the data is thin
 
 Both screens live under `Insights` in the navigation rail: [Analytics](https://saas.turboplm.com/analytics) and [Activity](https://saas.turboplm.com/activity). Neither changes anything, and both are open to every role, **VIEWER** included.
 
-What they SHOW depends on your role, most visibly on Activity. An **ADMIN** sees the whole workspace&rsquo;s trail; everyone else sees their own actions. (Analytics is role-dependent too, but less starkly &mdash; every figure is counted over the items you may read, which is why your numbers can differ from a colleague&rsquo;s. See &ldquo;Why your figures may differ from a colleague&rsquo;s&rdquo; below.) That is not a permission tier so much as a consequence of what the trail records: each entry keeps the request that made the change, so a workspace-wide feed would have described parts and documents whose access was deliberately restricted &mdash; including ones you are not meant to know exist. Your own entries cannot tell you anything you did not already know, which is why they stay. If you need to know who else changed something, ask an administrator, or open the part itself &mdash; a part carries its own history tab, which shows every change to it whoever made them.
+What they SHOW depends on your role, most visibly on Activity. An **ADMIN** sees the whole workspace’s trail; everyone else sees their own actions. (Analytics is role-dependent too, but less starkly — every figure is counted over the items you may read, which is why your numbers can differ from a colleague’s. See “Why your figures may differ from a colleague’s” below.) That is not a permission tier so much as a consequence of what the trail records: each entry keeps the request that made the change, so a workspace-wide feed would have described parts and documents whose access was deliberately restricted — including ones you are not meant to know exist. Your own entries cannot tell you anything you did not already know, which is why they stay. If you need to know who else changed something, ask an administrator, or open the part itself — a part carries its own history tab, which shows every change to it whoever made them.
 
-Either way you can expand an entry to the values that were sent with the change. Values stored under a sensitive field name &mdash; a password, a token, a secret &mdash; are kept as "\[redacted\]"; nothing else is held back.
+Either way you can expand an entry to the values that were sent with the change. Values stored under a sensitive field name — a password, a token, a secret — are kept as "\[redacted\]"; nothing else is held back.
 
 They answer different questions. Analytics is about the programme: how long changes take, how many are stuck, where the part data is incomplete. The activity log is about a single event: who edited that part, and when. Reach for the first when someone asks how the month went, and for the second when someone asks who moved the quantity to four.
 
@@ -21,7 +21,7 @@ The whole screen loads once when you open it. There is no date picker, no filter
 ### The four figures across the top
 
 - `Released last 90 days` — change orders released in the last ninety days. It is a rolling ninety days counted back from now, not the last three calendar months, so it moves every day.
-- `Avg draft &rarr; release` — the average time from a change order being created to it being released, over every released change order in the workspace, to one decimal place. This is total elapsed time, so a change that was raised in January and left in Draft until June counts all five idle months.
+- `Avg draft → release` — the average time from a change order being created to it being released, over every released change order in the workspace, to one decimal place. This is total elapsed time, so a change that was raised in January and left in Draft until June counts all five idle months.
 - `Avg review time` — the average time from a change order being created to it being approved, over every change order that has ever been approved. Note the starting point: it is creation, not submission. A change order that sat in Draft before anyone was asked to look at it inflates this number, which is usually the first thing worth checking when review time looks worse than the review actually felt.
 - `Open changes` — change orders that are still live: Draft, In Review and Approved added together. Released and Cancelled are not open and are not counted here.
 
@@ -34,7 +34,7 @@ Either average shows a dash when there is nothing to average — no change order
 
 A count against each of the five change-order statuses — Draft, In Review, Approved, Released, Cancelled — in lifecycle order. It counts every change order in the workspace, not only the open ones: the Released and Cancelled columns are lifetime totals, so they grow and never fall. The note in the card's top right repeats how many are open.
 
-A tall Draft column and a short In Review one usually means changes are being raised and not submitted. A tall Approved column means changes are being approved and not released, which is the more expensive of the two: an approved change order still counts as active, so its parts cannot be put on a second change order — attempting it is refused with "Part &lt;number&gt; is already on active ECN &lt;number&gt;" — and the revisions it manages can only be released through it.
+A tall Draft column and a short In Review one usually means changes are being raised and not submitted. A tall Approved column means changes are being approved and not released, which is the more expensive of the two: an approved change order still counts as active, so its parts cannot be put on a second change order — attempting it is refused with "Part \<number\> is already on active ECN \<number\>" — and the revisions it manages can only be released through it.
 
 ### BOM health
 

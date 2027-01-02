@@ -139,6 +139,9 @@ model User {
   notifications    Notification[]
   requirements     Requirement[]          @relation("ReqCreatedBy")
   stepAssignments  WorkflowStepAssignee[]
+  stageApprovers   PartStageApprover[]
+  stageMoves       PartStageMove[]
+  stageTasks       PartStageTask[]
   workflowTasks    WorkflowTask[]
   apiKeys          ApiKey[]
   webhooks         Webhook[]
@@ -229,6 +232,12 @@ model Part {
   supersededByPart   Part?                @relation("PartSupersession", fields: [supersededByPartId], references: [id])
   supersedes         Part[]               @relation("PartSupersession")
   supersessionNote   String?
+  /// Where this part is on its track (rules PS1-PS12). Null means it is not on one, and then
+  /// nothing anywhere behaves differently.
+  stageId            Int?
+  stage              PartStage?           @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  stageEnteredAt     DateTime?
+  stageMoves         PartStageMove[]
   revisions          PartRevision[]
   usedIn             BomLine[]
   operationMaterials OperationMaterial[]
@@ -258,6 +267,7 @@ model Part {
   /// "What did this part replace?" is the reverse lookup, and it runs on the part page of every
   /// replacement part. Postgres does not index a foreign key for you.
   @@index([supersededByPartId])
+  @@index([stageId])
 }
 
 model PartRevision {
@@ -711,6 +721,188 @@ model WorkflowTask {
 
   @@index([userId, decision])
   @@index([workflowId, seq])
+}
+
+// ---------------------------------------------------------------------------
+// Part stages (rules PS1-PS12). Where a PART is in its life, across every revision.
+//
+// A separate axis from PartRevision.lifecycle, which says what state one version of the design
+// is in, and from PartLifecycle, which is the manufacturer's status. Nothing that reads either
+// of those changes because a part is on a track.
+// ---------------------------------------------------------------------------
+
+enum PartStageCheckKind {
+  HAS_RELEASED_REVISION
+  BOM_CHILDREN_RELEASED
+  REQUIRED_ATTRIBUTES
+  /// Needs documentCategory.
+  DOCUMENT_PRESENT
+  /// Needs regulation.
+  COMPLIANCE_DECLARED
+  NO_OPEN_NCR
+}
+
+enum PartStageMoveKind {
+  /// Put on a track at its first stage.
+  START
+  /// Forward, through the checks and approvals of the stage being entered.
+  ADVANCE
+  /// Back to an earlier stage, with a reason.
+  RETURN
+  /// Placed at a stage by an administrator, without checks or approvals.
+  SET
+  /// Taken off the track by an administrator.
+  REMOVE
+}
+
+enum PartStageMoveStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+  WITHDRAWN
+}
+
+/// One configured sequence of stages. There is no draft or version: editing a track changes it
+/// for every part on it, and a move already waiting keeps the approvers it was given.
+model PartTrack {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  categories  PartTrackCategory[]
+  stages      PartStage[]
+
+  @@unique([name])
+}
+
+/// New parts in this category start on this track. A table rather than an array so that "one
+/// track per category" is a unique constraint instead of a check two admins can race.
+model PartTrackCategory {
+  id       Int          @id @default(autoincrement())
+  trackId  Int
+  track    PartTrack    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  category PartCategory
+
+  @@unique([category])
+  @@index([trackId])
+}
+
+model PartStage {
+  id              Int      @id @default(autoincrement())
+  trackId         Int
+  track           PartTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  seq             Int
+  name            String
+  /// False refuses releasing any revision of a part that is in this stage, on every release path.
+  releasesAllowed Boolean  @default(true)
+  /// Reachable from any earlier stage rather than only the one before it, so a part abandoned
+  /// early can be retired without passing the checks for production.
+  fromAnyStage    Boolean  @default(false)
+  checks          PartStageCheck[]
+  approvals       PartStageApproval[]
+  parts           Part[]
+  movesFrom       PartStageMove[] @relation("PartStageMoveFrom")
+  movesTo         PartStageMove[] @relation("PartStageMoveTo")
+
+  /// (trackId, seq) is deliberately NOT unique: reordering stages in place would pass through
+  /// duplicates. The save handler writes the whole sequence under a lock on the track.
+  @@index([trackId, seq])
+}
+
+/// Something that must be true before a part ENTERS the stage.
+model PartStageCheck {
+  id               Int                @id @default(autoincrement())
+  stageId          Int
+  stage            PartStage          @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  seq              Int
+  kind             PartStageCheckKind
+  /// False reports the result without stopping the move.
+  blocking         Boolean            @default(true)
+  documentCategory DocumentCategory?
+  regulation       Regulation?
+
+  @@index([stageId, seq])
+}
+
+/// One approval step for entering the stage. Steps run in seq order.
+model PartStageApproval {
+  id        Int          @id @default(autoincrement())
+  stageId   Int
+  stage     PartStage    @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  seq       Int
+  name      String
+  rule      WorkflowRule @default(ANY)
+  role      Role?
+  approvers PartStageApprover[]
+
+  @@index([stageId, seq])
+}
+
+model PartStageApprover {
+  id         Int               @id @default(autoincrement())
+  approvalId Int
+  approval   PartStageApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  userId     Int
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([approvalId, userId])
+}
+
+/// A requested or finished change of stage. The finished rows ARE the stage history, so there is
+/// no second history table to disagree with this one. Names are copied because a stage can be
+/// renamed or deleted later and the record has to keep saying what happened.
+///
+/// At most one PENDING row per part. Prisma cannot express that as a constraint, so it rests on
+/// every move being created under a lock on the Part row (lockPart in lib/partStages.ts).
+model PartStageMove {
+  id            Int                 @id @default(autoincrement())
+  partId        Int
+  part          Part                @relation(fields: [partId], references: [id], onDelete: Cascade)
+  kind          PartStageMoveKind
+  status        PartStageMoveStatus @default(PENDING)
+  trackName     String
+  fromStageId   Int?
+  fromStage     PartStage?          @relation("PartStageMoveFrom", fields: [fromStageId], references: [id], onDelete: SetNull)
+  fromStageName String?
+  toStageId     Int?
+  toStage       PartStage?          @relation("PartStageMoveTo", fields: [toStageId], references: [id], onDelete: SetNull)
+  toStageName   String?
+  requestedById Int
+  requestedBy   User                @relation(fields: [requestedById], references: [id])
+  reason        String?
+  /// The approval step being waited on.
+  currentSeq    Int                 @default(1)
+  /// Every approval is in. Still PENDING when a check failed at that moment: the approval stands
+  /// and the move completes once the check passes.
+  approvedAt    DateTime?
+  /// Check kinds and whether each passed. NEVER part numbers: a stored name cannot be redacted
+  /// for a later reader who may not see that part (rule X4).
+  checks        Json?
+  createdAt     DateTime            @default(now())
+  completedAt   DateTime?
+  tasks         PartStageTask[]
+
+  @@index([partId, status])
+}
+
+model PartStageTask {
+  id        Int           @id @default(autoincrement())
+  moveId    Int
+  move      PartStageMove @relation(fields: [moveId], references: [id], onDelete: Cascade)
+  seq       Int
+  stepName  String
+  rule      WorkflowRule
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id])
+  decision  TaskDecision  @default(PENDING)
+  comment   String?
+  decidedAt DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([userId, decision])
+  @@index([moveId, seq])
 }
 
 model ApiKey {

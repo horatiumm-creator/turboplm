@@ -21,11 +21,11 @@ The **vault** is the discipline on top of that. Before you can put up a new vers
 4. **Press Create**
    The document is numbered automatically — DOC-10001 upwards — and you land on its page.
 
-The list searches on number or title and filters by category. Its `Vault`  column shows who is holding what across the whole workspace: `Available`, `Checked out by you`, `Checked out by &lt;name&gt;` or `Lock expired`.
+The list searches on number or title and filters by category. Its `Vault`  column shows who is holding what across the whole workspace: `Available`, `Checked out by you`, `Checked out by <name>` or `Lock expired`.
 
 ## Linking a document to something
 
-A link points a document at exactly one thing: a part, a specific part revision, or a change order. Attach from the other end — the **Documents** tab of a part carries two cards, `Part documents` and `Rev &lt;letter&gt; documents`, each with **Attach existing** and **Upload new**. A change order page has the same card.
+A link points a document at exactly one thing: a part, a specific part revision, or a change order. Attach from the other end — the **Documents** tab of a part carries two cards, `Part documents` and `Rev <letter> documents`, each with **Attach existing** and **Upload new**. A change order page has the same card.
 
 Use a part link for something that stays true across revisions (a datasheet, a material certificate) and a revision link for something that describes that revision only (the drawing at rev C). The same document cannot be linked to the same target twice. The `Linked to` card on the document page lists every link and takes one off with **Remove**; from the part side the same action is called **Unlink**.
 
@@ -47,11 +47,11 @@ The lock bar sits under the header on a document page and always says what state
 
 ### When someone else is holding it
 
-- The bar reads &ldquo;Checked out by &lt;name&gt; since &lt;date&gt;&rdquo;. Your upload is refused with `&lt;number&gt; is checked out by &lt;name&gt;`.
+- The bar reads “Checked out by \<name\> since \<date\>”. Your upload is refused with `<number> is checked out by <name>`.
 - Locks expire after seven days. An expired lock is shown as `Lock expired` and anyone may take it; when you do, the message names whose lock you broke, so a takeover is never silent.
 - An **ADMIN** can take a live lock with **Break lock**, but a reason is required and it is written into the audit trail and shown as the new lock note. Everyone else is told an administrator can break the lock if it is blocking them.
 
-Deleting a document does not need the lock — a delete is not an edit of content — but it is refused while somebody else holds one, so a delete cannot pull a file out from under whoever is editing it. Only the document&rsquo;s creator or an **ADMIN** can delete it, and it takes every version and link with it.
+Deleting a document does not need the lock — a delete is not an edit of content — but it is refused while somebody else holds one, so a delete cannot pull a file out from under whoever is editing it. Only the document’s creator or an **ADMIN** can delete it, and it takes every version and link with it.
 
 A **VIEWER** can read the vault state but cannot check documents out.
 
@@ -61,7 +61,7 @@ The `Versions` card lists every version with its file name, size, note, who uplo
 
 ## CAD files and the viewer
 
-Upload a STEP, IGES or BREP file and TurboPLM converts it in the background for the viewer. The upload itself never waits for that and never fails because of it. The `CAD` column on each version, and the `Preview &amp; design review` card, show where the conversion got to:
+Upload a STEP, IGES or BREP file and TurboPLM converts it in the background for the viewer. The upload itself never waits for that and never fails because of it. The `CAD` column on each version, and the `Preview & design review` card, show where the conversion got to:
 
 - `Converting…` — running. The page polls and updates itself.
 - `Derivative ready` — done. The card also shows the triangle count and the bounding-box size in millimetres, which are the two numbers that tell you whether a model is going to be slow.
@@ -79,7 +79,7 @@ A markup is a comment anchored to a place in a specific version, with a thread u
 The `Anchor` control offers only the kinds that make sense for the file in front of you:
 
 - `2D point` and `2D box` — on an image. Place them with **Place 2D point** or **Place 2D box** and click, or drag a box. They are stored against a page number and in proportional coordinates, so they stay put when the window is resized.
-- `3D pin` — a point on a model with the camera that framed it stored alongside, so &ldquo;look at what I was looking at&rdquo; works. Existing pins are listed in the thread and tagged `3D anchor`.
+- `3D pin` — a point on a model with the camera that framed it stored alongside, so “look at what I was looking at” works. Existing pins are listed in the thread and tagged `3D anchor`.
 - `Note` — no position at all, a remark about the version as a whole. This is the only kind offered for a PDF drawing.
 
 > [!NOTE]
@@ -89,11 +89,11 @@ The `Anchor` control offers only the kinds that make sense for the file in front
 
 Every markup opens with a comment, which is required — an anchor with nothing said is noise. Anyone with a write role can **Reply**. The author or an **ADMIN**  can **Edit** the opening comment or **Delete** the whole thread, which cannot be undone.
 
-Close a point with **Resolve** or **Won&apos;t fix**, or bring it back with **Reopen**. Settled markups are hidden until you turn on `Show resolved`, because an old review should not clutter a current one. Commenting notifies the markup&rsquo;s author and everyone who commented before you; resolving notifies the author.
+Close a point with **Resolve** or **Won't fix**, or bring it back with **Reopen**. Settled markups are hidden until you turn on `Show resolved`, because an old review should not clutter a current one. Commenting notifies the markup’s author and everyone who commented before you; resolving notifies the author.
 
 ### Turning a markup into a change
 
-**Raise ECR** opens a change request from the markup, carrying the thread and a link back, and tags the markup with the ECR number. That is the path from &ldquo;that hole is in the wrong place&rdquo; to a governed change. A markup can only be escalated once, and the markup keeps its own status afterwards.
+**Raise ECR** opens a change request from the markup, carrying the thread and a link back, and tags the markup with the ECR number. That is the path from “that hole is in the wrong place” to a governed change. A markup can only be escalated once, and the markup keeps its own status afterwards.
 
 A **VIEWER** can read markups but cannot create, comment or resolve.
 

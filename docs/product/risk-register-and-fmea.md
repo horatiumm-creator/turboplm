@@ -6,7 +6,7 @@ One row per failure mode: what goes wrong, what it does, why, and the three numb
 
 ---
 
-An **FMEA** — failure modes and effects analysis: a list of the ways something can go wrong, what each one does, and what is being done about it is a register, not a document. Each row is one failure mode, scored on three judgements, with the work raised against it attached. The register is at `Product &rsaquo; Risks (FMEA)` and rows are numbered `RSK-10001` upward from your organisation&rsquo;s own sequence.
+An **FMEA** — failure modes and effects analysis: a list of the ways something can go wrong, what each one does, and what is being done about it is a register, not a document. Each row is one failure mode, scored on three judgements, with the work raised against it attached. The register is at `Product › Risks (FMEA)` and rows are numbered `RSK-10001` upward from your organisation’s own sequence.
 
 A risk is either a `Design`, a `Process` or a `Use`  risk — the thing itself, how it is made, or how somebody uses it. The distinction matters because the three attract different mitigations: a design risk is usually answered by a requirement or a change order, a process risk by an inspection or a work instruction.
 
@@ -14,15 +14,15 @@ A risk is either a `Design`, a `Process` or a `Use`  risk — the thing itself, 
 
 Every risk asks for the failure mode, the effect and the cause separately. That is deliberate, and it is the one piece of form design in this product worth explaining.
 
-- `Failure mode` — what goes wrong. &ldquo;The retaining clip fractures.&rdquo;
-- `Effect` — what that does. &ldquo;The display assembly falls out of the bezel in service.&rdquo;
-- `Cause` — why. &ldquo;Glass-filled nylon is notch-sensitive at the moulding gate.&rdquo; This is the one field that may be left blank: a failure mode whose cause nobody has established yet is a real row, and often the most important one on the register.
+- `Failure mode` — what goes wrong. “The retaining clip fractures.”
+- `Effect` — what that does. “The display assembly falls out of the bezel in service.”
+- `Cause` — why. “Glass-filled nylon is notch-sensitive at the moulding gate.” This is the one field that may be left blank: a failure mode whose cause nobody has established yet is a real row, and often the most important one on the register.
 
-An FMEA that collapses all three into one paragraph cannot be reviewed, because a reviewer&rsquo;s question is always *which of the three is the team least sure about*. Three fields make that answerable at a glance.
+An FMEA that collapses all three into one paragraph cannot be reviewed, because a reviewer’s question is always *which of the three is the team least sure about*. Three fields make that answerable at a glance.
 
 ## The three numbers, and why RPN is not the answer
 
-Severity, occurrence and detection are each scored 1&ndash;10. Their product is the **RPN** — risk priority number: severity &times; occurrence &times; detection, and this product computes it on every read and stores it nowhere.
+Severity, occurrence and detection are each scored 1–10. Their product is the **RPN** — risk priority number: severity × occurrence × detection, and this product computes it on every read and stores it nowhere.
 
 > [!WARNING]
 > **RPN is a lossy summary and the register never ranks by it alone.** A severity of 10, an occurrence of 2 and a detection of 2 give an RPN of 40. So do a severity of 2, an occurrence of 10 and a detection of 2. The first one kills somebody rarely and the second one annoys somebody constantly, and no single number can tell them apart.
@@ -46,19 +46,19 @@ A mitigation is one thing somebody is doing about a risk. It carries a descripti
 ### A mitigation cannot lower severity
 
 > [!WARNING]
-> Severity is a property of the *effect* — how bad it is when it happens. No amount of inspection, process control or detection makes a consequence less bad. So a residual severity below the risk&rsquo;s own severity is refused, and so is raising the risk&rsquo;s severity above a residual somebody has already recorded. The message names both numbers: `A mitigation may lower occurrence or detection; it may not lower severity` .
+> Severity is a property of the *effect* — how bad it is when it happens. No amount of inspection, process control or detection makes a consequence less bad. So a residual severity below the risk’s own severity is refused, and so is raising the risk’s severity above a residual somebody has already recorded. The message names both numbers: `A mitigation may lower occurrence or detection; it may not lower severity` .
 
 If a change genuinely makes the consequence less bad — a fuse, a guard, a mechanical interlock — then it is a different failure mode with a different effect, and it belongs on a new row. That is not a workaround for the rule; it is what has actually happened.
 
 ### Blank means nobody re-scored it
 
-A mitigation with no residual numbers is reported as `Not re-scored`, and one with some but not all three as `Partially re-scored`. Neither is ever shown as &ldquo;unchanged&rdquo;, and the risk&rsquo;s own score is never copied into the blanks: that would turn &ldquo;nobody has formed a judgement&rdquo; into &ldquo;the judgement is that nothing changed&rdquo;, which is a conclusion nobody reached.
+A mitigation with no residual numbers is reported as `Not re-scored`, and one with some but not all three as `Partially re-scored`. Neither is ever shown as “unchanged”, and the risk’s own score is never copied into the blanks: that would turn “nobody has formed a judgement” into “the judgement is that nothing changed”, which is a conclusion nobody reached.
 
 The detail panel counts `Done, not re-scored` separately and calls it out when it is not zero. That is the gap that makes a register read better than it is: work finished, and nobody went back to say what it was worth.
 
 ### The lowest residual, and when it is shown
 
-The panel shows the lowest residual reached and names the mitigation that reached it — but only when nothing is outstanding, at least one mitigation is done, and every done mitigation has been re-scored. Short of that it is blank *with the reason written out*, because a residual averaged over a half-finished, half-scored set is a lower number presented as an achieved one. It always sits beside the risk&rsquo;s own score and never replaces it.
+The panel shows the lowest residual reached and names the mitigation that reached it — but only when nothing is outstanding, at least one mitigation is done, and every done mitigation has been re-scored. Short of that it is blank *with the reason written out*, because a residual averaged over a half-finished, half-scored set is a lower number presented as an achieved one. It always sits beside the risk’s own score and never replaces it.
 
 ## Closing a risk, and deleting one
 
@@ -71,10 +71,10 @@ Closing is refused while any mitigation is still planned or in progress. Closed 
 
 ## Who can do what, and what you can see
 
-A risk is not one of the access-controlled item types. The part it is raised against is, and so is the programme. Raising, editing or mitigating a risk against a part needs write access to that part, because it writes that design&rsquo;s engineering record. A programme named *alongside* a part needs only read access — filing a risk under a programme is not a change to the programme — but a risk filed against a programme and no part needs write access to it.
+A risk is not one of the access-controlled item types. The part it is raised against is, and so is the programme. Raising, editing or mitigating a risk against a part needs write access to that part, because it writes that design’s engineering record. A programme named *alongside* a part needs only read access — filing a risk under a programme is not a change to the programme — but a risk filed against a programme and no part needs write access to it.
 
 > [!WARNING]
-> A risk on a part you cannot read stays in the register and is counted; only the part&rsquo;s identity is stripped, shown as `Restricted` with nothing to click on. A register that dropped those rows would answer &ldquo;three open risks&rdquo; when there are five, and a reader would draw exactly the wrong conclusion from the absence.
+> A risk on a part you cannot read stays in the register and is counted; only the part’s identity is stripped, shown as `Restricted` with nothing to click on. A register that dropped those rows would answer “three open risks” when there are five, and a reader would draw exactly the wrong conclusion from the absence.
 
 Filtering by a part or a programme you cannot read answers as though it did not exist. The register will tell you a risk exists on something hidden; it will not confirm which thing.
 

@@ -69,6 +69,10 @@ export const article: HelpArticle = {
             currently live appear, because those are the only ones you can act on.
           </>,
           <>
+            <Path>Stage approvals waiting on you</Path> — parts that somebody has asked to move to
+            another stage, where you are an approver. Shown only when there are any.
+          </>,
+          <>
             <Path>Reviews waiting on you</Path> — change orders that are in review, where you
             are a reviewer and have not yet given a decision.
           </>,

@@ -34,6 +34,7 @@ const { Text, Paragraph, Title } = Typography;
 const BLOCKER_TITLE: Record<Blocker['kind'], string> = {
   NO_WRITE_ACCESS: 'You cannot release this',
   WRONG_LIFECYCLE: 'Wrong state',
+  STAGE_FORBIDS_RELEASE: 'The stage does not allow releases',
   MANAGED_BY_ECN: 'Managed by a change order',
   SIGNATURES_OUTSTANDING: 'Signatures outstanding',
   UNRELEASED_CHILDREN: 'Child parts are not released',

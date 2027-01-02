@@ -192,6 +192,9 @@ import type {
   QualificationInput,
   QualificationItem,
   ReleaseRecord,
+  PartStageView,
+  PartTrack,
+  StageCheckDef,
 } from './types';
 
 export class ApiError extends Error {
@@ -254,6 +257,8 @@ export interface ListPartsParams {
   search?: string;
   category?: PartCategory;
   lifecycle?: Lifecycle;
+  /** A stage id, or 'none' for parts that are not on a track. */
+  stage?: number | 'none';
   page?: number;
   pageSize?: number;
 }
@@ -263,6 +268,7 @@ export const listParts = (params: ListPartsParams = {}) => {
   if (params.search) qs.set('search', params.search);
   if (params.category) qs.set('category', params.category);
   if (params.lifecycle) qs.set('lifecycle', params.lifecycle);
+  if (params.stage) qs.set('stageId', String(params.stage));
   if (params.page) qs.set('page', String(params.page));
   if (params.pageSize) qs.set('pageSize', String(params.pageSize));
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
@@ -1070,6 +1076,64 @@ export const decideWorkflowTask = (
   comment?: string
 ) =>
   request<EcnWorkflowDetail>(`/workflow-tasks/${taskId}/decision`, {
+    method: 'POST',
+    json: { decision, comment },
+  });
+
+// ---- part stages ----
+export interface PartTrackInput {
+  name: string;
+  description: string | null;
+  active: boolean;
+  categories: PartCategory[];
+  stages: {
+    id?: number;
+    name: string;
+    releasesAllowed: boolean;
+    fromAnyStage: boolean;
+    checks: StageCheckDef[];
+    approvals: { name: string; rule: WorkflowRule; role: Role | null; userIds: number[] }[];
+  }[];
+}
+
+export const listPartTracks = () => request<PartTrack[]>('/part-tracks');
+export const createPartTrack = (input: PartTrackInput) =>
+  request<PartTrack>('/part-tracks', { method: 'POST', json: input });
+export const updatePartTrack = (id: number, input: PartTrackInput) =>
+  request<PartTrack>(`/part-tracks/${id}`, { method: 'PUT', json: input });
+export const deletePartTrack = (id: number) =>
+  request<void>(`/part-tracks/${id}`, { method: 'DELETE' });
+/** Every part in the track's categories that is not on a track. */
+export const addPartsToTrack = (id: number, stageId: number, reason?: string) =>
+  request<{ added: number; skipped: number }>(`/part-tracks/${id}/parts`, {
+    method: 'POST',
+    json: { stageId, reason },
+  });
+
+export const getPartStage = (partId: number) =>
+  request<PartStageView>(`/parts/${partId}/stage`);
+export const startPartStage = (partId: number, trackId?: number) =>
+  request<PartStageView>(`/parts/${partId}/stage/start`, { method: 'POST', json: { trackId } });
+export const advancePartStage = (partId: number, toStageId?: number, reason?: string) =>
+  request<PartStageView>(`/parts/${partId}/stage/advance`, {
+    method: 'POST',
+    json: { toStageId, reason },
+  });
+export const returnPartStage = (partId: number, toStageId: number, reason: string) =>
+  request<PartStageView>(`/parts/${partId}/stage/return`, {
+    method: 'POST',
+    json: { toStageId, reason },
+  });
+export const withdrawPartStage = (partId: number) =>
+  request<PartStageView>(`/parts/${partId}/stage/withdraw`, { method: 'POST' });
+export const setPartStage = (partId: number, stageId: number | null, reason: string) =>
+  request<PartStageView>(`/parts/${partId}/stage`, { method: 'PUT', json: { stageId, reason } });
+export const decidePartStage = (
+  taskId: number,
+  decision: 'approve' | 'reject',
+  comment?: string
+) =>
+  request<PartStageView>(`/part-stage-tasks/${taskId}/decision`, {
     method: 'POST',
     json: { decision, comment },
   });

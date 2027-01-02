@@ -25,6 +25,7 @@ import {
   FlagOutlined,
   HistoryOutlined,
   MessageOutlined,
+  NodeIndexOutlined,
   PlusCircleOutlined,
   ReloadOutlined,
   RocketOutlined,
@@ -54,7 +55,7 @@ interface KindMeta {
  * Every kind gets its own icon, so a comment, a release and a gate pass are told apart at a
  * glance without reading the summary. Tone groups them — creations blue-ish, things that
  * completed green, a decision amber, the quiet bookkeeping grey — and the icon carries the
- * distinction within a group, because colour alone cannot separate twelve kinds and is the
+ * distinction within a group, because colour alone cannot separate thirteen kinds and is the
  * first thing lost to colour blindness and to a greyscale print.
  */
 const KIND_META: Record<ActivityKind, KindMeta> = {
@@ -65,6 +66,7 @@ const KIND_META: Record<ActivityKind, KindMeta> = {
   COMMENT_WITHDRAWN: { label: 'Comment withdrawn', icon: <DeleteOutlined />, tone: 'muted' },
   REVISION_CREATED: { label: 'Revision created', icon: <BranchesOutlined />, tone: 'geekblue' },
   REVISION_RELEASED: { label: 'Revision released', icon: <CheckCircleOutlined />, tone: 'success' },
+  STAGE_CHANGED: { label: 'Stage changed', icon: <NodeIndexOutlined />, tone: 'cyan' },
   ECN_APPROVED: { label: 'Change approved', icon: <SafetyCertificateOutlined />, tone: 'success' },
   ECN_RELEASED: { label: 'Change released', icon: <RocketOutlined />, tone: 'success' },
   ECN_REVIEW: { label: 'Review decision', icon: <AuditOutlined />, tone: 'warning' },

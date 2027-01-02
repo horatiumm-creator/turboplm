@@ -6,7 +6,7 @@ Record what went wrong, contain it, and run the corrective action through to ver
 
 ---
 
-`Manufacturing &rsaquo; Quality` holds two kinds of record, on two tabs, and they do different jobs.
+`Manufacturing › Quality` holds two kinds of record, on two tabs, and they do different jobs.
 
 - **Nonconformance** — one thing that went wrong, on one part, at one moment. Numbered NCR-10001 upwards. It answers what was found, how bad it is, how many are affected, and what was decided about the material .
 - **Corrective action** — the investigation that stops it happening again. Numbered CAPA-10001 upwards. One corrective action usually gathers several nonconformances underneath it .
@@ -17,7 +17,7 @@ A nonconformance can be closed on its own — plenty of them are a one-off with 
 
 **Raise NCR** on the `Nonconformances` tab opens the form. Only `Title` and `Description` are required; everything else can be filled in later from the record itself.
 
-- `Title` — what was found, in one line. This is what people read in the list, so &ldquo;Bore undersize on 12 housings&rdquo; beats &ldquo;NCR&rdquo;.
+- `Title` — what was found, in one line. This is what people read in the list, so “Bore undersize on 12 housings” beats “NCR”.
 - `Description` — what is wrong and where it was detected. This text is also what fills in the reason on a change order if you escalate later, so it is worth writing properly the first time.
 - `Severity` — Minor, Major or Critical. It sets the priority of any change order raised from this record, so it is not only a colour.
 - `Quantity affected` — how many pieces, if you know.
@@ -27,7 +27,7 @@ A nonconformance can be closed on its own — plenty of them are a one-off with 
 Saving takes you straight to the record. The detail page also shows a `Revision`  row, which names the specific revision the nonconformance is against when the record carries one.
 
 > [!NOTE]
-> Where a nonconformance is tied to a tracked build unit, it appears on that unit&rsquo;s own page under `Nonconformances`, so its build history and its quality history sit on one screen. The **Raise NCR** form has no picker for that link — what you type in `Lot / serial` is plain text and is not matched against build units.
+> Where a nonconformance is tied to a tracked build unit, it appears on that unit’s own page under `Nonconformances`, so its build history and its quality history sit on one screen. The **Raise NCR** form has no picker for that link — what you type in `Lot / serial` is plain text and is not matched against build units.
 
 ## Working a nonconformance
 
@@ -45,9 +45,9 @@ The action bar on the record carries the whole lifecycle:
 The `Disposition` is set in the **Edit** modal, and it is the decision about the material itself: `Use as is`, `Rework`, `Scrap`  or `Return to vendor`.
 
 > [!WARNING]
-> Closing without a disposition is refused with &ldquo;Set a disposition before closing&rdquo;. That is deliberate: a closed nonconformance with no decision recorded against the material is the record an auditor asks about and nobody can answer. Set the disposition in **Edit**, then close.
+> Closing without a disposition is refused with “Set a disposition before closing”. That is deliberate: a closed nonconformance with no decision recorded against the material is the record an auditor asks about and nobody can answer. Set the disposition in **Edit**, then close.
 
-A closed record is read-only. **Edit** disappears and the server answers &ldquo;NCR NCR-10007 is closed&rdquo; — reopen it, change it, close it again. Taking an action from the wrong state is refused in the same words the record uses, for example &ldquo;Cannot contain: NCR NCR-10007 is CONTAINED (requires OPEN)&rdquo;.
+A closed record is read-only. **Edit** disappears and the server answers “NCR NCR-10007 is closed” — reopen it, change it, close it again. Taking an action from the wrong state is refused in the same words the record uses, for example “Cannot contain: NCR NCR-10007 is CONTAINED (requires OPEN)”.
 
 ## Linking to a corrective action
 
@@ -67,9 +67,9 @@ What it creates:
 
 Three refusals, and what each one means:
 
-- &ldquo;This NCR already has an ECN&rdquo;. One change order per nonconformance. The existing one is linked in the `Engineering change` row.
-- &ldquo;Set the affected part before raising an ECN&rdquo;. A change order changes a part, so the record has to name one. Add it with **Edit**.
-- &ldquo;Part P-10004 is already on active ECN ECN-10012&rdquo;. A part can only be on one active change order at a time. Fold this problem into that change instead of opening a second one.
+- “This NCR already has an ECN”. One change order per nonconformance. The existing one is linked in the `Engineering change` row.
+- “Set the affected part before raising an ECN”. A change order changes a part, so the record has to name one. Add it with **Edit**.
+- “Part P-10004 is already on active ECN ECN-10012”. A part can only be on one active change order at a time. Fold this problem into that change instead of opening a second one.
 
 ## Corrective actions
 
@@ -95,9 +95,9 @@ The record is laid out as an **8D-style** investigation. The `Investigation` car
    From Verified or Closed back to In Progress, clearing the verified and closed dates. Use it when the problem comes back.
 
 > [!WARNING]
-> Two gates, both of which name what is missing. Verifying is refused until a root cause and a corrective action are both recorded: &ldquo;Record a root cause and a corrective action before verifying&rdquo;. Closing is refused while any linked nonconformance is not Closed — Contained counts as still open here — and the message lists them: &ldquo;Cannot close: these NCRs are still open: NCR-10007, NCR-10009&rdquo;. Close those first: the point of the rule is that a corrective action cannot be finished while the material it came from is still undecided.
+> Two gates, both of which name what is missing. Verifying is refused until a root cause and a corrective action are both recorded: “Record a root cause and a corrective action before verifying”. Closing is refused while any linked nonconformance is not Closed — Contained counts as still open here — and the message lists them: “Cannot close: these NCRs are still open: NCR-10007, NCR-10009”. Close those first: the point of the rule is that a corrective action cannot be finished while the material it came from is still undecided.
 
-Both gates are also shown on the page before you press anything: an amber banner appears while the record is In Progress and missing a root cause or corrective action, and another while it is Verified with nonconformances still open, naming them. A closed corrective action is read-only in the same way a closed nonconformance is (&ldquo;CAPA CAPA-10003 is closed&rdquo;) — reopen it to change anything.
+Both gates are also shown on the page before you press anything: an amber banner appears while the record is In Progress and missing a root cause or corrective action, and another while it is Verified with nonconformances still open, naming them. A closed corrective action is read-only in the same way a closed nonconformance is (“CAPA CAPA-10003 is closed”) — reopen it to change anything.
 
 ## Who can do this
 

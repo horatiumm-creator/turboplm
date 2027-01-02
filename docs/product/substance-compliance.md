@@ -8,7 +8,7 @@ Declaring what a part conforms to and what is in it, the shared substance list b
 
 The **Compliance** tab on a part page holds three things: what has been declared about this part, what substances are declared present in it, and the roll-up that walks the structure beneath it and answers the only question the feature exists for — can this assembly, as it is built, be claimed compliant.
 
-**declaration** — somebody&rsquo;s recorded answer about one part against one regulation . It is a statement with a name and a date on it, not a calculated value. TurboPLM never writes one for you and never quietly changes one you have made.
+**declaration** — somebody’s recorded answer about one part against one regulation . It is a statement with a name and a date on it, not a calculated value. TurboPLM never writes one for you and never quietly changes one you have made.
 
 ## All six regulations, always listed
 
@@ -21,7 +21,7 @@ A fixed list of six is deliberate. A table that only showed the regulations some
 The `Status` column can be in one of three conditions, and the difference between the last two is the point of the whole screen.
 
 - **A recorded answer** — `COMPLIANT`, `NON_COMPLIANT` or `EXEMPT`. Somebody asked, somebody answered, and the `Declared` column says *Yes*.
-- **A stored UNKNOWN** — the status picker spells out what it means: `UNKNOWN &mdash; we asked and nobody could tell us`. That is a real answer. Somebody chased a supplier, got nothing usable, and wrote that down.
+- **A stored UNKNOWN** — the status picker spells out what it means: `UNKNOWN — we asked and nobody could tell us`. That is a real answer. Somebody chased a supplier, got nothing usable, and wrote that down.
 - **No declaration at all** — the cell reads a quiet, italic *Not declared* and `Declared` says *No*. Nobody has asked.
 
 > [!NOTE]
@@ -42,10 +42,10 @@ A **VIEWER** sees every column and none of the editing controls. Writing a decla
 5. **Write down who told you, in Notes**
    The field prompts for exactly that: "Who told us, and what did they send?" In six months this is the only thing that will let somebody judge the declaration.
 
-Attach the supplier&rsquo;s letter or certificate as a document and the `Evidence` column links to it by document number. The declaration form itself does not edit the attachment; it carries the existing one through unchanged.
+Attach the supplier’s letter or certificate as a document and the `Evidence` column links to it by document number. The declaration form itself does not edit the attachment; it carries the existing one through unchanged.
 
 > [!WARNING]
-> There is one exception, and the modal warns you about it in place: if the evidence document attached to a declaration is one *you* cannot read, the form has no identifier to send back and saving will detach it — &ldquo;This form cannot carry it through, so saving here will detach it. Ask somebody with access to the document to make this edit instead.&rdquo; Take that at face value. The alternative is silently throwing away somebody else&rsquo;s evidence for a claim.
+> There is one exception, and the modal warns you about it in place: if the evidence document attached to a declaration is one *you* cannot read, the form has no identifier to send back and saving will detach it — “This form cannot carry it through, so saving here will detach it. Ask somebody with access to the document to make this edit instead.” Take that at face value. The alternative is silently throwing away somebody else’s evidence for a claim.
 
 ### Expired declarations are reported, never reclassified
 
@@ -54,7 +54,7 @@ Once `Expires` is in the past, the row is tinted, the date turns red and an `Exp
 TurboPLM does not flip a lapsed `COMPLIANT` to `NON_COMPLIANT` for you. Doing that would invent a fact rather than report one, and the two problems are genuinely different: an expired exemption and an expired conformity claim need different people to look at them. The roll-up lists expired declarations in their own section and leaves the judgement with you.
 
 > [!NOTE]
-> A past expiry date is accepted on write for the same reason. Recording a declaration that has already lapsed is recording the truth; refusing it only pushes the real state out of TurboPLM and into somebody&rsquo;s spreadsheet.
+> A past expiry date is accepted on write for the same reason. Recording a declaration that has already lapsed is recording the truth; refusing it only pushes the real state out of TurboPLM and into somebody’s spreadsheet.
 
 ## Declaring substances present in a part
 
@@ -65,7 +65,7 @@ The `Declared substances` card is the other half of the record: not what the par
 - `Exemption code` — the named exemption being relied on, written as the regulation writes it. The placeholder shows the shape: *6(c)*.
 - `Notes` — anything the next person needs in order to trust the row.
 
-The table then shows your `Measured (ppm)` beside the reference list&rsquo;s `Threshold (ppm)`, so the comparison is on one line. Both columns show a dash where there is no figure, and in both cases the dash carries a tooltip saying what the absence means — because the two absences mean different things, and neither of them means zero.
+The table then shows your `Measured (ppm)` beside the reference list’s `Threshold (ppm)`, so the comparison is on one line. Both columns show a dash where there is no figure, and in both cases the dash carries a tooltip saying what the absence means — because the two absences mean different things, and neither of them means zero.
 
 One declaration per substance per part. A repeat comes back as `Lead is already declared on this part`. A second measurement is an edit of the first, not a second presence: two rows would double the substance in any report that adds them up. **Remove** takes the declaration off this part and leaves the entry in the reference list alone.
 
@@ -73,9 +73,9 @@ An empty table means nothing has been declared. It does not mean nothing is pres
 
 ## The shared Substances list
 
-`Product &rsaquo; Substances` is the reference list that every substance declaration points at. It is the [Substances](https://saas.turboplm.com/substances) page in the Product section of the rail.
+`Product › Substances` is the reference list that every substance declaration points at. It is the [Substances](https://saas.turboplm.com/substances) page in the Product section of the rail.
 
-It exists for one reason. Two people recording &ldquo;lead&rdquo; on two parts must record the *same entry* — same name, same CAS number, same regulation — or their declarations cannot be compared, summed or reported together. Free text would give you &ldquo;lead&rdquo;, &ldquo;Lead (Pb)&rdquo; and &ldquo;PB&rdquo; in one database, and no report could tell you they were the same metal.
+It exists for one reason. Two people recording “lead” on two parts must record the *same entry* — same name, same CAS number, same regulation — or their declarations cannot be compared, summed or reported together. Free text would give you “lead”, “Lead (Pb)” and “PB” in one database, and no report could tell you they were the same metal.
 
 Each row carries a `Declared on` count of the parts that name it, so you can see what an entry is load-bearing for before you touch it.
 
@@ -84,16 +84,16 @@ Each row carries a `Declared on` count of the parts that name it, so you can see
 An **ADMIN** sees **Install the standard list** next to **New substance**. It writes a canonical starting set, is idempotent — a second run reports `created: 0` rather than pretending — and the banner names both halves of what it did: how many entries it created, and how many were already on file.
 
 > [!WARNING]
-> Read the notes that come back with it, because they say what the list is *not*. &ldquo;RoHS Annex II is complete. The REACH SVHC entries are a starting point, not the candidate list, which is revised twice a year — confirm against ECHA before declaring against it.&rdquo; RoHS Annex II is ten entries fixed in law, so it can be shipped complete. The SVHC candidate list is around 250 entries and moves every six months; shipping a snapshot of it as though it were the list would make an incomplete declaration look complete, which is the exact failure this part of the product exists to prevent.
+> Read the notes that come back with it, because they say what the list is *not*. “RoHS Annex II is complete. The REACH SVHC entries are a starting point, not the candidate list, which is revised twice a year — confirm against ECHA before declaring against it.” RoHS Annex II is ten entries fixed in law, so it can be shipped complete. The SVHC candidate list is around 250 entries and moves every six months; shipping a snapshot of it as though it were the list would make an incomplete declaration look complete, which is the exact failure this part of the product exists to prevent.
 
-The same applies to what the entries hold. A threshold is recorded only where the regulation states a single ppm figure, and the second note says it plainly: &ldquo;A null threshold is not zero: it means the regulation states no single ppm figure, or that this list does not record one.&rdquo; Zero would be a stricter claim than the regulation makes. A CAS number is recorded only where one exists — a substance *group*, such as PFAS or short-chain chlorinated paraffins, covers many compounds and has no single CAS number, and inventing one is the error a shared list exists to stop.
+The same applies to what the entries hold. A threshold is recorded only where the regulation states a single ppm figure, and the second note says it plainly: “A null threshold is not zero: it means the regulation states no single ppm figure, or that this list does not record one.” Zero would be a stricter claim than the regulation makes. A CAS number is recorded only where one exists — a substance *group*, such as PFAS or short-chain chlorinated paraffins, covers many compounds and has no single CAS number, and inventing one is the error a shared list exists to stop.
 
 ### Editing and deleting a reference row
 
 Two refusals here are worth knowing before you meet them.
 
-- **Deleting an entry parts declare** is refused, and the message names the count: `Lead is declared on 3 parts — remove those declarations first`. The database would cascade the delete through every declaration naming it, so tidying a reference list would erase the supplier declarations behind a compliance claim with no trace. The count is in the message because &ldquo;it is in use&rdquo; with no number is not actionable.
-- **Re-pointing an entry at another regulation** is refused: `A substance&rsquo;s regulation cannot be changed — Lead is declared on 3 part(s) under ROHS. Create a new entry.` Moving the entry would move every declaration already made against it, retroactively and silently. The `Regulation` field is disabled on an existing entry for that reason.
+- **Deleting an entry parts declare** is refused, and the message names the count: `Lead is declared on 3 parts — remove those declarations first`. The database would cascade the delete through every declaration naming it, so tidying a reference list would erase the supplier declarations behind a compliance claim with no trace. The count is in the message because “it is in use” with no number is not actionable.
+- **Re-pointing an entry at another regulation** is refused: `A substance’s regulation cannot be changed — Lead is declared on 3 part(s) under ROHS. Create a new entry.` Moving the entry would move every declaration already made against it, retroactively and silently. The `Regulation` field is disabled on an existing entry for that reason.
 
 Names are unique within a regulation, so the same substance can and should exist once per regulation that restricts it. A duplicate is refused with `Lead is already recorded for ROHS`.
 
@@ -110,7 +110,7 @@ This is rule CM1, and it is the reason the screen looks the way it does. An asse
 An empty contributor set is `UNKNOWN` as well, not `COMPLIANT`. An assembly nobody has said anything about is not compliant by default. The regulation card says it in as many words beside the tag: *not a pass — somebody has not told us*.
 
 > [!WARNING]
-> **UNKNOWN is not a pass.** &ldquo;Nobody has told us&rdquo; is the most common real state in any part master that has not been through a full declaration campaign, and it is the state most tools round up to green, because green is what the screen is for. The number downstream of this one is a legal statement rather than a figure somebody sanity-checks, so this is the one roll-up in TurboPLM where the honest answer is worth an unpopular screen. If you want the assembly green, the work is to collect the declarations, not to reinterpret the colour.
+> **UNKNOWN is not a pass.** “Nobody has told us” is the most common real state in any part master that has not been through a full declaration campaign, and it is the state most tools round up to green, because green is what the screen is for. The number downstream of this one is a legal statement rather than a figure somebody sanity-checks, so this is the one roll-up in TurboPLM where the honest answer is worth an unpopular screen. If you want the assembly green, the work is to collect the declarations, not to reinterpret the colour.
 
 Each regulation card shows the counts behind its answer — `Compliant`, `Non-compliant`, `Exempt`, `Unknown`, `of which restricted` — then names the non-compliant contributors and the UNKNOWN ones so you have a list to work from rather than a verdict.
 
@@ -120,19 +120,19 @@ Rule CM2. A declaration on a part answers for what is inside that part. A purcha
 
 **The root part is excluded from that coverage**, and this is the rule that makes the roll-up worth running. The declaration on the part you are standing on is the claim under test, not evidence for it. If it covered its own descendants, the answer would be circular: declare the top assembly `COMPLIANT` and the roll-up would confirm it whatever is or is not known underneath — reached by the most ordinary sequence there is, which is to record the conformity claim and then open the roll-up to check it.
 
-So declaring the top assembly compliant does not make the roll-up agree. When the two disagree, the roll-up says so under the heading `What this roll-up could not do completely`: &ldquo;This part carries its own declaration for ROHS, but the structure beneath it does not support it.&rdquo; Your declaration is kept exactly as you wrote it. The roll-up reports; it never overwrites.
+So declaring the top assembly compliant does not make the roll-up agree. When the two disagree, the roll-up says so under the heading `What this roll-up could not do completely`: “This part carries its own declaration for ROHS, but the structure beneath it does not support it.” Your declaration is kept exactly as you wrote it. The roll-up reports; it never overwrites.
 
 Coverage also cannot erase a declaration beneath it. The walk continues through a declared part, so a child declared `NON_COMPLIANT` under a parent declared `COMPLIANT` is still a contributor and still wins. A covering declaration answers for what nobody has said anything about; it cannot un-say something that was said.
 
 ### Parts you cannot read
 
-Rule CM3. A part in the structure that your access does not reach is always a contributor, always `UNKNOWN`, never descended into, and never covered by an ancestor&rsquo;s declaration. It appears as a `Restricted` tag — never a link, never a dash — and it is counted in `Restricted parts` and in `of which restricted` on each regulation card, which is a subset of the UNKNOWN count.
+Rule CM3. A part in the structure that your access does not reach is always a contributor, always `UNKNOWN`, never descended into, and never covered by an ancestor’s declaration. It appears as a `Restricted` tag — never a link, never a dash — and it is counted in `Restricted parts` and in `of which restricted` on each regulation card, which is a subset of the UNKNOWN count.
 
 That is why the UNKNOWN list can be shorter than the UNKNOWN count, and the card says so underneath: *Restricted contributors are counted above and cannot be named here.* If a `COMPLIANT` ancestor could cover a hidden child, an assembly whose unreadable child is the non-compliant one would read clean — the one outcome this roll-up exists to prevent. When any subtree is restricted, the response says in words that the roll-up cannot be read as a complete account of the assembly.
 
 ### Dates, and where the walk stops
 
-Each regulation card ends with `Oldest dated evidence` and `Undated declarations` side by side. They belong together: the oldest date describes only the declarations that *carry* a date, so on its own it would read as &ldquo;the oldest evidence here&rdquo; when it is nothing of the kind. Expired declarations get their own table, with the part, the status as declared and the date it lapsed.
+Each regulation card ends with `Oldest dated evidence` and `Undated declarations` side by side. They belong together: the oldest date describes only the declarations that *carry* a date, so on its own it would read as “the oldest evidence here” when it is nothing of the kind. Expired declarations get their own table, with the part, the status as declared and the date it lapsed.
 
 Two things stop the walk, and both are announced rather than absorbed. Structure deeper than fifteen levels is not expanded, and a cycle in the stored structure stops that branch. In either case `What this roll-up could not do completely` lists the reason and a red banner appears above everything else: *The walk stopped early — this roll-up is NOT a complete account of the assembly.* Parts that were never visited are in no count and no list on the screen. An unexpanded node counts as a leaf, and therefore as UNKNOWN, which is the fail-closed direction: a structure TurboPLM could not finish reading cannot come out compliant because of where the reading stopped.
 

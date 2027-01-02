@@ -1,5 +1,5 @@
 import { Request, Router } from 'express';
-import { AttributeDef, AttributeType, PartCategory } from '@prisma/client';
+import { AttributeDef, AttributeType, PartCategory, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { asyncHandler, HttpError, idParam } from '../lib/errors';
 import { requireAuth } from '../middleware/auth';
@@ -75,6 +75,32 @@ async function listPartAttributes(
     def: toAttributeDef(def),
     value: valueByDefId.get(def.id) ?? null,
   }));
+}
+
+/**
+ * The labels of this part's REQUIRED attributes that have no value, in the order the Attributes
+ * tab lists them. Blank after trimming counts as no value; a BOOLEAN's 'false' is a value, which
+ * is why this asks about the text and not about truthiness.
+ *
+ * `db` is for a caller already inside a transaction (lib/partStages.ts), which has to read
+ * through it rather than on a second connection.
+ */
+export async function missingRequiredAttributes(
+  partId: number,
+  category: PartCategory,
+  db: Prisma.TransactionClient | typeof prisma = prisma
+): Promise<string[]> {
+  const [defs, values] = await Promise.all([
+    db.attributeDef.findMany({
+      where: { category, required: true },
+      orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
+    }),
+    db.partAttributeValue.findMany({ where: { partId } }),
+  ]);
+  const valueByDefId = new Map(values.map((v) => [v.attributeDefId, v.value]));
+  return defs
+    .filter((def) => (valueByDefId.get(def.id) ?? '').trim() === '')
+    .map((def) => def.label);
 }
 
 // ---------------------------------------------------------------------------

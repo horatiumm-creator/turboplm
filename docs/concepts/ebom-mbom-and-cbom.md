@@ -55,7 +55,7 @@ Comparing the three structures is the point of keeping them apart. Each comparis
 
 ### cBOM against eBOM
 
-The `cBOM &harr; eBOM` card sits under the CAD tree. It compares the top level of the CAD assembly — the immediate children of the root product — against this revision's eBOM lines, one row per part or per unmatched CAD name:
+The `cBOM ↔ eBOM` card sits under the CAD tree. It compares the top level of the CAD assembly — the immediate children of the root product — against this revision's eBOM lines, one row per part or per unmatched CAD name:
 
 - `Aligned` — the model and the eBOM agree.
 - `Quantity differs` — both have it, with different quantities.
@@ -67,7 +67,7 @@ Below it, `Compare CAD versions` diffs this CAD version against another one of t
 
 ### eBOM against mBOM
 
-The `eBOM &harr; mBOM` card sits above the operations list. One row per part appearing in either structure, worst first, with the eBOM quantity, the mBOM quantity, a separate `With scrap` figure, and the operations that consume it:
+The `eBOM ↔ mBOM` card sits above the operations list. One row per part appearing in either structure, worst first, with the eBOM quantity, the mBOM quantity, a separate `With scrap` figure, and the operations that consume it:
 
 - `Aligned` — the quantities agree.
 - `Quantity differs` — the eBOM and the mBOM disagree on how many are used.

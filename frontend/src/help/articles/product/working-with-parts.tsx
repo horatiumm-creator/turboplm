@@ -46,6 +46,11 @@ export const article: HelpArticle = {
         not to Released, because B is the latest.
       </P>
       <P>
+        If an administrator has set up <Link to="/help/part-stages">part stages</Link>, there is
+        also a <Field>Stage</Field> filter, which can pick out parts that are not on a track, and a
+        Stage column.
+      </P>
+      <P>
         The list shows twenty parts a page, sorted by part number, and the page-size control at the
         bottom goes up to 100. The columns are Part Number, Name, Category, Rev, State, UoM,
         Revisions (how many the part has) and Created.

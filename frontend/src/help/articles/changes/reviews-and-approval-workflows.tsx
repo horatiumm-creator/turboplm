@@ -154,7 +154,7 @@ export const article: HelpArticle = {
 
       <H3>Defining a template</H3>
       <P>
-        Templates live under <Path>Admin &rsaquo; Workflows</Path>, a page only an{' '}
+        Templates live under <Path>Admin &rsaquo; Workflows &rsaquo; Change approvals</Path>, a page only an{' '}
         <Role>ADMIN</Role> can open. The table shows each template's name, description, an
         active switch, the step summary and how many change orders have used it.
       </P>

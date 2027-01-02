@@ -8,21 +8,21 @@ Dating a release so it takes effect later, withdrawing one that should never hav
 
 A release is the strongest statement this product makes: *this* design, at *this* revision, is what suppliers and production should build. This article is about the things that happen around that statement rather than at it — dating it to take effect later, moving that date when the plan slips, withdrawing a release that should never have happened, pointing a retired part number at whatever replaced it, and reading back what a revision actually was on the day it went out.
 
-All of them live on the part page, beside the `Revision` selector and on the part&rsquo;s own details. None of them change how a release is made — that is **Approve &amp; release**, covered in [Releasing an assembly](../product/releasing-an-assembly.md).
+All of them live on the part page, beside the `Revision` selector and on the part’s own details. None of them change how a release is made — that is **Approve & release**, covered in [Releasing an assembly](../product/releasing-an-assembly.md).
 
 ## Releasing with an effective date
 
 Releasing offers an `Effective from` date. Leave it empty and the release is in force the moment you press the button, which is how every release worked before this existed. Fill it in and you have **phased the change in** — released the revision now, and told the shop floor to carry on with the current one until that date.
 
 > [!WARNING]
-> A future date does not mean the revision is provisional, pending or still being worked on. It is **released** — approved, signed, frozen, final, and no longer editable, exactly like any other released revision. What the date changes is only *which revision answers the question &ldquo;what do I build today&rdquo;*: until it arrives, that is still the previous release. Those are two different facts about the same revision, and reading the first as the second is how a change gets built a quarter early.
+> A future date does not mean the revision is provisional, pending or still being worked on. It is **released** — approved, signed, frozen, final, and no longer editable, exactly like any other released revision. What the date changes is only *which revision answers the question “what do I build today”*: until it arrives, that is still the previous release. Those are two different facts about the same revision, and reading the first as the second is how a change gets built a quarter early.
 
 So a part with rev B released and in force and rev C released from the first of next month reads as rev B everywhere work actually happens — the parent assemblies that use it, the drawing somebody prints, the BOM the shop floor is issued. On the first of next month, with nothing else changed by anybody, it reads as rev C.
 
 A date in the *past* is accepted and simply means in force now. Backdating a release to the day the decision was really taken is legitimate record-keeping, and refusing it would only push people into recording a date that is wrong or none at all.
 
 > [!NOTE]
-> One case behaves differently on purpose. A future-dated release with **nothing released behind it** — the first release this part has ever had — is shown as the part&rsquo;s revision anyway, with its date, because the alternative is a part that reads as having no released design at all. &ldquo;Released, not in force until the 14th&rdquo; is a state this product can describe; &ldquo;this part has never been released&rdquo; would be untrue.
+> One case behaves differently on purpose. A future-dated release with **nothing released behind it** — the first release this part has ever had — is shown as the part’s revision anyway, with its date, because the alternative is a part that reads as having no released design at all. “Released, not in force until the 14th” is a state this product can describe; “this part has never been released” would be untrue.
 
 ## Changing or clearing the date
 
@@ -36,13 +36,13 @@ Plans slip, and a cut-in date is a plan. The `Effective from` date on a released
 This is deliberately the one thing about a released revision that can still be edited. Everything describing the design — the BOM, the process plan, the change note — is frozen, and must be. An effective date is not the design; it is a decision about when the design takes over, and without a way to move it the only routes out of a mistyped date would be a recall or a whole new revision for a change nobody made.
 
 > [!NOTE]
-> The date it had before is kept with the change in the [activity log](https://saas.turboplm.com/activity), against your name and the moment, because &ldquo;what was this before somebody moved it&rdquo; is exactly the question a mistyped cut-in date gets opened for.
+> The date it had before is kept with the change in the [activity log](https://saas.turboplm.com/activity), against your name and the moment, because “what was this before somebody moved it” is exactly the question a mistyped cut-in date gets opened for.
 
 Moving the date does not reach back into assemblies that were already released: what a released assembly contained is a record of the past, and that did not change. Every resolution from now on follows the new date, which is the point of moving it.
 
 ## Recalling a release
 
-**Recall release** takes a released revision back to In Work. It is for a **release that should never have happened** — the wrong row approved, a BOM that was half-edited, a signature collected against the wrong revision. The mistake is corrected in place, and the part&rsquo;s history stops claiming two deliberate releases where there was one and an accident.
+**Recall release** takes a released revision back to In Work. It is for a **release that should never have happened** — the wrong row approved, a BOM that was half-edited, a signature collected against the wrong revision. The mistake is corrected in place, and the part’s history stops claiming two deliberate releases where there was one and an accident.
 
 ### It is not the same as marking obsolete
 
@@ -80,7 +80,7 @@ If another system hears about releases through a webhook, it hears about this to
 
 ## Superseding: what to buy instead
 
-An obsolete part used to answer &ldquo;do not use this&rdquo; and nothing else. The question people are actually asking is *what do I buy instead*, and the answer used to live in somebody&rsquo;s head or in a spreadsheet. The replacement is recorded on the part itself, where the person asking is already looking.
+An obsolete part used to answer “do not use this” and nothing else. The question people are actually asking is *what do I buy instead*, and the answer used to live in somebody’s head or in a spreadsheet. The replacement is recorded on the part itself, where the person asking is already looking.
 
 > [!WARNING]
 > This is a property of the **part number**, not of a revision, and that distinction is the one worth getting right. Obsoleting rev A while rev B is released replaces nothing — B *is* the replacement, and the revision list already says so. Supersession is for when the part number itself stops being the thing to buy, and filling it in on every routine retirement would bury the one case it exists for.
@@ -94,7 +94,7 @@ Below it, once a replacement is chosen, `Why that part replaces this one` is fre
 
 ### Chains are normal
 
-A part superseded by B, with B later superseded by C, is a chain this product is happy to hold. Nothing quietly rewrites the first pointer to C — what replaced what is the record, and flattening it would destroy the lineage. Following the chain to its end is the reader&rsquo;s job, and it terminates: a part cannot be superseded by itself, nor by anything that leads back round to it. Those are refused outright, naming the hop that would close the loop, because &ldquo;what do I buy instead&rdquo; has to have a last answer.
+A part superseded by B, with B later superseded by C, is a chain this product is happy to hold. Nothing quietly rewrites the first pointer to C — what replaced what is the record, and flattening it would destroy the lineage. Following the chain to its end is the reader’s job, and it terminates: a part cannot be superseded by itself, nor by anything that leads back round to it. Those are refused outright, naming the hop that would close the loop, because “what do I buy instead” has to have a last answer.
 
 ### Restricted does not mean nothing
 
@@ -117,18 +117,18 @@ It carries:
 
 This is the whole point of the record and the thing to understand about it. Each BOM line shows the child revision that line was *frozen to* when the assembly was released — not what that child resolves to now.
 
-So an assembly released in March, whose bracket was revised and released again in June, keeps saying rev A of the bracket. Today&rsquo;s BOM on the part page says rev B. Both are correct and they answer different questions: the part page says what you would build today, the release record says what was released in March and what was built to it. A record that re-resolved would quietly rewrite itself every time a child moved on, which would make it useless as evidence of anything.
+So an assembly released in March, whose bracket was revised and released again in June, keeps saying rev A of the bracket. Today’s BOM on the part page says rev B. Both are correct and they answer different questions: the part page says what you would build today, the release record says what was released in March and what was built to it. A record that re-resolved would quietly rewrite itself every time a child moved on, which would make it useless as evidence of anything.
 
 > [!NOTE]
 > A child part you have no access to keeps its row — with its quantity and find number — and loses its number and name. Documents you cannot open are counted rather than listed. A printed record is not a way around item-level access.
 
 ### Two things the record says about itself
 
-- **How many lines were not recorded.** An empty or short table has two completely different meanings — the assembly genuinely had nothing in it, or the revision was released before TurboPLM froze child revisions at all. Only that count separates &ldquo;this is the structure that was released&rdquo; from &ldquo;the structure was never recorded&rdquo;, and taking the second for the first claims far more than the record can support.
+- **How many lines were not recorded.** An empty or short table has two completely different meanings — the assembly genuinely had nothing in it, or the revision was released before TurboPLM froze child revisions at all. Only that count separates “this is the structure that was released” from “the structure was never recorded”, and taking the second for the first claims far more than the record can support.
 - **The notes at the foot.** They say what this record could not state completely: an unnamed releaser on a revision released before that was recorded, restricted children, counted documents. A blank where a name should be is never filled in with a guess.
 
 > [!NOTE]
-> The record is available only while the revision is Released. After a recall it stops being offered, because the release it described was withdrawn — and a printable document headed &ldquo;release record&rdquo; would be read as current by whoever was handed it.
+> The record is available only while the revision is Released. After a recall it stops being offered, because the release it described was withdrawn — and a printable document headed “release record” would be read as current by whoever was handed it.
 
 ## See also
 

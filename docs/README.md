@@ -86,3 +86,4 @@ Users, roles, access groups and signatures.
 - **[Access groups and restricting individual items](admin/access-groups-and-item-access.md)** — How to limit a part, document, change order, project or build unit to named people — and what everyone else sees once you do.
 - **[API keys, webhooks and email delivery](admin/api-keys-webhooks-and-email.md)** — Connecting TurboPLM to the systems around it, and making sure the notifications it raises actually reach an inbox.
 - **[Custom attributes per part category](admin/custom-attributes.md)** — Adding the fields your parts actually need — thickness, finish, voltage — to one category at a time, and what each field type accepts.
+- **[Part stages: the steps a part goes through](admin/part-stages.md)** — How to define the stages a part or product goes through over its life, and what it must pass before each one.

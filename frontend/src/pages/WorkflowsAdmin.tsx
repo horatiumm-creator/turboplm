@@ -11,6 +11,7 @@ import {
   Space,
   Switch,
   Table,
+  Tabs,
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -21,10 +22,12 @@ import {
   EditOutlined,
   PlusOutlined,
 } from '@ant-design/icons';
+import { useSearchParams } from 'react-router-dom';
 import * as api from '../api/client';
 import { ApiError } from '../api/client';
 import type { Role, UserSummary, WorkflowRule, WorkflowTemplateDetail } from '../api/types';
 import { ROLE_OPTIONS, WORKFLOW_RULE_META } from '../components/meta';
+import PartTracksAdmin from '../components/PartTracksAdmin';
 
 const RULE_OPTIONS = (Object.keys(WORKFLOW_RULE_META) as WorkflowRule[]).map((value) => ({
   value,
@@ -49,7 +52,28 @@ const stepsSummary = (template: WorkflowTemplateDetail) =>
     .map((step) => `${step.seq}. ${step.name} (${step.rule === 'ALL' ? 'All' : 'Any'})`)
     .join(' → ');
 
+/** Two kinds of workflow an administrator defines: what parts go through, and what changes do. */
 export default function WorkflowsAdmin() {
+  const [params, setParams] = useSearchParams();
+  return (
+    <div>
+      <Typography.Title level={3} style={{ margin: 0 }}>
+        Workflows
+      </Typography.Title>
+      <Tabs
+        activeKey={params.get('tab') === 'changes' ? 'changes' : 'stages'}
+        onChange={(tab) => setParams({ tab }, { replace: true })}
+        destroyInactiveTabPane
+        items={[
+          { key: 'stages', label: 'Part stages', children: <PartTracksAdmin /> },
+          { key: 'changes', label: 'Change approvals', children: <ChangeApprovals /> },
+        ]}
+      />
+    </div>
+  );
+}
+
+function ChangeApprovals() {
   const { message, modal } = AntdApp.useApp();
 
   const [templates, setTemplates] = useState<WorkflowTemplateDetail[]>([]);
@@ -288,14 +312,10 @@ export default function WorkflowsAdmin() {
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           marginBottom: 16,
         }}
       >
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Approval workflows
-        </Typography.Title>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           New template
         </Button>

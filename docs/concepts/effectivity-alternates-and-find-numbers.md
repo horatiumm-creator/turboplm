@@ -29,7 +29,7 @@ Leave `Find #` empty when you add a component and it is assigned automatically: 
 
 ## Effectivity
 
-A line can carry a date range in the `Effective` field of the add or edit dialog. Either end can be left empty, and an empty end is open — a line with only a start date is effective from then onwards, and a line with neither is effective always. The `Effectivity` column reads "from 2026-03-03", "until 2026-06-01" or "2026-03-03 &rarr; 2026-06-01".
+A line can carry a date range in the `Effective` field of the add or edit dialog. Either end can be left empty, and an empty end is open — a line with only a start date is effective from then onwards, and a line with neither is effective always. The `Effectivity` column reads "from 2026-03-03", "until 2026-06-01" or "2026-03-03 → 2026-06-01".
 
 The `As of` date picker above the table is what those dates are for. Pick a date and the structure is filtered to the lines that were effective at that instant, at every level of the tree, and an `effectivity filter active` tag appears so you cannot mistake a filtered structure for the whole one. A line's start date is inclusive and its end date is exclusive: a line ending on 1 June is out of the structure from the first moment of 1 June.
 

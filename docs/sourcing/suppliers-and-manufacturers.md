@@ -15,7 +15,7 @@ The same company can appear in both lists — a distributor who quotes you, and 
 
 ## The supplier list
 
-`Sourcing &rsaquo; Suppliers` is one flat table: `Code`, `Supplier`, `Contact`, `Email`, the number of quotes they have given, and a status of Active or Inactive. There is no paging and no search — the list is meant to stay short enough to read.
+`Sourcing › Suppliers` is one flat table: `Code`, `Supplier`, `Contact`, `Email`, the number of quotes they have given, and a status of Active or Inactive. There is no paging and no search — the list is meant to stay short enough to read.
 
 **Add supplier** asks for a code and a name; contact, contact email and notes are optional. The code is 2 to 20 letters, digits or hyphens, is stored in upper case, and **cannot be changed afterwards** — it is what identifies the supplier on quotes, so the field is disabled once the supplier exists. A code already in use is refused with *Supplier code ACME-MFG already exists*.
 

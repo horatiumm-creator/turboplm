@@ -20,12 +20,13 @@ The app has the same frame on every screen: a navigation rail down the left, a h
 [My Work](https://saas.turboplm.com/my-work) is the page to start the day on. The Dashboard says what is happening in the workspace; this one says what is waiting on you, and everything on it is scoped to your account.
 
 - `Workflow tasks waiting on you` — steps of a running workflow assigned to you, with the change order and the step name. Only tasks on the step that is currently live appear, because those are the only ones you can act on.
+- `Stage approvals waiting on you` — parts that somebody has asked to move to another stage, where you are an approver. Shown only when there are any.
 - `Reviews waiting on you` — change orders that are in review, where you are a reviewer and have not yet given a decision.
 - `My in-work revisions` — revisions you created that are still in work, with the change order managing each one where there is one.
 - `My open change requests` — change requests you raised that are still open.
 - `My active ECNs` — change orders you created that are still moving: draft, in review or approved.
 
-The two cards at the top carry a count in their title, so an empty pair of them means nothing is blocked on you. The three lists below them show the 20 most recent rows each; for the whole set, use the list page for that type — `Changes &rsaquo; Change Requests` or `Changes &rsaquo; Change Orders`.
+The two cards at the top carry a count in their title, so an empty pair of them means nothing is blocked on you. The three lists below them show the 20 most recent rows each; for the whole set, use the list page for that type — `Changes › Change Requests` or `Changes › Change Orders`.
 
 ## The search box
 

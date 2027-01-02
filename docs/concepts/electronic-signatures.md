@@ -13,7 +13,7 @@ A signature here is not a tick box. It is a record of four things — who signed
 
 ## The requirement matrix
 
-An **ADMIN** sets requirements up at `Admin &rsaquo; Signatures`. **Add requirement** asks for four things:
+An **ADMIN** sets requirements up at `Admin › Signatures`. **Add requirement** asks for four things:
 
 - `Applies to` — `Part revision` (gates releasing a revision on its own), `Change notice` (gates approving a change order) or `Document` (recorded against a document; no release gate).
 - `Meaning` — what the signature certifies: `Authored` that you prepared the content, `Reviewed` that you reviewed it and found it correct, `Approved` that you approve it for release, or `QA approved` that it meets the applicable quality requirements.

@@ -19,7 +19,7 @@ Running a development programme as a sequence of gates, each with deliverables t
 4. **Add the dates**
    Start and Target are optional, and Target is what the list shows so a slipping programme is visible without opening it.
 
-A new project comes with the five default gates: `Concept`, `Design`, `Validation`, `Pilot` and `Production`. Add your own with **Add gate** on the project page — a name, optional exit criteria (&ldquo;what must be true to pass this gate?&rdquo;) and an optional target date. Added gates go on the end.
+A new project comes with the five default gates: `Concept`, `Design`, `Validation`, `Pilot` and `Production`. Add your own with **Add gate** on the project page — a name, optional exit criteria (“what must be true to pass this gate?”) and an optional target date. Added gates go on the end.
 
 The list shows each project with its status, its current gate, a progress bar of gates passed against gates total, the owner and the target date. The current gate is the first one not yet passed; when they all are, it reads `All gates passed`.
 
@@ -27,7 +27,7 @@ The list shows each project with its status, its current gate, a progress bar of
 
 A deliverable hangs off one gate and is the evidence that the work was done. Press **Add deliverable** on a gate card.
 
-- `Deliverable` — what it is, in the words your reviewers use: &ldquo;Design review pack signed off&rdquo;, &ldquo;FMEA&rdquo;, &ldquo;DV report&rdquo;.
+- `Deliverable` — what it is, in the words your reviewers use: “Design review pack signed off”, “FMEA”, “DV report”.
 - `Required to pass the gate` — on by default. Turn it off for something you want tracked but are not prepared to be blocked by; those show an `optional` tag.
 - `Owner` and `Due` — who and when. Both optional.
 - A link to what the deliverable is evidenced by: a `Part`, a `Document`, a `Requirement` or a `Change`, each searched from its own box. The `Linked item` column shows one of them and goes straight there, so a gate review is not an exercise in finding the file.
@@ -47,7 +47,7 @@ Each deliverable moves through `Pending`, `In Progress`, `Complete` and `Waived`
 - An earlier gate has not been passed — `Pass gate Design first`. Gates are a sequence, not a checklist; you cannot skip ahead.
 - Required deliverables are neither complete nor waived — `Blocked by: FMEA, DV report`, naming each one.
 
-You normally meet both of these before the request is sent: the **Pass gate** button is disabled while anything is blocking, with the reason in a tooltip — `Pass gate Design first` or `Complete or waive every required deliverable first` — and the gate&rsquo;s own header carries a red tag counting the outstanding required deliverables. A gate already passed cannot be passed again.
+You normally meet both of these before the request is sent: the **Pass gate** button is disabled while anything is blocking, with the reason in a tooltip — `Pass gate Design first` or `Complete or waive every required deliverable first` — and the gate’s own header carries a red tag counting the outstanding required deliverables. A gate already passed cannot be passed again.
 
 ### Reading a gate at a glance
 

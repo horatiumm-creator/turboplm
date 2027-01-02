@@ -79,6 +79,8 @@ export interface PartSummary extends PartRef {
   createdBy: UserRef;
   latestRevision: RevisionRef | null;
   revisionCount: number;
+  /** Where the part is on its track; null when it is not on one. */
+  stage: { id: number; name: string } | null;
   /**
    * Where to go instead, once this part number stops being the thing to buy (rule RM3). On the
    * SUMMARY and not only the detail payload, because the screen that most needs it is a list: a
@@ -1533,7 +1535,19 @@ export interface MyWorkReviewEntry {
   createdAt: string;
 }
 
+/** A part waiting for this reader to approve its move to another stage. */
+export interface StageApprovalEntry {
+  taskId: number;
+  stepName: string;
+  part: { id: number; partNumber: string; name: string };
+  fromStage: string | null;
+  toStage: string | null;
+  requestedBy: UserRef;
+  createdAt: string;
+}
+
 export interface MyWork {
+  pendingStageApprovals: StageApprovalEntry[];
   pendingReviews: MyWorkReviewEntry[];
   pendingTasks: {
     taskId: number;
@@ -2364,6 +2378,7 @@ export type ActivityKind =
   | 'COMMENT_WITHDRAWN'
   | 'REVISION_CREATED'
   | 'REVISION_RELEASED'
+  | 'STAGE_CHANGED'
   | 'ECN_APPROVED'
   | 'ECN_RELEASED'
   | 'ECN_REVIEW'
@@ -2880,6 +2895,7 @@ export type MaybePartRef = { id: number; partNumber: string; name: string } | Re
 export type BlockerKind =
   | 'NO_WRITE_ACCESS'
   | 'WRONG_LIFECYCLE'
+  | 'STAGE_FORBIDS_RELEASE'
   | 'MANAGED_BY_ECN'
   | 'SIGNATURES_OUTSTANDING'
   | 'UNRELEASED_CHILDREN';
@@ -3043,6 +3059,7 @@ export interface BulkResult {
 
 export type StepBlockReason =
   | 'NOT_IN_REVIEW'
+  | 'STAGE_FORBIDS_RELEASE'
   | 'NO_WRITE_ACCESS'
   | 'MANAGED_BY_ECN'
   | 'SIGNATURES_OUTSTANDING'
@@ -3508,4 +3525,122 @@ export interface ReleaseRecord {
     | null;
   /** What this record could not state completely. Always render it. */
   notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// PS — Part stages (backend/src/routes/partStages.ts)
+// ---------------------------------------------------------------------------
+
+export type PartStageCheckKind =
+  | 'HAS_RELEASED_REVISION'
+  | 'BOM_CHILDREN_RELEASED'
+  | 'REQUIRED_ATTRIBUTES'
+  | 'DOCUMENT_PRESENT'
+  | 'COMPLIANCE_DECLARED'
+  | 'NO_OPEN_NCR';
+
+export interface StageCheckDef {
+  kind: PartStageCheckKind;
+  /** False means the check is shown but does not stop the move. */
+  blocking: boolean;
+  documentCategory: DocumentCategory | null;
+  regulation: Regulation | null;
+}
+
+/** A check run against one part. `detail` says what is wrong; null when it passes. */
+export interface StageCheck extends StageCheckDef {
+  ok: boolean;
+  detail: string | null;
+}
+
+export interface StageApprovalDef {
+  name: string;
+  rule: WorkflowRule;
+  role: Role | null;
+  users: UserRef[];
+}
+
+export interface PartStageDef {
+  id: number;
+  name: string;
+  releasesAllowed: boolean;
+  fromAnyStage: boolean;
+  partCount: number;
+  checks: StageCheckDef[];
+  approvals: StageApprovalDef[];
+}
+
+export interface PartTrack {
+  id: number;
+  name: string;
+  description: string | null;
+  active: boolean;
+  categories: PartCategory[];
+  stages: PartStageDef[];
+  /** Parts in this track's categories that are not on any track. */
+  unplacedCount: number;
+}
+
+export interface StageRef {
+  id: number;
+  name: string;
+}
+
+export type PartStageMoveKind = 'START' | 'ADVANCE' | 'RETURN' | 'SET' | 'REMOVE';
+export type PartStageMoveStatus = 'PENDING' | 'COMPLETED' | 'REJECTED' | 'WITHDRAWN';
+
+export interface PartStageMoveEntry {
+  id: number;
+  kind: PartStageMoveKind;
+  status: PartStageMoveStatus;
+  track: string;
+  from: string | null;
+  to: string | null;
+  by: UserRef;
+  reason: string | null;
+  at: string;
+  /** Who approved or rejected it, with what they wrote. */
+  decisions: { user: UserRef; decision: 'APPROVED' | 'REJECTED'; comment: string | null }[];
+}
+
+export interface PartStageView {
+  track: { id: number; name: string } | null;
+  stages: (StageRef & { releasesAllowed: boolean })[];
+  current: (StageRef & { enteredAt: string; releasesAllowed: boolean }) | null;
+  /** Entry checks of the current stage that are not met now. */
+  unmet: StageCheck[];
+  next: {
+    stage: StageRef;
+    checks: StageCheck[];
+    approvals: StageApprovalDef[];
+    ready: boolean;
+  } | null;
+  /** Later stages reachable without going through the ones between. */
+  shortcuts: StageRef[];
+  pending: {
+    toStage: string;
+    requestedBy: UserRef;
+    requestedAt: string;
+    reason: string | null;
+    /** Approved, and waiting only for a check that has since failed. */
+    approved: boolean;
+    waitingFor: UserRef[];
+    myTaskId: number | null;
+    canWithdraw: boolean;
+    steps: {
+      name: string;
+      rule: WorkflowRule;
+      current: boolean;
+      decisions: {
+        user: UserRef;
+        decision: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SKIPPED';
+        comment: string | null;
+        decidedAt: string | null;
+      }[];
+    }[];
+  } | null;
+  history: PartStageMoveEntry[];
+  startable: { id: number; name: string; suggested: boolean }[];
+  canMove: boolean;
+  canAdminister: boolean;
 }
